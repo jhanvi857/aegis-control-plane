@@ -1,0 +1,2 @@
+-r python-ml/requirements-train.txt
+pytest>=8.0.0

@@ -1,0 +1,4 @@
+version: "1.0"
+system_name: "aegis"
+description: "Empty control plane topology. Services will be dynamically discovered via telemetry or added via registry."
+nodes: []
