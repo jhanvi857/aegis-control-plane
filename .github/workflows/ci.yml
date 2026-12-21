@@ -66,9 +66,11 @@ jobs:
           python-version: "3.13.18"
       - name: Run conformance against ShopKart and mini-mesh examples
         run: |
-          go run examples/shopkart/server.go -addr :18081 &
+          go build -o /tmp/shopkart examples/shopkart/server.go
+          go build -o /tmp/mini-mesh examples/mini-mesh/main.go
+          /tmp/shopkart -addr :18081 >/tmp/shopkart.log 2>&1 &
           P1=$!
-          go run examples/mini-mesh/main.go -gateway-addr :18082 -orders-addr :18083 -inventory-addr :18084 &
+          /tmp/mini-mesh -gateway-addr :18082 -orders-addr :18083 -inventory-addr :18084 >/tmp/mini-mesh.log 2>&1 &
           P2=$!
           trap "kill $P1 $P2 2>/dev/null || true" EXIT
           for i in $(seq 1 30); do
@@ -77,9 +79,9 @@ jobs:
             fi
             sleep 1
           done
-          curl -sf http://127.0.0.1:18081/health >/dev/null || { echo "shopkart server failed to start"; exit 1; }
-          curl -sf http://127.0.0.1:18082/health >/dev/null || { echo "mini-mesh gateway failed to start"; exit 1; }
-          curl -sf http://127.0.0.1:18083/health >/dev/null || { echo "mini-mesh orders failed to start"; exit 1; }
-          curl -sf http://127.0.0.1:18084/health >/dev/null || { echo "mini-mesh inventory failed to start"; exit 1; }
+          curl -sf http://127.0.0.1:18081/health >/dev/null || { echo "shopkart server failed to start"; cat /tmp/shopkart.log; exit 1; }
+          curl -sf http://127.0.0.1:18082/health >/dev/null || { echo "mini-mesh gateway failed to start"; cat /tmp/mini-mesh.log; exit 1; }
+          curl -sf http://127.0.0.1:18083/health >/dev/null || { echo "mini-mesh orders failed to start"; cat /tmp/mini-mesh.log; exit 1; }
+          curl -sf http://127.0.0.1:18084/health >/dev/null || { echo "mini-mesh inventory failed to start"; cat /tmp/mini-mesh.log; exit 1; }
           make conformance APP=http://127.0.0.1:18081 CAPS=restart,scale_up,flush_cache,circuit_break,failover
           make conformance APP=http://127.0.0.1:18082 CAPS=restart,reroute_traffic,circuit_break
