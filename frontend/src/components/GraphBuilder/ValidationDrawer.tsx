@@ -35,7 +35,7 @@ export const ValidationDrawer: React.FC<ValidationDrawerProps> = ({
   const getIssueIcon = (type: string) => {
     switch (type) {
       case 'error':
-        return <AlertOctagon className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />;
+        return <AlertOctagon className="w-4 h-4 text-[#EF4444] shrink-0 mt-0.5" />;
       case 'warning':
         return <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />;
       default:
@@ -44,9 +44,9 @@ export const ValidationDrawer: React.FC<ValidationDrawerProps> = ({
   };
 
   return (
-    <aside className="w-80 sm:w-96 bg-[#151517] border-l border-[#26262B] flex flex-col h-full font-sans shadow-2xl z-20 shrink-0">
+    <aside className="w-80 sm:w-96 bg-[#121722] border-l border-[#1E2635] flex flex-col h-full font-sans  z-20 shrink-0">
       {/* Header */}
-      <div className="p-4 border-b border-[#26262B] flex items-center justify-between">
+      <div className="p-4 border-b border-[#1E2635] flex items-center justify-between">
         <div>
           <div className="flex items-center space-x-2">
             <h3 className="text-sm font-semibold text-white">Topology Health & Validation</h3>
@@ -55,7 +55,7 @@ export const ValidationDrawer: React.FC<ValidationDrawerProps> = ({
                 className={`text-[10px] px-2 py-0.5 rounded-full font-bold uppercase ${
                   validation.valid
                     ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
-                    : 'bg-rose-500/15 text-rose-400 border border-rose-500/30'
+                    : 'bg-[#EF4444]/15 text-[#EF4444] border border-[#EF4444]/30'
                 }`}
               >
                 {validation.valid ? 'Valid DAG' : 'Issues Found'}
@@ -73,7 +73,7 @@ export const ValidationDrawer: React.FC<ValidationDrawerProps> = ({
             className="p-1.5 text-gray-400 hover:text-white hover:bg-gray-800 rounded transition-colors"
             title="Re-validate topology"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin text-purple-400' : ''}`} />
+            <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin text-[#38BDF8]' : ''}`} />
           </button>
           <button
             onClick={onClose}
@@ -86,22 +86,22 @@ export const ValidationDrawer: React.FC<ValidationDrawerProps> = ({
 
       {/* Summary Bar */}
       {validation && (
-        <div className="grid grid-cols-4 gap-1 p-3 bg-[#0B0B0C] border-b border-[#26262B] text-center text-xs">
-          <div className="p-1.5 rounded bg-[#18181B] border border-[#26262B]">
+        <div className="grid grid-cols-4 gap-1 p-3 bg-[#0B0E14] border-b border-[#1E2635] text-center text-xs">
+          <div className="p-1.5 rounded bg-[#18181B] border border-[#1E2635]">
             <div className="text-[10px] text-gray-400">Services</div>
             <div className="font-mono font-semibold text-white">{validation.summary.serviceCount}</div>
           </div>
-          <div className="p-1.5 rounded bg-rose-950/20 border border-rose-900/40">
-            <div className="text-[10px] text-rose-400 font-medium">Errors</div>
-            <div className="font-mono font-semibold text-rose-300">{validation.summary.errorCount}</div>
+          <div className="p-1.5 rounded bg-[#EF4444]/15/20 border border-[#EF4444]/50/40">
+            <div className="text-[10px] text-[#EF4444] font-medium">Errors</div>
+            <div className="font-mono font-semibold text-[#EF4444]">{validation.summary.errorCount}</div>
           </div>
           <div className="p-1.5 rounded bg-amber-950/20 border border-amber-900/40">
             <div className="text-[10px] text-amber-400 font-medium">Warnings</div>
             <div className="font-mono font-semibold text-amber-300">{validation.summary.warningCount}</div>
           </div>
-          <div className="p-1.5 rounded bg-purple-950/20 border border-purple-900/40">
-            <div className="text-[10px] text-purple-400 font-medium">SCC Cycles</div>
-            <div className="font-mono font-semibold text-purple-300">{validation.summary.sccCycles}</div>
+          <div className="p-1.5 rounded bg-[#38BDF8]/15/20 border border-[#38BDF8]/40/40">
+            <div className="text-[10px] text-[#38BDF8] font-medium">SCC Cycles</div>
+            <div className="font-mono font-semibold text-[#38BDF8]">{validation.summary.sccCycles}</div>
           </div>
         </div>
       )}
@@ -124,7 +124,7 @@ export const ValidationDrawer: React.FC<ValidationDrawerProps> = ({
                 key={idx}
                 className={`p-3 rounded-lg border text-xs transition-all ${
                   issue.type === 'error'
-                    ? 'bg-rose-950/20 border-rose-900/50 text-rose-200'
+                    ? 'bg-[#EF4444]/15/20 border-[#EF4444]/50/50 text-[#EF4444]'
                     : issue.type === 'warning'
                     ? 'bg-amber-950/20 border-amber-900/50 text-amber-200'
                     : 'bg-sky-950/20 border-sky-900/50 text-sky-200'
@@ -149,7 +149,7 @@ export const ValidationDrawer: React.FC<ValidationDrawerProps> = ({
                         if (issue.serviceId) onFocusNode(issue.serviceId);
                         else if (issue.sourceId) onFocusNode(issue.sourceId);
                       }}
-                      className="shrink-0 p-1 rounded bg-[#26262B] hover:bg-[#840032] text-gray-300 hover:text-white transition-colors flex items-center space-x-1"
+                      className="shrink-0 p-1 rounded bg-[#1E2635] hover:bg-[#38BDF8] text-gray-300 hover:text-white transition-colors flex items-center space-x-1"
                       title="Center and focus on canvas"
                     >
                       <Crosshair className="w-3 h-3" />

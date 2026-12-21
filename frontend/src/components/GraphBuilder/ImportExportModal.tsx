@@ -228,16 +228,16 @@ nodes:
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-xs p-4 font-sans animate-in fade-in duration-200">
-      <div className="bg-[#151517] border border-[#26262B] rounded-xl shadow-2xl max-w-3xl w-full flex flex-col max-h-[88vh] overflow-hidden text-gray-200">
+      <div className="bg-[#121722] border border-[#1E2635] rounded-xl  max-w-3xl w-full flex flex-col max-h-[88vh] overflow-hidden text-gray-200">
         {/* Modal Header */}
-        <div className="p-4 border-b border-[#26262B] flex items-center justify-between">
+        <div className="p-4 border-b border-[#1E2635] flex items-center justify-between">
           <div className="flex items-center space-x-2">
             <h2 className="text-base font-semibold text-white">Topology Management</h2>
-            <div className="flex bg-[#0B0B0C] border border-[#26262B] rounded-md p-0.5 space-x-1 ml-4 text-xs">
+            <div className="flex bg-[#0B0E14] border border-[#1E2635] rounded-md p-0.5 space-x-1 ml-4 text-xs">
               <button
                 onClick={() => setActiveTab('import')}
                 className={`px-3 py-1 rounded text-xs font-semibold flex items-center space-x-1.5 transition-colors ${
-                  activeTab === 'import' ? 'bg-[#840032] text-white' : 'text-gray-400 hover:text-white'
+                  activeTab === 'import' ? 'bg-[#38BDF8] text-white' : 'text-gray-400 hover:text-white'
                 }`}
               >
                 <Upload className="w-3.5 h-3.5" />
@@ -246,7 +246,7 @@ nodes:
               <button
                 onClick={() => setActiveTab('export')}
                 className={`px-3 py-1 rounded text-xs font-semibold flex items-center space-x-1.5 transition-colors ${
-                  activeTab === 'export' ? 'bg-[#840032] text-white' : 'text-gray-400 hover:text-white'
+                  activeTab === 'export' ? 'bg-[#38BDF8] text-white' : 'text-gray-400 hover:text-white'
                 }`}
               >
                 <Download className="w-3.5 h-3.5" />
@@ -255,7 +255,7 @@ nodes:
               <button
                 onClick={() => setActiveTab('history')}
                 className={`px-3 py-1 rounded text-xs font-semibold flex items-center space-x-1.5 transition-colors ${
-                  activeTab === 'history' ? 'bg-[#840032] text-white' : 'text-gray-400 hover:text-white'
+                  activeTab === 'history' ? 'bg-[#38BDF8] text-white' : 'text-gray-400 hover:text-white'
                 }`}
               >
                 <History className="w-3.5 h-3.5" />
@@ -273,7 +273,7 @@ nodes:
           {/* TAB 1: IMPORT */}
           {activeTab === 'import' && (
             <div className="space-y-4">
-              <div className="bg-[#0B0B0C] border border-[#26262B] p-3 rounded-lg text-gray-400 text-xs">
+              <div className="bg-[#0B0E14] border border-[#1E2635] p-3 rounded-lg text-gray-400 text-xs">
                 <span className="font-semibold text-white">Dry-Run Guaranteed:</span> Paste your topology definition below. Aegis will compute and preview all graph additions, changes, and removals before committing them to the live control plane.
               </div>
 
@@ -291,7 +291,7 @@ nodes:
                     <button
                       type="button"
                       onClick={() => fileInputRef.current?.click()}
-                      className="px-2.5 py-1 text-[11px] rounded bg-[#26262B] hover:bg-[#34343B] text-gray-200 border border-[#3A3A42] flex items-center gap-1 transition-colors"
+                      className="px-2.5 py-1 text-[11px] rounded bg-[#1E2635] hover:bg-[#2C374D] text-gray-200 border border-[#3A3A42] flex items-center gap-1 transition-colors"
                     >
                       <Upload className="w-3 h-3 text-emerald-400" />
                       <span>Upload File (.yaml / .json)</span>
@@ -310,13 +310,13 @@ nodes:
                   value={importText}
                   onChange={(e) => setImportText(e.target.value)}
                   placeholder={`version: "1.0"\nnodes:\n  - id: "edge-gateway"\n    dependencies: ["checkout", "cart"]\n  - id: "checkout"\n    dependencies: ["payments"]\n  - id: "payments"\n    dependencies: ["external-bank-mock"]`}
-                  className="w-full bg-[#0B0B0C] border border-[#26262B] rounded-lg p-3 font-mono text-[11px] text-gray-200 focus:outline-none focus:border-[#840032]"
+                  className="w-full bg-[#0B0E14] border border-[#1E2635] rounded-lg p-3 font-mono text-[11px] text-gray-200 focus:outline-none focus:border-[#38BDF8]"
                 />
               </div>
 
               {importError && (
-                <div className="p-3 bg-rose-950/20 border border-rose-900/50 rounded-lg text-rose-300 flex items-center space-x-2">
-                  <AlertTriangle className="w-4 h-4 shrink-0 text-rose-400" />
+                <div className="p-3 bg-[#EF4444]/15/20 border border-[#EF4444]/50/50 rounded-lg text-[#EF4444] flex items-center space-x-2">
+                  <AlertTriangle className="w-4 h-4 shrink-0 text-[#EF4444]" />
                   <span>{importError}</span>
                 </div>
               )}
@@ -334,7 +334,7 @@ nodes:
                   type="button"
                   disabled={dryRunLoading || !importText.trim()}
                   onClick={handleDryRunPreview}
-                  className="px-4 py-2 rounded-md bg-[#26262B] hover:bg-[#34343B] text-white font-semibold disabled:opacity-40 transition-colors"
+                  className="px-4 py-2 rounded-md bg-[#1E2635] hover:bg-[#2C374D] text-white font-semibold disabled:opacity-40 transition-colors"
                 >
                   {dryRunLoading ? 'Analyzing diff...' : 'Run Dry-Run Preview'}
                 </button>
@@ -351,10 +351,10 @@ nodes:
 
               {/* Dry-Run Diff Preview */}
               {dryRunDiff && (
-                <div className="mt-4 p-4 rounded-lg bg-[#0B0B0C] border border-[#26262B] space-y-3">
+                <div className="mt-4 p-4 rounded-lg bg-[#0B0E14] border border-[#1E2635] space-y-3">
                   <h3 className="font-semibold text-white flex items-center space-x-2">
                     <span>Dry-Run Diff Preview</span>
-                    <span className="text-[10px] bg-purple-900/40 text-purple-300 border border-purple-700 px-2 py-0.5 rounded-full font-mono">
+                    <span className="text-[10px] bg-[#38BDF8]/15 text-[#38BDF8] border border-[#38BDF8]/40 px-2 py-0.5 rounded font-mono">
                       Validated
                     </span>
                   </h3>
@@ -388,14 +388,14 @@ nodes:
                       </div>
                     </div>
 
-                    <div className="p-2.5 rounded bg-rose-950/15 border border-rose-900/40">
-                      <div className="flex items-center space-x-1 text-rose-400 font-bold">
+                    <div className="p-2.5 rounded bg-[#EF4444]/15/15 border border-[#EF4444]/50/40">
+                      <div className="flex items-center space-x-1 text-[#EF4444] font-bold">
                         <Trash2 className="w-3.5 h-3.5" />
                         <span>Deletions ({dryRunDiff.deletions?.length || 0})</span>
                       </div>
                       <div className="mt-1 font-mono text-[10px] text-gray-400 space-y-0.5 max-h-28 overflow-y-auto">
                         {dryRunDiff.deletions?.map((item: any, i: number) => (
-                          <div key={i} className="truncate text-rose-300">
+                          <div key={i} className="truncate text-[#EF4444]">
                             - {item.id || item}
                           </div>
                         ))}
@@ -418,7 +418,7 @@ nodes:
                       key={fmt}
                       onClick={() => setExportFormat(fmt)}
                       className={`px-3 py-1 rounded text-xs font-mono font-semibold uppercase transition-colors ${
-                        exportFormat === fmt ? 'bg-[#840032] text-white' : 'bg-[#0B0B0C] border border-[#26262B] text-gray-400'
+                        exportFormat === fmt ? 'bg-[#38BDF8] text-white' : 'bg-[#0B0E14] border border-[#1E2635] text-gray-400'
                       }`}
                     >
                       {fmt}
@@ -429,14 +429,14 @@ nodes:
                 <div className="flex items-center space-x-2">
                   <button
                     onClick={handleCopyExport}
-                    className="px-3 py-1.5 rounded bg-[#26262B] hover:bg-[#34343B] text-gray-200 flex items-center space-x-1 font-medium transition-colors"
+                    className="px-3 py-1.5 rounded bg-[#1E2635] hover:bg-[#2C374D] text-gray-200 flex items-center space-x-1 font-medium transition-colors"
                   >
                     {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
                     <span>{copied ? 'Copied!' : 'Copy'}</span>
                   </button>
                   <button
                     onClick={handleDownloadExport}
-                    className="px-3 py-1.5 rounded bg-[#840032] hover:bg-[#a80f49] text-white flex items-center space-x-1 font-semibold transition-colors"
+                    className="px-3 py-1.5 rounded bg-[#38BDF8] hover:bg-[#0EA5E9] text-white flex items-center space-x-1 font-semibold transition-colors"
                   >
                     <Download className="w-3.5 h-3.5" />
                     <span>Download {exportFormat.toUpperCase()}</span>
@@ -452,7 +452,7 @@ nodes:
                 rows={12}
                 readOnly
                 value={exportLoading ? 'Loading export...' : exportContent}
-                className="w-full bg-[#0B0B0C] border border-[#26262B] rounded-lg p-3 font-mono text-[11px] text-gray-300 focus:outline-none select-all"
+                className="w-full bg-[#0B0E14] border border-[#1E2635] rounded-lg p-3 font-mono text-[11px] text-gray-300 focus:outline-none select-all"
               />
             </div>
           )}
@@ -469,9 +469,9 @@ nodes:
               ) : versions.length === 0 ? (
                 <div className="py-8 text-center text-gray-500">No previous versions found.</div>
               ) : (
-                <div className="divide-y divide-[#26262B] border border-[#26262B] rounded-lg overflow-hidden bg-[#0B0B0C]">
+                <div className="divide-y divide-[#1E2635] border border-[#1E2635] rounded-lg overflow-hidden bg-[#0B0E14]">
                   {versions.map((ver) => (
-                    <div key={ver.id || ver.version} className="p-3.5 flex items-center justify-between hover:bg-[#151517] transition-colors">
+                    <div key={ver.id || ver.version} className="p-3.5 flex items-center justify-between hover:bg-[#121722] transition-colors">
                       <div>
                         <div className="flex items-center space-x-2">
                           <span className="font-mono text-sm font-bold text-white">v{ver.version}</span>
@@ -487,7 +487,7 @@ nodes:
                       <button
                         onClick={() => handleRollback(ver.version)}
                         disabled={rollingBack === ver.version}
-                        className="px-3 py-1.5 rounded bg-[#26262B] hover:bg-[#840032] text-gray-200 hover:text-white flex items-center space-x-1.5 text-xs font-semibold transition-colors disabled:opacity-40"
+                        className="px-3 py-1.5 rounded bg-[#1E2635] hover:bg-[#38BDF8] text-gray-200 hover:text-white flex items-center space-x-1.5 text-xs font-semibold transition-colors disabled:opacity-40"
                       >
                         <RotateCcw className={`w-3.5 h-3.5 ${rollingBack === ver.version ? 'animate-spin' : ''}`} />
                         <span>Rollback</span>

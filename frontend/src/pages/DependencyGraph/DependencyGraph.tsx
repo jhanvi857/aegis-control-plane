@@ -299,7 +299,7 @@ const DependencyGraphContent: React.FC = () => {
         onAccept: handleAcceptSuggestion,
         onReject: handleRejectSuggestion,
       },
-      markerEnd: { type: MarkerType.ArrowClosed, color: '#840032', width: 14, height: 14 },
+      markerEnd: { type: MarkerType.ArrowClosed, color: '#38BDF8', width: 14, height: 14 },
     }));
 
     // Add suggestions
@@ -321,7 +321,7 @@ const DependencyGraphContent: React.FC = () => {
             onAccept: handleAcceptSuggestion,
             onReject: handleRejectSuggestion,
           },
-          markerEnd: { type: MarkerType.ArrowClosed, color: '#C084FC', width: 14, height: 14 },
+          markerEnd: { type: MarkerType.ArrowClosed, color: '#38BDF8', width: 14, height: 14 },
         });
       }
     });
@@ -448,22 +448,22 @@ const DependencyGraphContent: React.FC = () => {
   }, [services]);
 
   return (
-    <div className="flex h-[calc(100vh-4rem)] w-full overflow-hidden bg-[#0B0B0C] font-sans">
+    <div className="flex h-[calc(100vh-4rem)] w-full overflow-hidden bg-[#0B0E14] font-sans">
       {/* Left Palette & Workspace */}
       <div className="flex-1 flex flex-col relative h-full">
         {/* Top Workbench Toolbar */}
-        <div className="h-12 bg-[#151517] border-b border-[#26262B] px-4 flex items-center justify-between z-10 select-none">
+        <div className="h-12 bg-[#121722] border-b border-[#1E2635] px-4 flex items-center justify-between z-10 select-none">
           {/* Left tools: Title, Add, Auto Layout, Undo/Redo */}
           <div className="flex items-center space-x-2">
             <span className="font-semibold text-white text-xs flex items-center space-x-1.5 mr-2">
-              <span className="w-2 h-2 rounded-full bg-[#840032]" />
+              <span className="w-2 h-2 rounded-full bg-[#38BDF8]" />
               <span>Dependency Graph Builder</span>
             </span>
 
             {isOperator && (
               <button
                 onClick={() => setWizardOpen(true)}
-                className="px-2.5 py-1 rounded bg-[#840032] hover:bg-[#a80f49] text-white flex items-center space-x-1 text-xs font-semibold shadow transition-colors"
+                className="px-2.5 py-1 rounded bg-[#38BDF8] hover:bg-[#0EA5E9] text-white flex items-center space-x-1 text-xs font-semibold shadow transition-colors"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>Add Node</span>
@@ -472,14 +472,14 @@ const DependencyGraphContent: React.FC = () => {
 
             <button
               onClick={handleAutoLayout}
-              className="px-2.5 py-1 rounded bg-[#0B0B0C] border border-[#26262B] hover:bg-[#202024] text-gray-300 flex items-center space-x-1 text-xs transition-colors"
+              className="px-2.5 py-1 rounded bg-[#0B0E14] border border-[#1E2635] hover:bg-[#202024] text-gray-300 flex items-center space-x-1 text-xs transition-colors"
               title="Organize nodes into hierarchical DAG levels"
             >
-              <Layout className="w-3.5 h-3.5 text-purple-400" />
+              <Layout className="w-3.5 h-3.5 text-[#38BDF8]" />
               <span>Auto Layout</span>
             </button>
 
-            <div className="flex items-center space-x-0.5 border-l border-[#26262B] pl-2 ml-1">
+            <div className="flex items-center space-x-0.5 border-l border-[#1E2635] pl-2 ml-1">
               <button
                 disabled={historyIndex <= 0}
                 onClick={handleUndo}
@@ -504,7 +504,7 @@ const DependencyGraphContent: React.FC = () => {
               className={`px-2.5 py-1 rounded text-xs flex items-center space-x-1 border transition-colors ${
                 neighborhoodFocus
                   ? 'bg-amber-500/20 border-amber-500 text-amber-300 font-semibold'
-                  : 'bg-[#0B0B0C] border-[#26262B] text-gray-400 hover:text-gray-200'
+                  : 'bg-[#0B0E14] border-[#1E2635] text-gray-400 hover:text-gray-200'
               }`}
               title="Highlight 1 & 2 hop neighborhood of selected node, dimming others"
             >
@@ -522,7 +522,7 @@ const DependencyGraphContent: React.FC = () => {
                 <select
                   value={selectedNamespace}
                   onChange={(e) => setSelectedNamespace(e.target.value)}
-                  className="bg-[#0B0B0C] border border-[#26262B] rounded px-2 py-0.5 text-xs text-gray-300 focus:outline-none"
+                  className="bg-[#0B0E14] border border-[#1E2635] rounded px-2 py-0.5 text-xs text-gray-300 focus:outline-none"
                 >
                   <option value="ALL">All Namespaces</option>
                   {namespaces.map((ns) => (
@@ -538,13 +538,13 @@ const DependencyGraphContent: React.FC = () => {
               className={`px-2.5 py-1 rounded text-xs font-semibold flex items-center space-x-1.5 border transition-colors ${
                 validation?.valid
                   ? 'bg-emerald-950/20 border-emerald-800 text-emerald-300'
-                  : 'bg-rose-950/20 border-rose-800 text-rose-300'
+                  : 'bg-[#EF4444]/15 border-[#EF4444]/50 text-[#EF4444]'
               }`}
             >
               {validation?.valid ? (
                 <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
               ) : (
-                <AlertTriangle className="w-3.5 h-3.5 text-rose-400" />
+                <AlertTriangle className="w-3.5 h-3.5 text-[#EF4444]" />
               )}
               <span>
                 {validation?.summary ? `${validation.summary.errorCount} Err, ${validation.summary.warningCount} Warn` : 'Validate'}
@@ -554,7 +554,7 @@ const DependencyGraphContent: React.FC = () => {
             {/* Import / Export */}
             <button
               onClick={() => setImportExportOpen(true)}
-              className="px-2.5 py-1 rounded bg-[#0B0B0C] border border-[#26262B] hover:bg-[#202024] text-gray-300 flex items-center space-x-1 text-xs transition-colors"
+              className="px-2.5 py-1 rounded bg-[#0B0E14] border border-[#1E2635] hover:bg-[#202024] text-gray-300 flex items-center space-x-1 text-xs transition-colors"
             >
               <Upload className="w-3.5 h-3.5 text-gray-400" />
               <span>Import / Export</span>
@@ -563,25 +563,25 @@ const DependencyGraphContent: React.FC = () => {
             {/* Refresh */}
             <button
               onClick={loadTopology}
-              className="p-1 rounded bg-[#0B0B0C] border border-[#26262B] text-gray-400 hover:text-white transition-colors"
+              className="p-1 rounded bg-[#0B0E14] border border-[#1E2635] text-gray-400 hover:text-white transition-colors"
               title="Refresh topology from backend"
             >
-              <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-[#e2588a]' : ''}`} />
+              <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-[#38BDF8]' : ''}`} />
             </button>
           </div>
         </div>
 
         {/* Pending Suggestions Notification Banner */}
         {suggestions.length > 0 && (
-          <div className="bg-purple-950/40 border-b border-purple-800/60 px-4 py-2 flex items-center justify-between text-xs text-purple-200 z-10">
+          <div className="bg-[#38BDF8]/15/40 border-b border-[#38BDF8]/50/60 px-4 py-2 flex items-center justify-between text-xs text-[#38BDF8] z-10">
             <div className="flex items-center space-x-2">
-              <Sparkles className="w-4 h-4 text-purple-400 shrink-0" />
+              <Sparkles className="w-4 h-4 text-[#38BDF8] shrink-0" />
               <span>
                 <strong className="text-white">{suggestions.length} Suggested Dependencies</strong> discovered via trace telemetry.
                 Review and accept them directly on the canvas or reject to permanently dismiss.
               </span>
             </div>
-            <div className="text-[11px] text-purple-300/80 font-mono">
+            <div className="text-[11px] text-[#38BDF8]/80 font-mono">
               Trace Auto-Discovery Active
             </div>
           </div>
@@ -602,15 +602,15 @@ const DependencyGraphContent: React.FC = () => {
             fitView
             minZoom={0.2}
             maxZoom={2.5}
-            className="bg-[#0B0B0C]"
+            className="bg-[#0B0E14]"
           >
-            <Background color="#1C1C20" gap={24} size={1.5} />
-            <Controls className="!bg-[#151517] !border-[#26262B] !text-gray-300" />
+            <Background color="#181F2E" gap={24} size={1.5} />
+            <Controls className="!bg-[#121722] !border-[#1E2635] !text-gray-300" />
             <MiniMap
-              nodeStrokeColor="#840032"
-              nodeColor="#151517"
+              nodeStrokeColor="#38BDF8"
+              nodeColor="#121722"
               maskColor="rgba(11, 11, 12, 0.75)"
-              className="!bg-[#0B0B0C] !border-[#26262B] !rounded-lg"
+              className="!bg-[#0B0E14] !border-[#1E2635] !rounded-lg"
             />
           </ReactFlow>
         </div>
@@ -629,9 +629,9 @@ const DependencyGraphContent: React.FC = () => {
       {/* Create Edge Modal with Edge Type Picker */}
       {newEdgePending && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-xs p-4 animate-in fade-in">
-          <div className="bg-[#151517] border border-[#26262B] rounded-xl p-5 max-w-sm w-full text-xs text-gray-200 space-y-3.5 shadow-2xl">
+          <div className="bg-[#121722] border border-[#1E2635] rounded-xl p-5 max-w-sm w-full text-xs text-gray-200 space-y-3.5 ">
             <h3 className="font-semibold text-white text-sm">Create Service Dependency</h3>
-            <div className="p-2.5 rounded bg-[#0B0B0C] border border-[#26262B] font-mono text-[11px]">
+            <div className="p-2.5 rounded bg-[#0B0E14] border border-[#1E2635] font-mono text-[11px]">
               <div className="text-gray-400">Source: <span className="text-white font-semibold">{newEdgePending.source}</span></div>
               <div className="text-gray-400 mt-1">Target: <span className="text-white font-semibold">{newEdgePending.target}</span></div>
             </div>
@@ -651,8 +651,8 @@ const DependencyGraphContent: React.FC = () => {
                     onClick={() => setSelectedEdgeType(t.id as EdgeType)}
                     className={`p-2 rounded border text-left transition-colors ${
                       selectedEdgeType === t.id
-                        ? 'bg-[#840032]/25 border-[#840032] text-white'
-                        : 'bg-[#0B0B0C] border-[#26262B] text-gray-400'
+                        ? 'bg-[#38BDF8]/25 border-[#38BDF8] text-white'
+                        : 'bg-[#0B0E14] border-[#1E2635] text-gray-400'
                     }`}
                   >
                     <div className="font-semibold text-[11px] text-gray-200">{t.label}</div>
@@ -662,7 +662,7 @@ const DependencyGraphContent: React.FC = () => {
               </div>
             </div>
 
-            <div className="flex items-center justify-end space-x-2 pt-2 border-t border-[#26262B]">
+            <div className="flex items-center justify-end space-x-2 pt-2 border-t border-[#1E2635]">
               <button
                 type="button"
                 onClick={() => setNewEdgePending(null)}
@@ -673,7 +673,7 @@ const DependencyGraphContent: React.FC = () => {
               <button
                 type="button"
                 onClick={confirmNewEdge}
-                className="px-4 py-1.5 rounded bg-[#840032] hover:bg-[#a80f49] text-white font-semibold shadow"
+                className="px-4 py-1.5 rounded bg-[#38BDF8] hover:bg-[#0EA5E9] text-white font-semibold shadow"
               >
                 Create Edge
               </button>

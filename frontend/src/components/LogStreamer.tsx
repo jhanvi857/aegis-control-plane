@@ -41,22 +41,22 @@ export const LogStreamer: React.FC<LogStreamerProps> = ({
   };
 
   return (
-    <div className="bg-[#0B0B0C] border border-[#26262B] rounded-[10px] text-xs overflow-hidden shadow-md">
+    <div className="bg-[#0B0E14] border border-[#1E2635] rounded-[10px] text-xs overflow-hidden ">
       {/* Header controls */}
-      <div className="bg-[#151517] px-4 py-2.5 border-b border-[#26262B] flex flex-wrap items-center justify-between gap-2">
+      <div className="bg-[#121722] px-4 py-2.5 border-b border-[#1E2635] flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center space-x-2">
-          <Terminal className="w-3.5 h-3.5 text-[#e2588a]" />
+          <Terminal className="w-3.5 h-3.5 text-[#38BDF8]" />
           <span className="font-sans text-[11px] font-semibold text-white uppercase tracking-[0.07em] leading-[16px]">
             TELEMETRY LOG STREAM
           </span>
-          <span className="text-[10px] font-sans font-semibold tracking-[0.04em] bg-[#840032]/25 text-[#f07b9e] border border-[#840032] px-1.5 py-0.5 rounded">
+          <span className="text-[10px] font-sans font-semibold tracking-[0.04em] bg-[#38BDF8]/25 text-[#38BDF8] border border-[#38BDF8] px-1.5 py-0.5 rounded">
             {filteredLogs.length} EVENTS
           </span>
         </div>
 
         <div className="flex items-center space-x-2 font-sans">
           {/* Level Filter Buttons */}
-          <div className="flex bg-[#0B0B0C] border border-[#26262B] rounded-md p-0.5 space-x-0.5">
+          <div className="flex bg-[#0B0E14] border border-[#1E2635] rounded-md p-0.5 space-x-0.5">
             {(['ALL', 'INFO', 'WARN', 'ERROR'] as const).map((lvl) => (
               <button
                 key={lvl}
@@ -64,12 +64,12 @@ export const LogStreamer: React.FC<LogStreamerProps> = ({
                 className={`px-2 py-0.5 rounded text-[10px] font-semibold tracking-[0.04em] uppercase ${
                   levelFilter === lvl
                     ? lvl === 'ERROR'
-                      ? 'bg-[#AD2831]/20 text-[#f87171] border border-[#AD2831]/60'
+                      ? 'bg-[#EF4444]/20 text-[#EF4444] border border-[#EF4444]/60'
                       : lvl === 'WARN'
-                      ? 'bg-[#D4A017]/15 text-[#e5b533] border border-[#D4A017]/60'
+                      ? 'bg-[#F59E0B]/15 text-[#F59E0B] border border-[#F59E0B]/60'
                       : lvl === 'INFO'
-                      ? 'bg-[#3F8E4F]/15 text-[#52b767] border border-[#3F8E4F]/60'
-                      : 'bg-[#1E1E22] text-white border border-[#26262B]'
+                      ? 'bg-[#22C55E]/15 text-[#22C55E] border border-[#22C55E]/60'
+                      : 'bg-[#181F2E] text-white border border-[#1E2635]'
                     : 'text-gray-400 hover:text-white'
                 }`}
               >
@@ -86,7 +86,7 @@ export const LogStreamer: React.FC<LogStreamerProps> = ({
               placeholder="Search..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="bg-[#0B0B0C] border border-[#26262B] rounded-md pl-7 pr-2 py-1 text-[11px] font-sans text-gray-200 focus:outline-none focus:border-[#840032] w-28 sm:w-36"
+              className="bg-[#0B0E14] border border-[#1E2635] rounded-md pl-7 pr-2 py-1 text-[11px] font-sans text-gray-200 focus:outline-none focus:border-[#38BDF8] w-28 sm:w-36"
             />
           </div>
 
@@ -95,8 +95,8 @@ export const LogStreamer: React.FC<LogStreamerProps> = ({
             onClick={handleCopy}
             className={`px-2 py-1 font-semibold flex items-center space-x-1 border rounded-md text-[10px] tracking-[0.04em] transition-all ${
               copied
-                ? 'bg-[#3F8E4F]/20 text-[#52b767] border-[#3F8E4F]'
-                : 'bg-[#0B0B0C] hover:bg-[#1E1E22] text-gray-300 border-[#26262B]'
+                ? 'bg-[#22C55E]/20 text-[#22C55E] border-[#22C55E]'
+                : 'bg-[#0B0E14] hover:bg-[#181F2E] text-gray-300 border-[#1E2635]'
             }`}
             title="Copy logs to clipboard"
           >
@@ -116,21 +116,21 @@ export const LogStreamer: React.FC<LogStreamerProps> = ({
           displayedLogs.map((log) => {
             const levelStyle =
               log.level === 'ERROR'
-                ? 'text-[#AD2831]'
+                ? 'text-[#EF4444]'
                 : log.level === 'WARN'
-                ? 'text-[#D4A017]'
-                : 'text-[#3F8E4F]';
+                ? 'text-[#F59E0B]'
+                : 'text-[#22C55E]';
 
             return (
               <div
                 key={log.id}
-                className="flex items-baseline space-x-2 text-[11px] hover:bg-[#151517] px-1.5 py-0.5 rounded transition-colors"
+                className="flex items-baseline space-x-2 text-[11px] hover:bg-[#121722] px-1.5 py-0.5 rounded transition-colors"
               >
                 <span className="font-mono text-[10px] font-normal text-gray-500 shrink-0">{log.timestamp}</span>
                 <span className={`font-sans text-[10px] font-semibold tracking-[0.04em] uppercase shrink-0 w-12 ${levelStyle}`}>
                   [{log.level}]
                 </span>
-                <span className="font-mono text-[11px] font-semibold text-[#e2588a] shrink-0">
+                <span className="font-mono text-[11px] font-semibold text-[#38BDF8] shrink-0">
                   {log.serviceName}
                 </span>
                 <span className="font-sans text-[11px] font-medium text-gray-200 break-all">{log.message}</span>

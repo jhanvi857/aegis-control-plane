@@ -206,11 +206,11 @@ export const Recovery: React.FC = () => {
   // Helper icon selector based on action type
   const getActionIcon = (actionType: string) => {
     const norm = (actionType || '').toLowerCase();
-    if (norm.includes('scale')) return <PlusCircle className="w-3.5 h-3.5 text-[#f07b9e]" />;
-    if (norm.includes('pool')) return <Database className="w-3.5 h-3.5 text-[#e2588a]" />;
-    if (norm.includes('flush')) return <Zap className="w-3.5 h-3.5 text-[#52b767]" />;
-    if (norm.includes('reroute') || norm.includes('isolate')) return <AlertTriangle className="w-3.5 h-3.5 text-[#D4A017]" />;
-    return <RotateCcw className="w-3.5 h-3.5 text-[#D4A017]" />;
+    if (norm.includes('scale')) return <PlusCircle className="w-3.5 h-3.5 text-[#38BDF8]" />;
+    if (norm.includes('pool')) return <Database className="w-3.5 h-3.5 text-[#38BDF8]" />;
+    if (norm.includes('flush')) return <Zap className="w-3.5 h-3.5 text-[#22C55E]" />;
+    if (norm.includes('reroute') || norm.includes('isolate')) return <AlertTriangle className="w-3.5 h-3.5 text-[#F59E0B]" />;
+    return <RotateCcw className="w-3.5 h-3.5 text-[#F59E0B]" />;
   };
 
   // Only dispatch actions returned by the backend decision service.
@@ -219,9 +219,9 @@ export const Recovery: React.FC = () => {
   return (
     <div className="p-6 space-y-6 font-sans">
       {/* Header */}
-      <div className="border-b border-[#26262B] pb-4">
+      <div className="border-b border-[#1E2635] pb-4">
         <div className="flex items-center space-x-2">
-          <ShieldCheck className="w-5 h-5 text-[#e2588a]" />
+          <ShieldCheck className="w-5 h-5 text-[#38BDF8]" />
           <h1 className="text-[24px] font-semibold text-white tracking-[-0.025em] leading-[32px]">
             Automated Incident Response & Recovery
           </h1>
@@ -236,8 +236,8 @@ export const Recovery: React.FC = () => {
         <div
           className={`p-3 rounded-lg border text-xs flex items-center justify-between ${
             statusMessage.type === 'success'
-              ? 'bg-[#3F8E4F]/15 border-[#3F8E4F]/40 text-[#52b767]'
-              : 'bg-[#840032]/20 border-[#AD2831]/50 text-[#f07b9e]'
+              ? 'bg-[#22C55E]/15 border-[#22C55E]/40 text-[#22C55E]'
+              : 'bg-[#38BDF8]/20 border-[#EF4444]/50 text-[#38BDF8]'
           }`}
         >
           <span>{statusMessage.text}</span>
@@ -249,9 +249,9 @@ export const Recovery: React.FC = () => {
 
       {/* Recommended Action Hero Banner */}
       {hasFreshData && heroAction && (prediction.incident || activeRecommendations.length > 0) ? (
-      <div className="p-4 bg-[#840032]/20 border border-[#840032] rounded-lg space-y-3">
+      <div className="p-4 bg-[#38BDF8]/20 border border-[#38BDF8] rounded-lg space-y-3">
         <div className="flex items-center justify-between">
-          <div className="flex items-center space-x-2 text-[11px] font-semibold text-[#f07b9e] uppercase tracking-[0.07em]">
+          <div className="flex items-center space-x-2 text-[11px] font-semibold text-[#38BDF8] uppercase tracking-[0.07em]">
             <ShieldAlert className="w-4 h-4" />
             <span>
               AEGIS DECISION ENGINE: {prediction.faultFamily ? `${prediction.faultFamily.toUpperCase()} REMEDIATION` : 'REMEDIATION PROPOSAL'}
@@ -260,11 +260,11 @@ export const Recovery: React.FC = () => {
 
           <div className="flex items-center space-x-2">
             {prediction.faultFamily && (
-              <span className="text-[10px] font-mono bg-[#151517] border border-[#840032] text-[#f07b9e] px-2 py-0.5 rounded">
+              <span className="text-[10px] font-mono bg-[#121722] border border-[#38BDF8] text-[#38BDF8] px-2 py-0.5 rounded">
                 FAMILY: {prediction.faultFamily.toUpperCase()}
               </span>
             )}
-            <span className="text-[10px] font-semibold tracking-[0.04em] uppercase bg-[#840032] text-white px-2 py-0.5 rounded">
+            <span className="text-[10px] font-semibold tracking-[0.04em] uppercase bg-[#38BDF8] text-white px-2 py-0.5 rounded">
               CONFIDENCE: {prediction.confidence.toFixed(1)}%
             </span>
           </div>
@@ -293,7 +293,7 @@ export const Recovery: React.FC = () => {
               <button
                 onClick={() => handleGrantApproval(heroAction.id, heroAction.targetServiceId, heroAction.actionType)}
                 disabled={loadingApprovalId === heroAction.id}
-                className="px-4 py-2 rounded-md text-xs font-semibold bg-[#840032]/40 hover:bg-[#840032]/70 text-amber-300 border border-[#D4A017] transition-all flex items-center space-x-2 shadow-sm"
+                className="px-4 py-2 rounded-md text-xs font-semibold bg-[#38BDF8]/40 hover:bg-[#38BDF8]/70 text-amber-300 border border-[#F59E0B] transition-all flex items-center space-x-2 shadow-sm"
               >
                 {loadingApprovalId === heroAction.id ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -317,8 +317,8 @@ export const Recovery: React.FC = () => {
               disabled={executingActionId === heroAction.id || executingActionId === heroAction.title}
               className={`px-4 py-2 rounded-md text-xs font-semibold transition-all flex items-center space-x-2 shadow-sm ${
                 executingActionId === heroAction.id || executingActionId === heroAction.title
-                  ? 'bg-[#89023E] text-white border border-[#89023E]'
-                  : 'bg-[#840032] hover:bg-[#9b053d] text-white border border-[#840032]'
+                  ? 'bg-[#38BDF8] text-white border border-[#38BDF8]'
+                  : 'bg-[#38BDF8] hover:bg-[#0EA5E9] text-white border border-[#38BDF8]'
               }`}
             >
               {executingActionId === heroAction.id || executingActionId === heroAction.title ? (
@@ -345,18 +345,18 @@ export const Recovery: React.FC = () => {
       )}
 
       {/* Authority Boundary / Human Approval Gate */}
-      <div className="p-4 bg-[#151517] border border-[#D4A017]/60 rounded-lg space-y-3">
+      <div className="p-4 bg-[#121722] border border-[#F59E0B]/60 rounded-lg space-y-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center space-x-3">
-            <div className="p-2 bg-[#840032]/30 text-[#D4A017] border border-[#D4A017]/70 rounded-md">
-              <Lock className="w-4 h-4 text-[#D4A017]" />
+            <div className="p-2 bg-[#38BDF8]/30 text-[#F59E0B] border border-[#F59E0B]/70 rounded-md">
+              <Lock className="w-4 h-4 text-[#F59E0B]" />
             </div>
             <div>
               <div className="flex items-center space-x-2">
                 <span className="font-semibold text-[11px] uppercase tracking-[0.07em] text-amber-300">
                   AUTHORITY BOUNDARY GATE
                 </span>
-                <span className="text-[10px] bg-[#840032]/30 text-[#D4A017] border border-[#840032] px-1.5 py-0.5 rounded font-semibold tracking-[0.04em] uppercase">
+                <span className="text-[10px] bg-[#38BDF8]/30 text-[#F59E0B] border border-[#38BDF8] px-1.5 py-0.5 rounded font-semibold tracking-[0.04em] uppercase">
                   POLICY: MEDIUM & HIGH RISK REQUIRE APPROVAL
                 </span>
               </div>
@@ -369,9 +369,9 @@ export const Recovery: React.FC = () => {
 
         {/* Pending Approval Items List */}
         {pendingApprovals.length === 0 ? (
-          <div className="p-3 bg-[#0B0B0C] border border-[#26262B] rounded-md text-xs text-gray-400 flex items-center justify-between">
+          <div className="p-3 bg-[#0B0E14] border border-[#1E2635] rounded-md text-xs text-gray-400 flex items-center justify-between">
             <span>No pending high-risk plans waiting for operator approval. Low-risk remediations execute autonomously.</span>
-            <span className="text-[10px] font-mono text-[#52b767]">GATE CLEAR</span>
+            <span className="text-[10px] font-mono text-[#22C55E]">GATE CLEAR</span>
           </div>
         ) : (
           <div className="space-y-2">
@@ -380,12 +380,12 @@ export const Recovery: React.FC = () => {
               return (
                 <div
                   key={plan.id}
-                  className="p-3 bg-[#0B0B0C] border border-[#D4A017]/40 rounded-md flex flex-wrap items-center justify-between gap-3 text-xs"
+                  className="p-3 bg-[#0B0E14] border border-[#F59E0B]/40 rounded-md flex flex-wrap items-center justify-between gap-3 text-xs"
                 >
                   <div className="space-y-0.5">
                     <div className="flex items-center space-x-2">
                       <span className="font-semibold text-white">{plan.title}</span>
-                      <span className="text-[10px] font-mono bg-[#840032]/30 text-amber-300 px-1.5 py-0.2 rounded border border-[#D4A017]/50 uppercase">
+                      <span className="text-[10px] font-mono bg-[#38BDF8]/30 text-amber-300 px-1.5 py-0.2 rounded border border-[#F59E0B]/50 uppercase">
                         {plan.riskLevel || 'HIGH'} RISK
                       </span>
                     </div>
@@ -394,7 +394,7 @@ export const Recovery: React.FC = () => {
 
                   <div className="flex items-center space-x-2">
                     {isApproved ? (
-                      <span className="flex items-center space-x-1 text-[#52b767] text-xs font-semibold">
+                      <span className="flex items-center space-x-1 text-[#22C55E] text-xs font-semibold">
                         <CheckCircle2 className="w-3.5 h-3.5" />
                         <span>APPROVAL RECORDED</span>
                       </span>
@@ -411,7 +411,7 @@ export const Recovery: React.FC = () => {
                         <button
                           onClick={() => handleGrantApproval(plan.id, plan.targetServiceId, plan.actionType)}
                           disabled={loadingApprovalId === plan.id}
-                          className="px-3 py-1 rounded text-xs font-semibold bg-[#840032]/40 hover:bg-[#840032]/70 text-amber-300 border border-[#D4A017] transition-all flex items-center space-x-1"
+                          className="px-3 py-1 rounded text-xs font-semibold bg-[#38BDF8]/40 hover:bg-[#38BDF8]/70 text-amber-300 border border-[#F59E0B] transition-all flex items-center space-x-1"
                         >
                           {loadingApprovalId === plan.id ? (
                             <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -447,7 +447,7 @@ export const Recovery: React.FC = () => {
             <select
               value={selectedTargetId}
               onChange={(e) => setSelectedTargetId(e.target.value)}
-              className="bg-[#0B0B0C] border border-[#26262B] text-gray-200 text-xs rounded px-2.5 py-1 focus:outline-none focus:border-[#e2588a]"
+              className="bg-[#0B0E14] border border-[#1E2635] text-gray-200 text-xs rounded px-2.5 py-1 focus:outline-none focus:border-[#38BDF8]"
             >
               <option value="">All Anomalous Services</option>
               {services.map((svc) => (
@@ -460,8 +460,8 @@ export const Recovery: React.FC = () => {
         </div>
 
         {activeRecommendations.length === 0 ? (
-          <div className="p-8 bg-[#151517] border border-[#26262B] rounded-lg text-center space-y-2">
-            <CheckCircle2 className="w-8 h-8 text-[#52b767] mx-auto" />
+          <div className="p-8 bg-[#121722] border border-[#1E2635] rounded-lg text-center space-y-2">
+            <CheckCircle2 className="w-8 h-8 text-[#22C55E] mx-auto" />
             <h4 className="text-sm font-semibold text-white">Cluster Operating Nominally</h4>
             <p className="text-xs text-gray-400 max-w-md mx-auto">
               No active fault signatures or degraded thresholds detected on the selected workload. The decision engine will prescribe targeted candidate actions upon anomaly injection.
@@ -475,15 +475,15 @@ export const Recovery: React.FC = () => {
               const isApproved = approvedActionIds.has(act.id);
               const riskColor =
                 act.riskLevel === 'HIGH'
-                  ? 'border-[#AD2831]/60 text-[#f07b9e]'
+                  ? 'border-[#EF4444]/60 text-[#38BDF8]'
                   : act.riskLevel === 'MEDIUM'
-                  ? 'border-[#D4A017]/60 text-amber-300'
-                  : 'border-[#3F8E4F]/60 text-[#52b767]';
+                  ? 'border-[#F59E0B]/60 text-amber-300'
+                  : 'border-[#22C55E]/60 text-[#22C55E]';
 
               return (
                 <div
                   key={act.id}
-                  className="p-4 bg-[#151517] border border-[#26262B] hover:border-[#383840] rounded-lg flex flex-col justify-between space-y-3"
+                  className="p-4 bg-[#121722] border border-[#1E2635] hover:border-[#2C374D] rounded-lg flex flex-col justify-between space-y-3"
                 >
                   <div className="space-y-2">
                     <div className="flex items-center justify-between">
@@ -524,11 +524,11 @@ export const Recovery: React.FC = () => {
                       ETA: <span className="text-gray-200">{act.etaSeconds || 30}s</span>
                     </div>
 
-                    <div className="flex items-center justify-between text-[10px] text-gray-400 pt-1 border-t border-[#26262B]">
+                    <div className="flex items-center justify-between text-[10px] text-gray-400 pt-1 border-t border-[#1E2635]">
                       <span>Workload: <span className="font-mono text-white">{act.targetServiceId}</span></span>
                       <span>
                         Policy:{' '}
-                        <span className={requiresApproval ? 'text-amber-300 font-semibold' : 'text-[#52b767]'}>
+                        <span className={requiresApproval ? 'text-amber-300 font-semibold' : 'text-[#22C55E]'}>
                           {requiresApproval ? (isApproved ? 'Approved' : 'Approval Gate') : 'Autonomous'}
                         </span>
                       </span>
@@ -540,7 +540,7 @@ export const Recovery: React.FC = () => {
                       <button
                         onClick={() => handleGrantApproval(act.id, act.targetServiceId)}
                         disabled={loadingApprovalId === act.id}
-                        className="w-full py-1.5 rounded-md text-xs font-semibold bg-[#840032]/30 hover:bg-[#840032]/60 text-amber-300 border border-[#D4A017] transition-all flex items-center justify-center space-x-1"
+                        className="w-full py-1.5 rounded-md text-xs font-semibold bg-[#38BDF8]/30 hover:bg-[#38BDF8]/60 text-amber-300 border border-[#F59E0B] transition-all flex items-center justify-center space-x-1"
                       >
                         <Lock className="w-3 h-3" />
                         <span>APPROVE FIRST</span>
@@ -563,8 +563,8 @@ export const Recovery: React.FC = () => {
                         disabled={executingActionId === act.id}
                         className={`w-full py-1.5 rounded-md text-xs font-semibold border transition-all ${
                           executingActionId === act.id
-                            ? 'bg-[#89023E] text-white border-[#89023E]'
-                            : 'bg-[#0B0B0C] hover:bg-[#1E1E22] text-[#f07b9e] border border-[#840032]'
+                            ? 'bg-[#38BDF8] text-white border-[#38BDF8]'
+                            : 'bg-[#0B0E14] hover:bg-[#181F2E] text-[#38BDF8] border border-[#38BDF8]'
                         }`}
                       >
                         {executingActionId === act.id ? 'EXECUTING...' : 'DISPATCH ACTION'}
@@ -579,8 +579,8 @@ export const Recovery: React.FC = () => {
       </div>
 
       {/* Recovery History Audit Log */}
-      <div className="p-4 bg-[#151517] border border-[#26262B] rounded-lg space-y-3">
-        <div className="flex items-center space-x-2 border-b border-[#26262B] pb-2.5">
+      <div className="p-4 bg-[#121722] border border-[#1E2635] rounded-lg space-y-3">
+        <div className="flex items-center space-x-2 border-b border-[#1E2635] pb-2.5">
           <History className="w-4 h-4 text-gray-400" />
           <h3 className="text-[11px] font-semibold text-gray-300 uppercase tracking-[0.07em] leading-[16px]">
             REMEDIATION EXECUTION HISTORY & AUDIT LOG
@@ -596,7 +596,7 @@ export const Recovery: React.FC = () => {
             recoveryHistory.map((item) => (
               <div
                 key={item.id}
-                className="p-2.5 bg-[#0B0B0C] border border-[#26262B] rounded-md flex items-center justify-between text-xs"
+                className="p-2.5 bg-[#0B0E14] border border-[#1E2635] rounded-md flex items-center justify-between text-xs"
               >
                 <div className="flex items-center space-x-3">
                   <span className="font-mono text-gray-500 text-[10px]">{item.timestamp}</span>
@@ -606,18 +606,18 @@ export const Recovery: React.FC = () => {
 
                 <div className="flex items-center space-x-3">
                   <span className="text-gray-400 text-[11px]">
-                    Risk: <span className="font-mono text-[#AD2831]">{item.riskBefore}%</span> {'->'}{' '}
-                    <span className="font-mono text-[#3F8E4F]">{item.riskAfter}%</span>
+                    Risk: <span className="font-mono text-[#EF4444]">{item.riskBefore}%</span> {'->'}{' '}
+                    <span className="font-mono text-[#22C55E]">{item.riskAfter}%</span>
                   </span>
                   <span
                     className={`text-[10px] px-2 py-0.5 rounded font-semibold tracking-[0.04em] uppercase border ${
                       item.status === 'Verified' || item.status === 'Completed'
-                        ? 'bg-[#3F8E4F]/15 text-[#52b767] border-[#3F8E4F]/50'
+                        ? 'bg-[#22C55E]/15 text-[#22C55E] border-[#22C55E]/50'
                         : item.status === 'Verifying'
-                        ? 'bg-[#D4A017]/15 text-[#e5b533] border-[#D4A017]/50 animate-pulse'
+                        ? 'bg-[#F59E0B]/15 text-[#F59E0B] border-[#F59E0B]/50 animate-pulse'
                         : item.status === 'RolledBack'
-                        ? 'bg-purple-900/20 text-purple-300 border-purple-500/50'
-                        : 'bg-[#AD2831]/15 text-[#f87171] border-[#AD2831]/50'
+                        ? 'bg-[#38BDF8]/40/20 text-[#38BDF8] border-[#38BDF8]/50'
+                        : 'bg-[#EF4444]/15 text-[#EF4444] border-[#EF4444]/50'
                     }`}
                   >
                     {item.status} ({item.duration || 'pending'})

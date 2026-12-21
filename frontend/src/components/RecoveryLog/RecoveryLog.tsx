@@ -53,11 +53,11 @@ export const RecoveryLog: React.FC<RecoveryLogProps> = ({
   const displayedHistory = recoveryHistory.slice(0, maxItems);
 
   return (
-    <div className={`bg-[#0F0F11] border border-[#26262B] rounded-xl overflow-hidden flex flex-col font-sans ${className}`}>
+    <div className={`bg-[#0B0E14] border border-[#1E2635] rounded-xl overflow-hidden flex flex-col font-sans ${className}`}>
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between px-4 py-2.5 bg-[#151517] border-b border-[#26262B] gap-2">
+      <div className="flex flex-wrap items-center justify-between px-4 py-2.5 bg-[#121722] border-b border-[#1E2635] gap-2">
         <div className="flex items-center space-x-2.5">
-          <div className="p-1.5 bg-[#3F8E4F]/20 border border-[#3F8E4F] rounded-md text-[#52b767]">
+          <div className="p-1.5 bg-[#22C55E]/20 border border-[#22C55E] rounded-md text-[#22C55E]">
             <History className="w-4 h-4" />
           </div>
           <div>
@@ -83,7 +83,7 @@ export const RecoveryLog: React.FC<RecoveryLogProps> = ({
             onClick={handleToggleAutonomous}
             className={`flex items-center space-x-1 px-2.5 py-1 rounded text-[10px] font-semibold border transition-colors ${
               isAutonomousEnabled
-                ? 'bg-[#151517] hover:bg-[#202024] text-gray-300 border-[#26262B]'
+                ? 'bg-[#121722] hover:bg-[#202024] text-gray-300 border-[#1E2635]'
                 : 'bg-emerald-950/60 hover:bg-emerald-900/80 text-emerald-300 border-emerald-700'
             }`}
           >
@@ -103,7 +103,7 @@ export const RecoveryLog: React.FC<RecoveryLogProps> = ({
       </div>
 
       {feedback && (
-        <div className="px-4 py-2 bg-[#151517] border-b border-[#26262B] text-xs font-mono text-emerald-400">
+        <div className="px-4 py-2 bg-[#121722] border-b border-[#1E2635] text-xs font-mono text-emerald-400">
           {feedback}
         </div>
       )}
@@ -128,12 +128,12 @@ export const RecoveryLog: React.FC<RecoveryLogProps> = ({
             return (
               <div
                 key={item.id}
-                className="p-3 bg-[#151517] border border-[#26262B] hover:border-[#383840] rounded-lg transition-all space-y-2"
+                className="p-3 bg-[#121722] border border-[#1E2635] hover:border-[#2C374D] rounded-lg transition-all space-y-2"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center space-x-2">
                     <span className="font-semibold text-white text-xs">{item.actionTitle}</span>
-                    <span className="text-[10px] font-mono bg-[#0B0B0C] text-gray-300 px-2 py-0.5 rounded border border-[#26262B]">
+                    <span className="text-[10px] font-mono bg-[#0B0E14] text-gray-300 px-2 py-0.5 rounded border border-[#1E2635]">
                       {item.targetService}
                     </span>
                   </div>
@@ -147,7 +147,7 @@ export const RecoveryLog: React.FC<RecoveryLogProps> = ({
                           : isIneffective
                           ? 'bg-red-950/60 text-red-400 border border-red-800'
                           : isRolledBack
-                          ? 'bg-purple-950/60 text-purple-400 border border-purple-800'
+                          ? 'bg-[#38BDF8]/15/60 text-[#38BDF8] border border-[#38BDF8]/50'
                           : 'bg-amber-950/60 text-amber-400 border border-amber-800'
                       }`}
                     >
@@ -160,9 +160,9 @@ export const RecoveryLog: React.FC<RecoveryLogProps> = ({
                       <button
                         onClick={() => handleRollback(item.id)}
                         disabled={rollingBackId === item.id}
-                        className="flex items-center space-x-1 px-2 py-0.5 bg-[#0B0B0C] hover:bg-[#1a1a1e] text-gray-300 border border-[#26262B] hover:border-purple-600 rounded text-[10px] font-semibold transition-colors"
+                        className="flex items-center space-x-1 px-2 py-0.5 bg-[#0B0E14] hover:bg-[#181F2E] text-[#E6EDF7] border border-[#1E2635] hover:border-[#38BDF8] rounded text-[10px] font-semibold transition-colors"
                       >
-                        <RotateCcw className="w-2.5 h-2.5 text-purple-400" />
+                        <RotateCcw className="w-2.5 h-2.5 text-[#38BDF8]" />
                         <span>{rollingBackId === item.id ? 'Reverting...' : 'Rollback'}</span>
                       </button>
                     )}
@@ -170,7 +170,7 @@ export const RecoveryLog: React.FC<RecoveryLogProps> = ({
                 </div>
 
                 {/* Telemetry Impact & Duration Metrics */}
-                <div className="flex items-center justify-between text-[11px] text-gray-400 pt-1 border-t border-[#26262B]/80 font-mono">
+                <div className="flex items-center justify-between text-[11px] text-gray-400 pt-1 border-t border-[#1E2635]/80 font-mono">
                   <div className="flex items-center space-x-3">
                     <span>
                       Risk Delta: <span className="text-red-400 font-semibold">{item.riskBefore}%</span> →{' '}

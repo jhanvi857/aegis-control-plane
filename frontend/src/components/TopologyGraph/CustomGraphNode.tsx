@@ -63,25 +63,25 @@ export const CustomGraphNode = memo(({ data, selected }: { data: CustomNodeData;
 
   return (
     <div
-      className={`relative px-3.5 py-3 rounded-lg min-w-52 shadow-xl transition-all duration-150 select-none ${
+      className={`relative px-3.5 py-3 rounded-lg min-w-52  transition-all duration-150 select-none ${
         data.isDimmed ? 'opacity-25 grayscale' : 'opacity-100'
       } ${
         isUnmonitored
-          ? 'bg-[#151517]/90 border-2 border-dashed border-gray-600 bg-[repeating-linear-gradient(45deg,#1f1f23,#1f1f23_10px,#151517_10px,#151517_20px)]'
+          ? 'bg-[#121722]/90 border-2 border-dashed border-gray-600 bg-[repeating-linear-gradient(45deg,#1f1f23,#1f1f23_10px,#121722_10px,#121722_20px)]'
           : isUnconnected
           ? 'bg-[#18181b] border-2 border-dashed border-amber-500/60'
           : isRemediating
-          ? 'bg-[#151517] border-2 border-cyan-500 ring-2 ring-cyan-500/50 animate-pulse'
+          ? 'bg-[#121722] border-2 border-cyan-500 ring-2 ring-cyan-500/50 animate-pulse'
           : isCritical
-          ? 'bg-[#151517] border-2 border-[#AD2831] ring-2 ring-[#AD2831]/50'
+          ? 'bg-[#121722] border-2 border-[#EF4444] ring-2 ring-[#EF4444]/50'
           : isWarning
-          ? 'bg-[#151517] border-2 border-[#D4A017] ring-1 ring-[#D4A017]/40'
-          : 'bg-[#151517] border border-[#2E2E35] hover:border-[#840032]/80'
-      } ${selected ? '!border-[#840032] !ring-2 !ring-[#840032]' : ''}`}
+          ? 'bg-[#121722] border-2 border-[#F59E0B] ring-1 ring-[#F59E0B]/40'
+          : 'bg-[#121722] border border-[#2E2E35] hover:border-[#38BDF8]/80'
+      } ${selected ? '!border-[#38BDF8] !ring-2 !ring-[#38BDF8]' : ''}`}
     >
       {/* Target input handles on all sides for flexible routing */}
-      <Handle type="target" position={Position.Top} id="top" className="w-2.5 h-2.5 bg-[#840032] border-2 border-[#151517] !top-[-6px]" />
-      <Handle type="target" position={Position.Left} id="left" className="w-2.5 h-2.5 bg-[#840032] border-2 border-[#151517] !left-[-6px]" />
+      <Handle type="target" position={Position.Top} id="top" className="w-2.5 h-2.5 bg-[#38BDF8] border-2 border-[#121722] !top-[-6px]" />
+      <Handle type="target" position={Position.Left} id="left" className="w-2.5 h-2.5 bg-[#38BDF8] border-2 border-[#121722] !left-[-6px]" />
 
       {/* Header bar: Icon, Label, Mode badge */}
       <div className="flex items-center justify-between gap-2 mb-2">
@@ -95,10 +95,10 @@ export const CustomGraphNode = memo(({ data, selected }: { data: CustomNodeData;
                 : isRemediating
                 ? 'bg-cyan-500/20 text-cyan-400 border-cyan-500/60'
                 : isCritical
-                ? 'bg-[#AD2831]/20 text-[#f87171] border-[#AD2831]/60'
+                ? 'bg-[#EF4444]/20 text-[#EF4444] border-[#EF4444]/60'
                 : isWarning
-                ? 'bg-[#D4A017]/15 text-[#e5b533] border-[#D4A017]/60'
-                : 'bg-[#0B0B0C] text-gray-300 border-[#26262B]'
+                ? 'bg-[#F59E0B]/15 text-[#F59E0B] border-[#F59E0B]/60'
+                : 'bg-[#0B0E14] text-gray-300 border-[#1E2635]'
             }`}
           >
             {isUnconnected ? <AlertTriangle className="w-3.5 h-3.5" /> : <Icon className="w-3.5 h-3.5" />}
@@ -133,16 +133,16 @@ export const CustomGraphNode = memo(({ data, selected }: { data: CustomNodeData;
         </div>
       ) : (
         /* Real-time Telemetry Metrics */
-        <div className="grid grid-cols-2 gap-1 text-[10px] text-gray-200 bg-[#0B0B0C] p-1.5 rounded-md border border-[#26262B] mb-1.5">
+        <div className="grid grid-cols-2 gap-1 text-[10px] text-gray-200 bg-[#0B0E14] p-1.5 rounded-md border border-[#1E2635] mb-1.5">
           <div className="flex items-center justify-between min-w-0 px-1">
             <span className="font-sans text-[10px] text-gray-400">CPU</span>
-            <span className={`font-mono text-[10px] ${data.cpu && data.cpu > 80 ? 'text-[#AD2831] font-semibold' : 'text-gray-300'}`}>
+            <span className={`font-mono text-[10px] ${data.cpu && data.cpu > 80 ? 'text-[#EF4444] font-semibold' : 'text-gray-300'}`}>
               {data.cpu !== undefined ? `${Number(data.cpu).toFixed(0)}%` : '--'}
             </span>
           </div>
           <div className="flex items-center justify-between min-w-0 px-1">
             <span className="font-sans text-[10px] text-gray-400">Lat</span>
-            <span className={`font-mono text-[10px] ${data.latency && data.latency > 150 ? 'text-[#AD2831] font-semibold' : 'text-gray-300'}`}>
+            <span className={`font-mono text-[10px] ${data.latency && data.latency > 150 ? 'text-[#EF4444] font-semibold' : 'text-gray-300'}`}>
               {data.latency !== undefined ? `${Number(data.latency).toFixed(0)}ms` : '--'}
             </span>
           </div>
@@ -150,7 +150,7 @@ export const CustomGraphNode = memo(({ data, selected }: { data: CustomNodeData;
       )}
 
       {/* Footer tags: Tier & Recovery Binding Indicator */}
-      <div className="flex items-center justify-between text-[9px] text-gray-400 pt-1 border-t border-[#26262B]">
+      <div className="flex items-center justify-between text-[9px] text-gray-400 pt-1 border-t border-[#1E2635]">
         <span className="font-mono uppercase tracking-wider text-gray-400">{data.tier || 'tier-2'}</span>
         {data.hasRecoveryBinding ? (
           <span className="flex items-center space-x-1 text-emerald-400 font-medium" title="Recovery binding active">
@@ -165,14 +165,14 @@ export const CustomGraphNode = memo(({ data, selected }: { data: CustomNodeData;
       </div>
 
       {data.isRootCause && (
-        <div className="mt-2 text-[10px] font-sans font-semibold tracking-[0.04em] uppercase bg-[#840032] text-white border border-[#a80f49] px-2 py-0.5 rounded text-center shadow">
+        <div className="mt-2 text-[10px] font-sans font-semibold tracking-[0.04em] uppercase bg-[#38BDF8] text-white border border-[#0EA5E9] px-2 py-0.5 rounded text-center shadow">
           ROOT CAUSE
         </div>
       )}
 
       {/* Source output handles */}
-      <Handle type="source" position={Position.Bottom} id="bottom" className="w-2.5 h-2.5 bg-[#840032] border-2 border-[#151517] !bottom-[-6px]" />
-      <Handle type="source" position={Position.Right} id="right" className="w-2.5 h-2.5 bg-[#840032] border-2 border-[#151517] !right-[-6px]" />
+      <Handle type="source" position={Position.Bottom} id="bottom" className="w-2.5 h-2.5 bg-[#38BDF8] border-2 border-[#121722] !bottom-[-6px]" />
+      <Handle type="source" position={Position.Right} id="right" className="w-2.5 h-2.5 bg-[#38BDF8] border-2 border-[#121722] !right-[-6px]" />
     </div>
   );
 });

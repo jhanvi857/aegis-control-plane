@@ -14,9 +14,9 @@ export const Predictions: React.FC = () => {
   return (
     <div className="p-6 space-y-6 font-sans">
       {/* Header */}
-      <div className="border-b border-[#26262B] pb-4">
+      <div className="border-b border-[#1E2635] pb-4">
         <div className="flex items-center space-x-2">
-          <BrainCircuit className="w-5 h-5 text-[#e2588a]" />
+          <BrainCircuit className="w-5 h-5 text-[#38BDF8]" />
           <h1 className="text-[24px] font-semibold text-white tracking-[-0.025em] leading-[32px]">
             Predictive Analytics & Root Cause Engine
           </h1>
@@ -28,12 +28,12 @@ export const Predictions: React.FC = () => {
 
       {/* Top 4 Prediction Gauges */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="p-4 bg-[#151517] border border-[#26262B] rounded-lg">
+        <div className="p-4 bg-[#121722] border border-[#1E2635] rounded-lg">
           <div className="flex items-center justify-between mb-2">
             <span className="text-[10px] font-semibold tracking-[0.06em] text-gray-400 uppercase leading-[14px]">
               FAILURE PROBABILITY
             </span>
-            <div className="p-1.5 bg-[#840032] text-white border border-[#a80f49] rounded-md">
+            <div className="p-1.5 bg-[#38BDF8] text-white border border-[#0EA5E9] rounded-md">
               <BrainCircuit className="w-3.5 h-3.5" />
             </div>
           </div>
@@ -41,10 +41,10 @@ export const Predictions: React.FC = () => {
             <span
               className={`text-[28px] font-semibold tracking-[-0.03em] leading-[32px] font-mono ${
                 isCriticalProb
-                  ? 'text-[#AD2831]'
+                  ? 'text-[#EF4444]'
                   : isDegradedProb
-                  ? 'text-[#D4A017]'
-                  : 'text-[#3F8E4F]'
+                  ? 'text-[#F59E0B]'
+                  : 'text-[#22C55E]'
               }`}
             >
               {hasConfirmedIncident ? `${prediction.failureProbability}%` : '—'}
@@ -55,51 +55,51 @@ export const Predictions: React.FC = () => {
           </div>
         </div>
 
-        <div className="p-4 bg-[#151517] border border-[#26262B] rounded-lg">
+        <div className="p-4 bg-[#121722] border border-[#1E2635] rounded-lg">
           <div className="flex items-center justify-between mb-2">
             <span className="text-[10px] font-semibold tracking-[0.06em] text-gray-400 uppercase leading-[14px]">
               DETECTION METHOD
             </span>
-            <div className="p-1.5 bg-[#3F8E4F]/20 text-[#52b767] border border-[#3F8E4F]/50 rounded-md">
+            <div className="p-1.5 bg-[#22C55E]/20 text-[#22C55E] border border-[#22C55E]/50 rounded-md">
               <CheckCircle2 className="w-3.5 h-3.5" />
             </div>
           </div>
           <div className="flex items-baseline space-x-2">
-            <span className="text-[28px] font-semibold tracking-[-0.03em] leading-[32px] font-mono text-[#3F8E4F]">
+            <span className="text-[28px] font-semibold tracking-[-0.03em] leading-[32px] font-mono text-[#22C55E]">
               {prediction.engine || 'Waiting for data'}
             </span>
             <span className="text-[10px] font-semibold tracking-[0.04em] uppercase text-gray-400">No calibrated probability</span>
           </div>
         </div>
 
-        <div className="p-4 bg-[#151517] border border-[#26262B] rounded-lg">
+        <div className="p-4 bg-[#121722] border border-[#1E2635] rounded-lg">
           <div className="flex items-center justify-between mb-2">
             <span className="text-[10px] font-semibold tracking-[0.06em] text-gray-400 uppercase leading-[14px]">
               ESTIMATED TIME TO FAILURE
             </span>
-            <div className="p-1.5 bg-[#D4A017]/20 text-[#e5b533] border border-[#D4A017]/50 rounded-md">
+            <div className="p-1.5 bg-[#F59E0B]/20 text-[#F59E0B] border border-[#F59E0B]/50 rounded-md">
               <Clock className="w-3.5 h-3.5" />
             </div>
           </div>
           <div className="flex items-baseline space-x-2">
-            <span className="text-[28px] font-semibold tracking-[-0.03em] leading-[32px] font-mono text-[#D4A017]">
+            <span className="text-[28px] font-semibold tracking-[-0.03em] leading-[32px] font-mono text-[#F59E0B]">
               {hasConfirmedIncident && prediction.estimatedFailureSec > 0 ? `${prediction.estimatedFailureSec}s` : '—'}
             </span>
             <span className="text-[10px] font-semibold tracking-[0.04em] uppercase text-gray-400">HORIZON</span>
           </div>
         </div>
 
-        <div className="p-4 bg-[#151517] border border-[#26262B] rounded-lg">
+        <div className="p-4 bg-[#121722] border border-[#1E2635] rounded-lg">
           <div className="flex items-center justify-between mb-2">
             <span className="text-[10px] font-semibold tracking-[0.06em] text-gray-400 uppercase leading-[14px]">
               ROOT CAUSE ENTITY
             </span>
-            <div className="p-1.5 bg-[#AD2831]/20 text-[#f87171] border border-[#AD2831]/60 rounded-md">
+            <div className="p-1.5 bg-[#EF4444]/20 text-[#EF4444] border border-[#EF4444]/60 rounded-md">
               <ShieldAlert className="w-3.5 h-3.5" />
             </div>
           </div>
           <div className="flex items-baseline space-x-2">
-            <span className="font-mono text-[16px] font-semibold leading-[24px] text-[#AD2831] truncate">
+            <span className="font-mono text-[16px] font-semibold leading-[24px] text-[#EF4444] truncate">
               {hasConfirmedIncident ? prediction.rootCauseServiceName : 'No confirmed root cause'}
             </span>
           </div>
@@ -109,16 +109,16 @@ export const Predictions: React.FC = () => {
       {/* Main Grid: Blast Radius Tree & Recommended Actions */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Blast Radius Section */}
-        <div className="p-4 bg-[#151517] border border-[#26262B] rounded-lg space-y-3">
-          <div className="flex items-center space-x-2 border-b border-[#26262B] pb-2.5">
-            <Layers className="w-4 h-4 text-[#e2588a]" />
+        <div className="p-4 bg-[#121722] border border-[#1E2635] rounded-lg space-y-3">
+          <div className="flex items-center space-x-2 border-b border-[#1E2635] pb-2.5">
+            <Layers className="w-4 h-4 text-[#38BDF8]" />
             <h3 className="text-[11px] font-semibold text-gray-300 uppercase tracking-[0.07em] leading-[16px]">
               PROPAGATION PATH & BLAST RADIUS
             </h3>
           </div>
 
           {!hasConfirmedIncident || prediction.blastRadius.length === 0 ? (
-            <div className="p-6 bg-[#0B0B0C] rounded-lg border border-[#26262B] text-center text-gray-500 text-xs">
+            <div className="p-6 bg-[#0B0E14] rounded-lg border border-[#1E2635] text-center text-gray-500 text-xs">
               No cascading blast radius detected. All downstream nodes nominal.
             </div>
           ) : (
@@ -127,7 +127,7 @@ export const Predictions: React.FC = () => {
                 Primary failure origin propagating upstream through dependency chain:
               </p>
 
-              <div className="flex flex-wrap items-center gap-2 p-3 bg-[#0B0B0C] rounded-lg border border-[#26262B]">
+              <div className="flex flex-wrap items-center gap-2 p-3 bg-[#0B0E14] rounded-lg border border-[#1E2635]">
                 {prediction.blastRadius.map((srvId, idx) => {
                   const srv = services.find((s) => s.id === srvId);
                   const isOrigin = idx === 0;
@@ -139,8 +139,8 @@ export const Predictions: React.FC = () => {
                       <div
                         className={`px-2.5 py-1.5 rounded-md text-xs font-semibold flex items-center space-x-2 border ${
                           isOrigin
-                            ? 'bg-[#AD2831]/20 text-[#f87171] border-[#AD2831]'
-                            : 'bg-[#D4A017]/15 text-[#e5b533] border-[#D4A017]/70'
+                            ? 'bg-[#EF4444]/20 text-[#EF4444] border-[#EF4444]'
+                            : 'bg-[#F59E0B]/15 text-[#F59E0B] border-[#F59E0B]/70'
                         }`}
                       >
                         <span className="font-mono text-[12px]">{srv ? srv.name : srvId}</span>
@@ -150,7 +150,7 @@ export const Predictions: React.FC = () => {
                           </span>
                         )}
                         {isOrigin && (
-                          <span className="text-[9px] bg-[#AD2831] text-white px-1.5 py-0.5 rounded font-sans font-semibold uppercase">
+                          <span className="text-[9px] bg-[#EF4444] text-white px-1.5 py-0.5 rounded font-sans font-semibold uppercase">
                             ORIGIN
                           </span>
                         )}
@@ -164,11 +164,11 @@ export const Predictions: React.FC = () => {
                 })}
               </div>
 
-              <div className="bg-[#0B0B0C] p-3 rounded-lg border border-[#26262B] text-xs text-gray-300 space-y-1">
+              <div className="bg-[#0B0E14] p-3 rounded-lg border border-[#1E2635] text-xs text-gray-300 space-y-1">
                 <span className="text-[10px] font-semibold tracking-[0.06em] text-gray-400 uppercase">
                   ROOT CAUSE DIAGNOSTICS:
                 </span>
-                <p className="text-[12px] font-semibold text-[#AD2831]">
+                <p className="text-[12px] font-semibold text-[#EF4444]">
                   {prediction.rootCauseReason}
                 </p>
               </div>
@@ -177,9 +177,9 @@ export const Predictions: React.FC = () => {
         </div>
 
         {/* Prescriptive Remediation Actions */}
-        <div className="p-4 bg-[#151517] border border-[#26262B] rounded-lg space-y-3">
-          <div className="flex items-center space-x-2 border-b border-[#26262B] pb-2.5">
-            <Zap className="w-4 h-4 text-[#e2588a]" />
+        <div className="p-4 bg-[#121722] border border-[#1E2635] rounded-lg space-y-3">
+          <div className="flex items-center space-x-2 border-b border-[#1E2635] pb-2.5">
+            <Zap className="w-4 h-4 text-[#38BDF8]" />
             <h3 className="text-[11px] font-semibold text-gray-300 uppercase tracking-[0.07em] leading-[16px]">
               RECOVERY DECISION & EXECUTION
             </h3>
@@ -196,7 +196,7 @@ export const Predictions: React.FC = () => {
 
             if (isNominal) {
               return (
-                <div className="p-6 bg-[#0B0B0C] border border-[#26262B] rounded-lg text-center space-y-2">
+                <div className="p-6 bg-[#0B0E14] border border-[#1E2635] rounded-lg text-center space-y-2">
                   <div className="inline-flex p-2 bg-emerald-950/40 border border-emerald-800/60 rounded-full text-emerald-400 mb-1">
                     <CheckCircle2 className="w-5 h-5" />
                   </div>
@@ -216,7 +216,7 @@ export const Predictions: React.FC = () => {
                 : null;
             if (!primaryAction) {
               return (
-                <div className="p-6 bg-[#0B0B0C] border border-amber-800/50 rounded-lg text-center text-sm text-amber-200">
+                <div className="p-6 bg-[#0B0E14] border border-amber-800/50 rounded-lg text-center text-sm text-amber-200">
                   The decision service did not return an executable recovery recommendation. No action was dispatched.
                 </div>
               );

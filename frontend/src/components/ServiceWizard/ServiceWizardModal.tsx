@@ -277,11 +277,11 @@ docker run -d \\
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-xs p-4 font-sans animate-in fade-in duration-200">
-      <div className="bg-[#151517] border border-[#26262B] rounded-xl shadow-2xl max-w-2xl w-full flex flex-col max-h-[90vh] overflow-hidden text-gray-200">
+      <div className="bg-[#121722] border border-[#1E2635] rounded-xl  max-w-2xl w-full flex flex-col max-h-[90vh] overflow-hidden text-gray-200">
         {/* Header */}
-        <div className="p-4 border-b border-[#26262B] flex items-center justify-between">
+        <div className="p-4 border-b border-[#1E2635] flex items-center justify-between">
           <div className="flex items-center space-x-2.5">
-            <div className="p-2 rounded-lg bg-[#840032]/25 text-[#e2588a] border border-[#840032]">
+            <div className="p-2 rounded-lg bg-[#38BDF8]/25 text-[#38BDF8] border border-[#38BDF8]">
               <Server className="w-5 h-5" />
             </div>
             <div>
@@ -299,7 +299,7 @@ docker run -d \\
         </div>
 
         {/* Wizard Steps Stepper */}
-        <div className="px-6 py-2.5 bg-[#0B0B0C] border-b border-[#26262B] flex items-center justify-between text-xs">
+        <div className="px-6 py-2.5 bg-[#0B0E14] border-b border-[#1E2635] flex items-center justify-between text-xs">
           {[
             { num: 1, label: 'Basics' },
             { num: 2, label: 'Telemetry Source' },
@@ -314,7 +314,7 @@ docker run -d \\
               }}
               className={`flex items-center space-x-1.5 cursor-pointer select-none ${
                 step === s.num
-                  ? 'text-[#e2588a] font-semibold'
+                  ? 'text-[#38BDF8] font-semibold'
                   : step > s.num
                   ? 'text-emerald-400 font-medium'
                   : 'text-gray-400'
@@ -323,10 +323,10 @@ docker run -d \\
               <div
                 className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold ${
                   step === s.num
-                    ? 'bg-[#840032] text-white'
+                    ? 'bg-[#38BDF8] text-white'
                     : step > s.num
                     ? 'bg-emerald-600 text-white'
-                    : 'bg-[#26262B] text-gray-400'
+                    : 'bg-[#1E2635] text-gray-400'
                 }`}
               >
                 {step > s.num ? <Check className="w-3 h-3 text-white" /> : s.num}
@@ -339,8 +339,8 @@ docker run -d \\
         {/* Wizard Content Body */}
         <div className="flex-1 overflow-y-auto p-6 text-xs space-y-4">
           {errorMsg && (
-            <div className="p-3 bg-rose-950/20 border border-rose-900/50 rounded-lg text-rose-300 flex items-center space-x-2">
-              <AlertTriangle className="w-4 h-4 shrink-0 text-rose-400" />
+            <div className="p-3 bg-[#EF4444]/15/20 border border-[#EF4444]/50/50 rounded-lg text-[#EF4444] flex items-center space-x-2">
+              <AlertTriangle className="w-4 h-4 shrink-0 text-[#EF4444]" />
               <span>{errorMsg}</span>
             </div>
           )}
@@ -357,7 +357,7 @@ docker run -d \\
                     value={id}
                     onChange={(e) => setId(e.target.value.toLowerCase().replace(/[^a-z0-9-_]/g, ''))}
                     placeholder="order-processor"
-                    className="w-full bg-[#0B0B0C] border border-[#26262B] rounded-md px-3 py-1.5 text-xs text-white focus:outline-none focus:border-[#840032] disabled:opacity-50 font-mono"
+                    className="w-full bg-[#0B0E14] border border-[#1E2635] rounded-md px-3 py-1.5 text-xs text-white focus:outline-none focus:border-[#38BDF8] disabled:opacity-50 font-mono"
                   />
                 </div>
                 <div>
@@ -367,7 +367,7 @@ docker run -d \\
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     placeholder="Order Processing Service"
-                    className="w-full bg-[#0B0B0C] border border-[#26262B] rounded-md px-3 py-1.5 text-xs text-white focus:outline-none focus:border-[#840032]"
+                    className="w-full bg-[#0B0E14] border border-[#1E2635] rounded-md px-3 py-1.5 text-xs text-white focus:outline-none focus:border-[#38BDF8]"
                   />
                 </div>
               </div>
@@ -380,7 +380,7 @@ docker run -d \\
                     value={namespace}
                     onChange={(e) => setNamespace(e.target.value)}
                     placeholder="default"
-                    className="w-full bg-[#0B0B0C] border border-[#26262B] rounded-md px-3 py-1.5 text-xs text-white focus:outline-none focus:border-[#840032]"
+                    className="w-full bg-[#0B0E14] border border-[#1E2635] rounded-md px-3 py-1.5 text-xs text-white focus:outline-none focus:border-[#38BDF8]"
                   />
                 </div>
                 <div>
@@ -388,7 +388,7 @@ docker run -d \\
                   <select
                     value={tier}
                     onChange={(e) => setTier(e.target.value)}
-                    className="w-full bg-[#0B0B0C] border border-[#26262B] rounded-md px-3 py-1.5 text-xs text-white focus:outline-none focus:border-[#840032]"
+                    className="w-full bg-[#0B0E14] border border-[#1E2635] rounded-md px-3 py-1.5 text-xs text-white focus:outline-none focus:border-[#38BDF8]"
                   >
                     <option value="tier-1">Tier 1 — Mission Critical</option>
                     <option value="tier-2">Tier 2 — Standard Service</option>
@@ -400,7 +400,7 @@ docker run -d \\
                   <select
                     value={type}
                     onChange={(e) => setType(e.target.value)}
-                    className="w-full bg-[#0B0B0C] border border-[#26262B] rounded-md px-3 py-1.5 text-xs text-white focus:outline-none focus:border-[#840032]"
+                    className="w-full bg-[#0B0E14] border border-[#1E2635] rounded-md px-3 py-1.5 text-xs text-white focus:outline-none focus:border-[#38BDF8]"
                   >
                     <option value="service">Microservice</option>
                     <option value="gateway">API Gateway</option>
@@ -419,7 +419,7 @@ docker run -d \\
                     value={owner}
                     onChange={(e) => setOwner(e.target.value)}
                     placeholder="payments-team@company.internal"
-                    className="w-full bg-[#0B0B0C] border border-[#26262B] rounded-md px-3 py-1.5 text-xs text-white focus:outline-none focus:border-[#840032]"
+                    className="w-full bg-[#0B0E14] border border-[#1E2635] rounded-md px-3 py-1.5 text-xs text-white focus:outline-none focus:border-[#38BDF8]"
                   />
                 </div>
                 <div>
@@ -429,7 +429,7 @@ docker run -d \\
                     value={tagsStr}
                     onChange={(e) => setTagsStr(e.target.value)}
                     placeholder="payment, pci, grpc"
-                    className="w-full bg-[#0B0B0C] border border-[#26262B] rounded-md px-3 py-1.5 text-xs text-white focus:outline-none focus:border-[#840032]"
+                    className="w-full bg-[#0B0E14] border border-[#1E2635] rounded-md px-3 py-1.5 text-xs text-white focus:outline-none focus:border-[#38BDF8]"
                   />
                 </div>
               </div>
@@ -441,7 +441,7 @@ docker run -d \\
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   placeholder="Core business service component processing inbound requests"
-                  className="w-full bg-[#0B0B0C] border border-[#26262B] rounded-md px-3 py-1.5 text-xs text-white focus:outline-none focus:border-[#840032]"
+                  className="w-full bg-[#0B0E14] border border-[#1E2635] rounded-md px-3 py-1.5 text-xs text-white focus:outline-none focus:border-[#38BDF8]"
                 />
               </div>
             </div>
@@ -468,8 +468,8 @@ docker run -d \\
                       }}
                       className={`p-3 rounded-lg border text-left transition-all ${
                         sourceType === t.id
-                          ? 'bg-[#840032]/20 border-[#840032] text-white ring-1 ring-[#840032]'
-                          : 'bg-[#0B0B0C] border-[#26262B] text-gray-400 hover:text-gray-200'
+                          ? 'bg-[#38BDF8]/20 border-[#38BDF8] text-white ring-1 ring-[#38BDF8]'
+                          : 'bg-[#0B0E14] border-[#1E2635] text-gray-400 hover:text-gray-200'
                       }`}
                     >
                       <div className="font-semibold text-xs text-gray-200">{t.label}</div>
@@ -481,7 +481,7 @@ docker run -d \\
 
               {/* Source-specific configuration */}
               {sourceType === 'prometheus' && (
-                <div className="space-y-3 p-3.5 rounded-lg bg-[#0B0B0C] border border-[#26262B]">
+                <div className="space-y-3 p-3.5 rounded-lg bg-[#0B0E14] border border-[#1E2635]">
                   <div>
                     <label className="block text-gray-300 font-semibold mb-1">Prometheus Base URL *</label>
                     <input
@@ -489,7 +489,7 @@ docker run -d \\
                       value={baseUrl}
                       onChange={(e) => setBaseUrl(e.target.value)}
                       placeholder="http://prometheus:9090"
-                      className="w-full bg-[#151517] border border-[#26262B] rounded-md px-3 py-1.5 text-xs text-white font-mono focus:outline-none focus:border-[#840032]"
+                      className="w-full bg-[#121722] border border-[#1E2635] rounded-md px-3 py-1.5 text-xs text-white font-mono focus:outline-none focus:border-[#38BDF8]"
                     />
                     <p className="text-[10px] text-gray-400 mt-0.5">
                       Security Notice: SSRF protected. Internal metadata and loopbacks are blocked unless admin bypass is enabled.
@@ -504,7 +504,7 @@ docker run -d \\
                         value={job}
                         onChange={(e) => setJob(e.target.value)}
                         placeholder='job="order-service"'
-                        className="w-full bg-[#151517] border border-[#26262B] rounded-md px-3 py-1.5 text-xs text-white font-mono focus:outline-none focus:border-[#840032]"
+                        className="w-full bg-[#121722] border border-[#1E2635] rounded-md px-3 py-1.5 text-xs text-white font-mono focus:outline-none focus:border-[#38BDF8]"
                       />
                     </div>
                     <div>
@@ -514,7 +514,7 @@ docker run -d \\
                         value={authToken}
                         onChange={(e) => setAuthToken(e.target.value)}
                         placeholder="••••••••••••"
-                        className="w-full bg-[#151517] border border-[#26262B] rounded-md px-3 py-1.5 text-xs text-white font-mono focus:outline-none focus:border-[#840032]"
+                        className="w-full bg-[#121722] border border-[#1E2635] rounded-md px-3 py-1.5 text-xs text-white font-mono focus:outline-none focus:border-[#38BDF8]"
                       />
                     </div>
                   </div>
@@ -527,7 +527,7 @@ docker run -d \\
                         value={authUsername}
                         onChange={(e) => setAuthUsername(e.target.value)}
                         placeholder="admin"
-                        className="w-full bg-[#151517] border border-[#26262B] rounded-md px-3 py-1.5 text-xs text-white font-mono focus:outline-none focus:border-[#840032]"
+                        className="w-full bg-[#121722] border border-[#1E2635] rounded-md px-3 py-1.5 text-xs text-white font-mono focus:outline-none focus:border-[#38BDF8]"
                       />
                     </div>
                     <div>
@@ -537,7 +537,7 @@ docker run -d \\
                         value={authPassword}
                         onChange={(e) => setAuthPassword(e.target.value)}
                         placeholder="••••••••••••"
-                        className="w-full bg-[#151517] border border-[#26262B] rounded-md px-3 py-1.5 text-xs text-white font-mono focus:outline-none focus:border-[#840032]"
+                        className="w-full bg-[#121722] border border-[#1E2635] rounded-md px-3 py-1.5 text-xs text-white font-mono focus:outline-none focus:border-[#38BDF8]"
                       />
                     </div>
                   </div>
@@ -549,7 +549,7 @@ docker run -d \\
                         type="text"
                         value={cpuQuery}
                         onChange={(e) => setCpuQuery(e.target.value)}
-                        className="w-full bg-[#151517] border border-[#26262B] rounded px-2 py-1 text-[10px] text-gray-300 font-mono"
+                        className="w-full bg-[#121722] border border-[#1E2635] rounded px-2 py-1 text-[10px] text-gray-300 font-mono"
                       />
                     </div>
                     <div>
@@ -558,7 +558,7 @@ docker run -d \\
                         type="text"
                         value={latencyQuery}
                         onChange={(e) => setLatencyQuery(e.target.value)}
-                        className="w-full bg-[#151517] border border-[#26262B] rounded px-2 py-1 text-[10px] text-gray-300 font-mono"
+                        className="w-full bg-[#121722] border border-[#1E2635] rounded px-2 py-1 text-[10px] text-gray-300 font-mono"
                       />
                     </div>
                   </div>
@@ -566,7 +566,7 @@ docker run -d \\
               )}
 
               {sourceType === 'kubernetes' && (
-                <div className="space-y-3 p-3.5 rounded-lg bg-[#0B0B0C] border border-[#26262B]">
+                <div className="space-y-3 p-3.5 rounded-lg bg-[#0B0E14] border border-[#1E2635]">
                   <div className="grid grid-cols-2 gap-3">
                     <div>
                       <label className="block text-gray-300 font-semibold mb-1">Kubernetes Namespace *</label>
@@ -575,7 +575,7 @@ docker run -d \\
                         value={k8sNamespace}
                         onChange={(e) => setK8sNamespace(e.target.value)}
                         placeholder="default"
-                        className="w-full bg-[#151517] border border-[#26262B] rounded-md px-3 py-1.5 text-xs text-white focus:outline-none focus:border-[#840032]"
+                        className="w-full bg-[#121722] border border-[#1E2635] rounded-md px-3 py-1.5 text-xs text-white focus:outline-none focus:border-[#38BDF8]"
                       />
                     </div>
                     <div>
@@ -583,7 +583,7 @@ docker run -d \\
                       <select
                         value={workloadKind}
                         onChange={(e) => setWorkloadKind(e.target.value)}
-                        className="w-full bg-[#151517] border border-[#26262B] rounded-md px-3 py-1.5 text-xs text-white focus:outline-none focus:border-[#840032]"
+                        className="w-full bg-[#121722] border border-[#1E2635] rounded-md px-3 py-1.5 text-xs text-white focus:outline-none focus:border-[#38BDF8]"
                       >
                         <option value="Deployment">Deployment</option>
                         <option value="StatefulSet">StatefulSet</option>
@@ -598,14 +598,14 @@ docker run -d \\
                       value={workloadName}
                       onChange={(e) => setWorkloadName(e.target.value)}
                       placeholder={id || 'my-deployment'}
-                      className="w-full bg-[#151517] border border-[#26262B] rounded-md px-3 py-1.5 text-xs text-white font-mono focus:outline-none focus:border-[#840032]"
+                      className="w-full bg-[#121722] border border-[#1E2635] rounded-md px-3 py-1.5 text-xs text-white font-mono focus:outline-none focus:border-[#38BDF8]"
                     />
                   </div>
                 </div>
               )}
 
               {sourceType === 'agent_push' && (
-                <div className="space-y-3 p-3.5 rounded-lg bg-[#0B0B0C] border border-[#26262B]">
+                <div className="space-y-3 p-3.5 rounded-lg bg-[#0B0E14] border border-[#1E2635]">
                   <div>
                     <label className="block text-gray-300 font-semibold mb-1">Issued Ingestion API Key</label>
                     <div className="flex items-center space-x-2">
@@ -613,7 +613,7 @@ docker run -d \\
                         type="text"
                         readOnly
                         value={agentKey}
-                        className="w-full bg-[#151517] border border-[#26262B] rounded-md px-3 py-1.5 text-xs text-emerald-400 font-mono select-all"
+                        className="w-full bg-[#121722] border border-[#1E2635] rounded-md px-3 py-1.5 text-xs text-emerald-400 font-mono select-all"
                       />
                     </div>
                   </div>
@@ -633,7 +633,7 @@ docker run -d \\
                         <span>{snippetCopied ? 'Copied' : 'Copy Snippet'}</span>
                       </button>
                     </div>
-                    <pre className="p-2.5 rounded bg-black/60 border border-[#26262B] font-mono text-[10px] text-gray-300 overflow-x-auto">
+                    <pre className="p-2.5 rounded bg-black/60 border border-[#1E2635] font-mono text-[10px] text-gray-300 overflow-x-auto">
                       {installSnippet}
                     </pre>
                   </div>
@@ -653,7 +653,7 @@ docker run -d \\
                     type="button"
                     disabled={testing}
                     onClick={handleRunTestConnection}
-                    className="px-3.5 py-1.5 rounded-md bg-[#840032] hover:bg-[#a80f49] text-white font-semibold flex items-center space-x-1.5 disabled:opacity-50 transition-colors shadow"
+                    className="px-3.5 py-1.5 rounded-md bg-[#38BDF8] hover:bg-[#0EA5E9] text-white font-semibold flex items-center space-x-1.5 disabled:opacity-50 transition-colors shadow"
                   >
                     <Activity className={`w-3.5 h-3.5 ${testing ? 'animate-spin' : ''}`} />
                     <span>{testing ? 'Testing...' : 'Test Connection'}</span>
@@ -665,7 +665,7 @@ docker run -d \\
                     className={`p-3 rounded-md text-xs border ${
                       testResult.success
                         ? 'bg-emerald-950/20 border-emerald-900/60 text-emerald-200'
-                        : 'bg-rose-950/20 border-rose-900/60 text-rose-200'
+                        : 'bg-[#EF4444]/15/20 border-[#EF4444]/50/60 text-[#EF4444]'
                     }`}
                   >
                     <div className="flex items-center space-x-2 font-semibold">
@@ -676,7 +676,7 @@ docker run -d \\
                         </>
                       ) : (
                         <>
-                          <AlertTriangle className="w-4 h-4 text-rose-400" />
+                          <AlertTriangle className="w-4 h-4 text-[#EF4444]" />
                           <span>Connection Failed</span>
                         </>
                       )}
@@ -692,7 +692,7 @@ docker run -d \\
                       </div>
                     )}
                     {testResult.errors && testResult.errors.length > 0 && (
-                      <div className="mt-1.5 text-[11px] text-rose-300 space-y-0.5">
+                      <div className="mt-1.5 text-[11px] text-[#EF4444] space-y-0.5">
                         {testResult.errors.map((e, idx) => (
                           <div key={idx}>• {e}</div>
                         ))}
@@ -707,7 +707,7 @@ docker run -d \\
           {/* STEP 3: RECOVERY BINDING */}
           {step === 3 && (
             <div className="space-y-4">
-              <div className="p-3 bg-[#0B0B0C] border border-[#26262B] rounded-lg text-gray-400">
+              <div className="p-3 bg-[#0B0E14] border border-[#1E2635] rounded-lg text-gray-400">
                 <span className="font-semibold text-white">Optional Recovery Binding:</span> Configure a public customer webhook. Aegis calls it server-side only after the approval gate.
                 Services without a recovery binding remain strictly <span className="text-amber-400 font-medium">Observe-Only</span>.
               </div>
@@ -717,20 +717,20 @@ docker run -d \\
                   type="checkbox"
                   checked={hasRecovery}
                   onChange={(e) => setHasRecovery(e.target.checked)}
-                  className="rounded border-gray-700 text-[#840032] focus:ring-[#840032]"
+                  className="rounded border-gray-700 text-[#38BDF8] focus:ring-[#38BDF8]"
                 />
                 <span className="text-gray-200 font-semibold">Enable Orchestrator Recovery Binding</span>
               </label>
 
               {hasRecovery && (
-                <div className="p-4 rounded-lg bg-[#0B0B0C] border border-[#26262B] space-y-3.5">
+                <div className="p-4 rounded-lg bg-[#0B0E14] border border-[#1E2635] space-y-3.5">
                   <div className="grid grid-cols-2 gap-3">
                     <div>
                       <label className="block text-gray-300 font-semibold mb-1">Target Runtime</label>
                       <select
                         value={recoveryExecutor}
                         onChange={(e) => setRecoveryExecutor(e.target.value as any)}
-                        className="w-full bg-[#151517] border border-[#26262B] rounded-md px-3 py-1.5 text-xs text-white focus:outline-none focus:border-[#840032]"
+                        className="w-full bg-[#121722] border border-[#1E2635] rounded-md px-3 py-1.5 text-xs text-white focus:outline-none focus:border-[#38BDF8]"
                       >
                         <option value="webhook">Customer Webhook</option>
                         <option value="docker">Docker (explicit opt-in)</option>
@@ -743,7 +743,7 @@ docker run -d \\
                         value={recoveryTarget}
                         onChange={(e) => setRecoveryTarget(e.target.value)}
                         placeholder="optional workload label"
-                        className="w-full bg-[#151517] border border-[#26262B] rounded-md px-3 py-1.5 text-xs text-white font-mono focus:outline-none focus:border-[#840032]"
+                        className="w-full bg-[#121722] border border-[#1E2635] rounded-md px-3 py-1.5 text-xs text-white font-mono focus:outline-none focus:border-[#38BDF8]"
                       />
                     </div>
                   </div>
@@ -751,11 +751,11 @@ docker run -d \\
                     <div className="grid grid-cols-2 gap-3">
                       <div>
                         <label className="block text-gray-300 font-semibold mb-1">Public service URL *</label>
-                        <input type="url" value={recoveryBaseUrl} onChange={(e) => setRecoveryBaseUrl(e.target.value)} placeholder="https://shopkart.example.com" className="w-full bg-[#151517] border border-[#26262B] rounded-md px-3 py-1.5 text-xs text-white font-mono" />
+                        <input type="url" value={recoveryBaseUrl} onChange={(e) => setRecoveryBaseUrl(e.target.value)} placeholder="https://shopkart.example.com" className="w-full bg-[#121722] border border-[#1E2635] rounded-md px-3 py-1.5 text-xs text-white font-mono" />
                       </div>
                       <div>
                         <label className="block text-gray-300 font-semibold mb-1">Admin token (stored server-side)</label>
-                        <input type="password" value={recoveryAuthToken} onChange={(e) => setRecoveryAuthToken(e.target.value)} placeholder="X-Admin-Token" className="w-full bg-[#151517] border border-[#26262B] rounded-md px-3 py-1.5 text-xs text-white font-mono" />
+                        <input type="password" value={recoveryAuthToken} onChange={(e) => setRecoveryAuthToken(e.target.value)} placeholder="X-Admin-Token" className="w-full bg-[#121722] border border-[#1E2635] rounded-md px-3 py-1.5 text-xs text-white font-mono" />
                       </div>
                     </div>
                   )}
@@ -788,15 +788,15 @@ docker run -d \\
                           key={act.id}
                           className={`p-2.5 rounded-lg border flex items-start space-x-2 cursor-pointer transition-colors ${
                             allowedActions.includes(act.id)
-                              ? 'bg-[#840032]/20 border-[#840032] text-white'
-                              : 'bg-[#151517] border-[#26262B] text-gray-400'
+                              ? 'bg-[#38BDF8]/20 border-[#38BDF8] text-white'
+                              : 'bg-[#121722] border-[#1E2635] text-gray-400'
                           }`}
                         >
                           <input
                             type="checkbox"
                             checked={allowedActions.includes(act.id)}
                             onChange={() => handleToggleAction(act.id)}
-                            className="mt-0.5 rounded border-gray-700 text-[#840032] focus:ring-[#840032]"
+                            className="mt-0.5 rounded border-gray-700 text-[#38BDF8] focus:ring-[#38BDF8]"
                           />
                           <div>
                             <div className="font-semibold text-xs text-gray-200">{act.label}</div>
@@ -865,18 +865,18 @@ docker run -d \\
                       }}
                       className={`p-3.5 rounded-lg border transition-all ${
                         isDisabled
-                          ? 'opacity-40 cursor-not-allowed bg-[#0B0B0C] border-[#26262B]'
+                          ? 'opacity-40 cursor-not-allowed bg-[#0B0E14] border-[#1E2635]'
                           : isSelected
-                          ? 'bg-[#840032]/25 border-[#840032] text-white ring-1 ring-[#840032] cursor-pointer'
-                          : 'bg-[#0B0B0C] border-[#26262B] text-gray-300 hover:border-gray-600 cursor-pointer'
+                          ? 'bg-[#38BDF8]/25 border-[#38BDF8] text-white ring-1 ring-[#38BDF8] cursor-pointer'
+                          : 'bg-[#0B0E14] border-[#1E2635] text-gray-300 hover:border-gray-600 cursor-pointer'
                       }`}
                     >
                       <div className="flex items-center justify-between">
                         <div className="flex items-center space-x-2">
-                          <Icon className="w-4 h-4 text-[#e2588a]" />
+                          <Icon className="w-4 h-4 text-[#38BDF8]" />
                           <span className="font-semibold text-xs text-white">{m.label}</span>
                         </div>
-                        <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-[#26262B] text-gray-300 border border-gray-700">
+                        <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-[#1E2635] text-gray-300 border border-gray-700">
                           {m.badge}
                         </span>
                       </div>
@@ -897,8 +897,8 @@ docker run -d \\
           {/* STEP 5: REVIEW */}
           {step === 5 && (
             <div className="space-y-3.5">
-              <div className="p-4 rounded-lg bg-[#0B0B0C] border border-[#26262B] space-y-2 text-xs">
-                <h3 className="font-semibold text-white text-sm border-b border-[#26262B] pb-2">
+              <div className="p-4 rounded-lg bg-[#0B0E14] border border-[#1E2635] space-y-2 text-xs">
+                <h3 className="font-semibold text-white text-sm border-b border-[#1E2635] pb-2">
                   Service Configuration Review
                 </h3>
                 <div className="grid grid-cols-2 gap-2">
@@ -915,7 +915,7 @@ docker run -d \\
                     <span className="text-gray-400">Tier:</span> <span className="font-mono uppercase text-white">{tier}</span>
                   </div>
                   <div>
-                    <span className="text-gray-400">Telemetry Engine:</span> <span className="font-semibold text-[#e2588a]">{sourceType}</span>
+                    <span className="text-gray-400">Telemetry Engine:</span> <span className="font-semibold text-[#38BDF8]">{sourceType}</span>
                   </div>
                   <div>
                     <span className="text-gray-400">Monitoring Mode:</span> <span className="font-semibold text-amber-400 uppercase">{monitoringMode}</span>
@@ -942,13 +942,13 @@ docker run -d \\
         </div>
 
         {/* Wizard Footer Navigation */}
-        <div className="p-4 bg-[#0B0B0C] border-t border-[#26262B] flex items-center justify-between">
+        <div className="p-4 bg-[#0B0E14] border-t border-[#1E2635] flex items-center justify-between">
           <div>
             {step > 1 && (
               <button
                 type="button"
                 onClick={() => setStep(step - 1)}
-                className="px-3.5 py-1.5 rounded-md bg-[#26262B] hover:bg-[#34343B] text-gray-200 flex items-center space-x-1 text-xs transition-colors"
+                className="px-3.5 py-1.5 rounded-md bg-[#1E2635] hover:bg-[#2C374D] text-gray-200 flex items-center space-x-1 text-xs transition-colors"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
                 <span>Back</span>
@@ -970,7 +970,7 @@ docker run -d \\
                 type="button"
                 disabled={step === 1 && (!id || !name)}
                 onClick={() => setStep(step + 1)}
-                className="px-4 py-1.5 rounded-md bg-[#840032] hover:bg-[#a80f49] text-white flex items-center space-x-1 text-xs font-semibold disabled:opacity-40 transition-colors shadow"
+                className="px-4 py-1.5 rounded-md bg-[#38BDF8] hover:bg-[#0EA5E9] text-white flex items-center space-x-1 text-xs font-semibold disabled:opacity-40 transition-colors shadow"
               >
                 <span>Continue</span>
                 <ArrowRight className="w-3.5 h-3.5" />

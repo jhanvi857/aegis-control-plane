@@ -49,7 +49,7 @@ export const CustomGraphEdge = memo(({
   let strokeDasharray = undefined;
 
   if (isSuggested) {
-    strokeColor = '#C084FC'; // purple for suggestions
+    strokeColor = '#38BDF8'; // purple for suggestions
     strokeDasharray = '5 5';
   } else if (edgeType === 'db') {
     strokeColor = '#38BDF8'; // cyan for DB
@@ -87,7 +87,7 @@ export const CustomGraphEdge = memo(({
             transform: `translate(-50%, -50%) translate(${labelX}px,${labelY}px)`,
             pointerEvents: 'all',
           }}
-          className="nodrag nopan flex items-center space-x-1 bg-[#151517]/95 border border-[#2E2E35] rounded-full px-2 py-0.5 shadow-md text-[10px] select-none hover:border-[#840032]"
+          className="nodrag nopan flex items-center space-x-1 bg-[#121722]/95 border border-[#2E2E35] rounded-full px-2 py-0.5  text-[10px] select-none hover:border-[#38BDF8]"
         >
           {/* Edge Type Icon */}
           <TypeIcon className="w-2.5 h-2.5 text-gray-400" />
@@ -97,7 +97,7 @@ export const CustomGraphEdge = memo(({
 
           {/* Source badge */}
           {isSuggested ? (
-            <span className="bg-purple-900/60 text-purple-300 border border-purple-700/60 px-1.5 py-0.2 rounded text-[8px] font-bold uppercase tracking-wider">
+            <span className="bg-[#38BDF8]/15 text-[#38BDF8] border border-[#38BDF8]/40 px-1.5 py-0.2 rounded text-[8px] font-bold uppercase tracking-wider">
               SUGGESTED {confidence !== null && `${confidence}%`}
             </span>
           ) : edgeData.sourceType === 'discovered' ? (
@@ -131,7 +131,7 @@ export const CustomGraphEdge = memo(({
                   edgeData.onReject?.(edgeData.edgeId!);
                 }}
                 title="Reject suggested dependency (will not reappear)"
-                className="p-0.5 rounded bg-rose-600/30 hover:bg-rose-600 text-rose-300 hover:text-white transition-colors"
+                className="p-0.5 rounded bg-[#EF4444]/20 hover:bg-[#EF4444] text-[#EF4444] hover:text-white transition-colors"
               >
                 <X className="w-3 h-3" />
               </button>

@@ -36,21 +36,21 @@ export const TopologyNode = memo(({ data }: { data: TopologyNodeData }) => {
 
   return (
     <div
-      className={`px-3.5 py-3 bg-[#151517] border rounded-lg min-w-48 shadow-lg transition-all ${
+      className={`px-3.5 py-3 bg-[#121722] border rounded-lg min-w-48  transition-all ${
         isOffline
           ? 'border-gray-500 ring-1 ring-gray-500/70 bg-gray-500/10'
           : isCritical
-          ? 'border-[#AD2831] ring-1 ring-[#AD2831]/70 bg-[#AD2831]/10'
+          ? 'border-[#EF4444] ring-1 ring-[#EF4444]/70 bg-[#EF4444]/10'
           : isDegraded
-          ? 'border-[#D4A017] ring-1 ring-[#D4A017]/60 bg-[#D4A017]/10'
-          : 'border-[#26262B] hover:border-[#383840]'
+          ? 'border-[#F59E0B] ring-1 ring-[#F59E0B]/60 bg-[#F59E0B]/10'
+          : 'border-[#1E2635] hover:border-[#2C374D]'
       }`}
     >
       {/* Target input handles */}
       <Handle
         type="target"
         position={Position.Top}
-        className="w-2.5 h-2.5 bg-[#151517] border-2 border-[#840032] !top-[-5px]"
+        className="w-2.5 h-2.5 bg-[#121722] border-2 border-[#38BDF8] !top-[-5px]"
       />
 
       <div className="flex items-center justify-between mb-2">
@@ -60,10 +60,10 @@ export const TopologyNode = memo(({ data }: { data: TopologyNodeData }) => {
               isOffline || isUnknown
                 ? 'bg-gray-500/15 text-gray-400 border-gray-500/50'
                 : isCritical
-                ? 'bg-[#AD2831]/20 text-[#f87171] border-[#AD2831]/60'
+                ? 'bg-[#EF4444]/20 text-[#EF4444] border-[#EF4444]/60'
                 : isDegraded
-                ? 'bg-[#D4A017]/15 text-[#e5b533] border-[#D4A017]/60'
-                : 'bg-[#0B0B0C] text-gray-400 border-[#26262B]'
+                ? 'bg-[#F59E0B]/15 text-[#F59E0B] border-[#F59E0B]/60'
+                : 'bg-[#0B0E14] text-gray-400 border-[#1E2635]'
             }`}
           >
             <Icon className="w-3 h-3" />
@@ -71,7 +71,7 @@ export const TopologyNode = memo(({ data }: { data: TopologyNodeData }) => {
           <div>
             <div className="font-mono text-[12px] font-semibold leading-tight text-white">{data.label}</div>
             <div className={`font-sans text-[11px] font-semibold leading-tight ${
-              isOffline || isUnknown ? 'text-gray-400' : isCritical ? 'text-[#f87171]' : isDegraded ? 'text-[#e5b533]' : 'text-[#52b767]'
+              isOffline || isUnknown ? 'text-gray-400' : isCritical ? 'text-[#EF4444]' : isDegraded ? 'text-[#F59E0B]' : 'text-[#22C55E]'
             }`}>
               {stateLabel}
             </div>
@@ -83,32 +83,32 @@ export const TopologyNode = memo(({ data }: { data: TopologyNodeData }) => {
             isOffline || isUnknown
               ? 'bg-gray-400'
               : isCritical
-              ? 'bg-[#AD2831]'
+              ? 'bg-[#EF4444]'
               : isDegraded
-              ? 'bg-[#D4A017]'
-              : 'bg-[#3F8E4F]'
+              ? 'bg-[#F59E0B]'
+              : 'bg-[#22C55E]'
           }`}
         />
       </div>
 
-      <div className="grid grid-cols-2 gap-1 text-[10px] text-gray-200 bg-[#0B0B0C] p-2 rounded-md border border-[#26262B]">
+      <div className="grid grid-cols-2 gap-1 text-[10px] text-gray-200 bg-[#0B0E14] p-2 rounded-md border border-[#1E2635]">
         <div className="flex items-center justify-between min-w-0">
           <span className="font-sans text-[10px] text-gray-400 shrink-0">CPU</span>
-          <span className={`font-mono text-[10px] font-normal shrink-0 ml-1 ${data.cpu > 80 ? 'text-[#AD2831] font-semibold' : 'text-gray-300'}`}>
+          <span className={`font-mono text-[10px] font-normal shrink-0 ml-1 ${data.cpu > 80 ? 'text-[#EF4444] font-semibold' : 'text-gray-300'}`}>
             {Number(data.cpu || 0).toFixed(0)}%
           </span>
         </div>
 
         <div className="flex items-center justify-between min-w-0">
           <span className="font-sans text-[10px] text-gray-400 shrink-0">Lat</span>
-          <span className={`font-mono text-[10px] font-normal shrink-0 ml-1 ${data.latency > 150 ? 'text-[#AD2831] font-semibold' : 'text-gray-300'}`}>
+          <span className={`font-mono text-[10px] font-normal shrink-0 ml-1 ${data.latency > 150 ? 'text-[#EF4444] font-semibold' : 'text-gray-300'}`}>
             {Number(data.latency || 0).toFixed(0)}ms
           </span>
         </div>
       </div>
 
       {data.isRootCause && (
-        <div className="mt-2 text-[10px] font-sans font-semibold tracking-[0.04em] uppercase bg-[#840032] text-white border border-[#a80f49] px-2 py-0.5 rounded text-center">
+        <div className="mt-2 text-[10px] font-sans font-semibold tracking-[0.04em] uppercase bg-[#38BDF8] text-white border border-[#0EA5E9] px-2 py-0.5 rounded text-center">
           ROOT CAUSE
         </div>
       )}
@@ -117,7 +117,7 @@ export const TopologyNode = memo(({ data }: { data: TopologyNodeData }) => {
       <Handle
         type="source"
         position={Position.Bottom}
-        className="w-2.5 h-2.5 bg-[#151517] border-2 border-[#840032] !bottom-[-5px]"
+        className="w-2.5 h-2.5 bg-[#121722] border-2 border-[#38BDF8] !bottom-[-5px]"
       />
     </div>
   );

@@ -28,7 +28,7 @@ export const MetricChart: React.FC<MetricChartProps> = ({
   title,
   data,
   dataKey,
-  lineColor = '#3F8E4F',
+  lineColor = '#22C55E',
   unit = '',
   height = 180,
 }) => {
@@ -38,7 +38,7 @@ export const MetricChart: React.FC<MetricChartProps> = ({
   const latestValue = hasLatestValue ? latestPoint?.[dataKey] : '—';
 
   return (
-    <div className="p-4 bg-[#151517] border border-[#26262B] rounded-lg shadow-sm font-sans">
+    <div className="p-4 bg-[#121722] border border-[#1E2635] rounded-lg shadow-sm font-sans">
       <div className="flex items-center justify-between mb-3">
         <div className="flex items-center space-x-2">
           <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: lineColor }} />
@@ -55,7 +55,7 @@ export const MetricChart: React.FC<MetricChartProps> = ({
       <div style={{ width: '100%', height: height }}>
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={data} margin={{ top: 5, right: 10, left: -20, bottom: 0 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="#26262B" vertical={false} />
+            <CartesianGrid strokeDasharray="3 3" stroke="#1E2635" vertical={false} />
             <XAxis
               dataKey="timestamp"
               stroke="#6B7280"
@@ -73,8 +73,8 @@ export const MetricChart: React.FC<MetricChartProps> = ({
             />
             <Tooltip
               contentStyle={{
-                backgroundColor: '#0B0B0C',
-                borderColor: '#26262B',
+                backgroundColor: '#0B0E14',
+                borderColor: '#1E2635',
                 borderRadius: '8px',
                 fontSize: '11px',
                 fontFamily: 'JetBrains Mono',

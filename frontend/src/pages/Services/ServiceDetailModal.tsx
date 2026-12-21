@@ -71,17 +71,17 @@ export const ServiceDetailModal: React.FC<ServiceDetailModalProps> = ({
 
   return (
     <div className="fixed inset-0 bg-black/85 backdrop-blur-sm z-50 flex items-center justify-center p-4 font-sans">
-      <div className="bg-[#151517] border border-[#26262B] rounded-[10px] max-w-4xl w-full max-h-[90vh] overflow-hidden shadow-2xl flex flex-col">
+      <div className="bg-[#121722] border border-[#1E2635] rounded-[10px] max-w-4xl w-full max-h-[90vh] overflow-hidden  flex flex-col">
         {/* Header */}
-        <div className="bg-[#0B0B0C] px-5 py-3.5 border-b border-[#26262B] flex items-center justify-between">
+        <div className="bg-[#0B0E14] px-5 py-3.5 border-b border-[#1E2635] flex items-center justify-between">
           <div className="flex items-center space-x-3">
             <span
               className={`w-2 h-2 rounded-full ${
                 isCritical
-                  ? 'bg-[#AD2831]'
+                  ? 'bg-[#EF4444]'
                   : isDegraded
-                  ? 'bg-[#D4A017]'
-                  : 'bg-[#3F8E4F]'
+                  ? 'bg-[#F59E0B]'
+                  : 'bg-[#22C55E]'
               }`}
             />
             <div>
@@ -101,10 +101,10 @@ export const ServiceDetailModal: React.FC<ServiceDetailModalProps> = ({
             <span
               className={`text-[10px] font-semibold px-2 py-0.5 rounded border uppercase tracking-[0.04em] ${
                 isCritical
-                  ? 'bg-[#AD2831]/20 text-[#f87171] border-[#AD2831]/60'
+                  ? 'bg-[#EF4444]/20 text-[#EF4444] border-[#EF4444]/60'
                   : isDegraded
-                  ? 'bg-[#D4A017]/15 text-[#e5b533] border-[#D4A017]/60'
-                  : 'bg-[#3F8E4F]/15 text-[#52b767] border-[#3F8E4F]/60'
+                  ? 'bg-[#F59E0B]/15 text-[#F59E0B] border-[#F59E0B]/60'
+                  : 'bg-[#22C55E]/15 text-[#22C55E] border-[#22C55E]/60'
               }`}
             >
               {service.status === 'degraded' ? 'WARNING' : service.status.toUpperCase()}
@@ -120,29 +120,29 @@ export const ServiceDetailModal: React.FC<ServiceDetailModalProps> = ({
         <div className="p-5 overflow-y-auto space-y-4">
           {/* Quick Metrics Bar */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-            <div className="bg-[#0B0B0C] p-3 rounded-lg border border-[#26262B]">
+            <div className="bg-[#0B0E14] p-3 rounded-lg border border-[#1E2635]">
               <div className="flex items-center space-x-1.5 text-gray-400 mb-1">
                 <Cpu className="w-3.5 h-3.5 text-gray-400" />
                 <span className="text-[10px] font-semibold tracking-[0.06em] uppercase">CPU LOAD</span>
               </div>
-              <span className={`font-mono text-[16px] font-semibold ${service.cpu > 80 ? 'text-[#AD2831]' : 'text-gray-100'}`}>
+              <span className={`font-mono text-[16px] font-semibold ${service.cpu > 80 ? 'text-[#EF4444]' : 'text-gray-100'}`}>
                 {Number(service.cpu || 0).toFixed(1)}%
               </span>
             </div>
 
-            <div className="bg-[#0B0B0C] p-3 rounded-lg border border-[#26262B]">
+            <div className="bg-[#0B0E14] p-3 rounded-lg border border-[#1E2635]">
               <div className="flex items-center space-x-1.5 text-gray-400 mb-1">
-                <Clock className="w-3.5 h-3.5 text-[#D4A017]" />
+                <Clock className="w-3.5 h-3.5 text-[#F59E0B]" />
                 <span className="text-[10px] font-semibold tracking-[0.06em] uppercase">LATENCY (P95)</span>
               </div>
-              <span className={`font-mono text-[16px] font-semibold ${service.latency > 150 ? 'text-[#AD2831]' : 'text-gray-100'}`}>
+              <span className={`font-mono text-[16px] font-semibold ${service.latency > 150 ? 'text-[#EF4444]' : 'text-gray-100'}`}>
                 {Number(service.latency || 0).toFixed(0)}ms
               </span>
             </div>
 
-            <div className="bg-[#0B0B0C] p-3 rounded-lg border border-[#26262B]">
+            <div className="bg-[#0B0E14] p-3 rounded-lg border border-[#1E2635]">
               <div className="flex items-center space-x-1.5 text-gray-400 mb-1">
-                <HardDrive className="w-3.5 h-3.5 text-[#e2588a]" />
+                <HardDrive className="w-3.5 h-3.5 text-[#38BDF8]" />
                 <span className="text-[10px] font-semibold tracking-[0.06em] uppercase">MEMORY</span>
               </div>
               <span className="font-mono text-[16px] font-semibold text-gray-100">
@@ -150,9 +150,9 @@ export const ServiceDetailModal: React.FC<ServiceDetailModalProps> = ({
               </span>
             </div>
 
-            <div className="bg-[#0B0B0C] p-3 rounded-lg border border-[#26262B]">
+            <div className="bg-[#0B0E14] p-3 rounded-lg border border-[#1E2635]">
               <div className="flex items-center space-x-1.5 text-gray-400 mb-1">
-                <Layers className="w-3.5 h-3.5 text-[#3F8E4F]" />
+                <Layers className="w-3.5 h-3.5 text-[#22C55E]" />
                 <span className="text-[10px] font-semibold tracking-[0.06em] uppercase">POD REPLICAS</span>
               </div>
               <span className="font-mono text-[16px] font-semibold text-gray-100">
@@ -167,7 +167,7 @@ export const ServiceDetailModal: React.FC<ServiceDetailModalProps> = ({
               title={`${service.name} CPU`}
               data={service.history}
               dataKey="cpu"
-              lineColor="#AD2831"
+              lineColor="#EF4444"
               unit="%"
             />
 
@@ -175,7 +175,7 @@ export const ServiceDetailModal: React.FC<ServiceDetailModalProps> = ({
               title={`${service.name} Latency`}
               data={service.history}
               dataKey="latency"
-              lineColor="#D4A017"
+              lineColor="#F59E0B"
               unit="ms"
             />
 
@@ -183,7 +183,7 @@ export const ServiceDetailModal: React.FC<ServiceDetailModalProps> = ({
               title={`${service.name} Memory`}
               data={service.history}
               dataKey="memory"
-              lineColor="#89023E"
+              lineColor="#38BDF8"
               unit="%"
             />
 
@@ -191,13 +191,13 @@ export const ServiceDetailModal: React.FC<ServiceDetailModalProps> = ({
               title={`${service.name} Queue Depth`}
               data={service.history}
               dataKey="queueDepth"
-              lineColor="#3F8E4F"
+              lineColor="#22C55E"
               unit="items"
             />
           </div>
 
           {/* Dependency Topology Flow */}
-          <div className="bg-[#0B0B0C] p-3.5 rounded-lg border border-[#26262B]">
+          <div className="bg-[#0B0E14] p-3.5 rounded-lg border border-[#1E2635]">
             <h4 className="text-[11px] font-semibold text-gray-300 uppercase tracking-[0.07em] mb-2.5">
               DEPENDENCY LINKAGES
             </h4>
@@ -211,7 +211,7 @@ export const ServiceDetailModal: React.FC<ServiceDetailModalProps> = ({
                   upstreamServices.map((u) => (
                     <span
                       key={u.id}
-                      className="px-2 py-0.5 bg-[#151517] border border-[#26262B] rounded font-mono text-[11px] text-gray-200"
+                      className="px-2 py-0.5 bg-[#121722] border border-[#1E2635] rounded font-mono text-[11px] text-gray-200"
                     >
                       {u.name}
                     </span>
@@ -221,7 +221,7 @@ export const ServiceDetailModal: React.FC<ServiceDetailModalProps> = ({
 
               <ArrowRight className="w-3.5 h-3.5 text-gray-500 shrink-0" />
 
-              <div className="px-2.5 py-0.5 bg-[#840032] text-white border border-[#840032] rounded font-mono text-[11px] font-semibold">
+              <div className="px-2.5 py-0.5 bg-[#38BDF8] text-white border border-[#38BDF8] rounded font-mono text-[11px] font-semibold">
                 {service.name}
               </div>
 
@@ -235,7 +235,7 @@ export const ServiceDetailModal: React.FC<ServiceDetailModalProps> = ({
                   downstreamServices.map((d) => (
                     <span
                       key={d.id}
-                      className="px-2 py-0.5 bg-[#151517] border border-[#26262B] rounded font-mono text-[11px] text-gray-200"
+                      className="px-2 py-0.5 bg-[#121722] border border-[#1E2635] rounded font-mono text-[11px] text-gray-200"
                     >
                       {d.name}
                     </span>
@@ -255,7 +255,7 @@ export const ServiceDetailModal: React.FC<ServiceDetailModalProps> = ({
         </div>
 
         {/* Action Controls Footer */}
-        <div className="bg-[#0B0B0C] px-5 py-3 border-t border-[#26262B] flex flex-wrap items-center justify-between gap-3">
+        <div className="bg-[#0B0E14] px-5 py-3 border-t border-[#1E2635] flex flex-wrap items-center justify-between gap-3">
           <div>
             <span className="text-[11px] text-gray-300 font-semibold uppercase tracking-[0.05em] block">
               Workload Remediation Controls
@@ -270,7 +270,7 @@ export const ServiceDetailModal: React.FC<ServiceDetailModalProps> = ({
               <button
                 onClick={() => handleAction(matchingRec.actionType, matchingRec.title)}
                 disabled={executing !== null}
-                className="flex items-center space-x-1.5 px-3 py-1.5 bg-[#840032] hover:bg-[#9b053d] text-white border border-[#840032] rounded-md text-xs font-semibold transition-all shadow-sm ring-1 ring-[#e2588a]/40 disabled:opacity-50"
+                className="flex items-center space-x-1.5 px-3 py-1.5 bg-[#38BDF8] hover:bg-[#0EA5E9] text-white border border-[#38BDF8] rounded-md text-xs font-semibold transition-all shadow-sm ring-1 ring-[#38BDF8]/40 disabled:opacity-50"
               >
                 {executing === matchingRec.actionType ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin text-amber-300" />
@@ -284,12 +284,12 @@ export const ServiceDetailModal: React.FC<ServiceDetailModalProps> = ({
             <button
               onClick={() => handleAction('restart', `Restarted ${service.name} Pods`)}
               disabled={executing !== null}
-              className="flex items-center space-x-1 px-2.5 py-1.5 bg-[#151517] hover:bg-[#1f1f23] text-gray-200 border border-[#26262B] hover:border-gray-500 rounded-md text-xs font-semibold transition-colors disabled:opacity-50"
+              className="flex items-center space-x-1 px-2.5 py-1.5 bg-[#121722] hover:bg-[#1f1f23] text-gray-200 border border-[#1E2635] hover:border-gray-500 rounded-md text-xs font-semibold transition-colors disabled:opacity-50"
             >
               {executing === 'restart' ? (
-                <Loader2 className="w-3.5 h-3.5 animate-spin text-[#e5b533]" />
+                <Loader2 className="w-3.5 h-3.5 animate-spin text-[#F59E0B]" />
               ) : (
-                <RotateCcw className="w-3.5 h-3.5 text-[#e5b533]" />
+                <RotateCcw className="w-3.5 h-3.5 text-[#F59E0B]" />
               )}
               <span>RESTART</span>
             </button>
@@ -297,12 +297,12 @@ export const ServiceDetailModal: React.FC<ServiceDetailModalProps> = ({
             <button
               onClick={() => handleAction('scale', `Scaled ${service.name} Replicas +2`)}
               disabled={executing !== null}
-              className="flex items-center space-x-1 px-2.5 py-1.5 bg-[#151517] hover:bg-[#1f1f23] text-gray-200 border border-[#26262B] hover:border-gray-500 rounded-md text-xs font-semibold transition-colors disabled:opacity-50"
+              className="flex items-center space-x-1 px-2.5 py-1.5 bg-[#121722] hover:bg-[#1f1f23] text-gray-200 border border-[#1E2635] hover:border-gray-500 rounded-md text-xs font-semibold transition-colors disabled:opacity-50"
             >
               {executing === 'scale' ? (
-                <Loader2 className="w-3.5 h-3.5 animate-spin text-[#f07b9e]" />
+                <Loader2 className="w-3.5 h-3.5 animate-spin text-[#38BDF8]" />
               ) : (
-                <PlusCircle className="w-3.5 h-3.5 text-[#f07b9e]" />
+                <PlusCircle className="w-3.5 h-3.5 text-[#38BDF8]" />
               )}
               <span>SCALE (+2)</span>
             </button>
@@ -310,12 +310,12 @@ export const ServiceDetailModal: React.FC<ServiceDetailModalProps> = ({
             <button
               onClick={() => handleAction('increase_pool', `Expand Pool for ${service.name}`)}
               disabled={executing !== null}
-              className="flex items-center space-x-1 px-2.5 py-1.5 bg-[#151517] hover:bg-[#1f1f23] text-gray-200 border border-[#26262B] hover:border-gray-500 rounded-md text-xs font-semibold transition-colors disabled:opacity-50"
+              className="flex items-center space-x-1 px-2.5 py-1.5 bg-[#121722] hover:bg-[#1f1f23] text-gray-200 border border-[#1E2635] hover:border-gray-500 rounded-md text-xs font-semibold transition-colors disabled:opacity-50"
             >
               {executing === 'increase_pool' ? (
-                <Loader2 className="w-3.5 h-3.5 animate-spin text-[#e2588a]" />
+                <Loader2 className="w-3.5 h-3.5 animate-spin text-[#38BDF8]" />
               ) : (
-                <Database className="w-3.5 h-3.5 text-[#e2588a]" />
+                <Database className="w-3.5 h-3.5 text-[#38BDF8]" />
               )}
               <span>EXPAND POOL (+10)</span>
             </button>
@@ -323,12 +323,12 @@ export const ServiceDetailModal: React.FC<ServiceDetailModalProps> = ({
             <button
               onClick={() => handleAction('flush_cache', `Flush Cache on ${service.name}`)}
               disabled={executing !== null}
-              className="flex items-center space-x-1 px-2.5 py-1.5 bg-[#151517] hover:bg-[#1f1f23] text-gray-200 border border-[#26262B] hover:border-gray-500 rounded-md text-xs font-semibold transition-colors disabled:opacity-50"
+              className="flex items-center space-x-1 px-2.5 py-1.5 bg-[#121722] hover:bg-[#1f1f23] text-gray-200 border border-[#1E2635] hover:border-gray-500 rounded-md text-xs font-semibold transition-colors disabled:opacity-50"
             >
               {executing === 'flush_cache' ? (
-                <Loader2 className="w-3.5 h-3.5 animate-spin text-[#52b767]" />
+                <Loader2 className="w-3.5 h-3.5 animate-spin text-[#22C55E]" />
               ) : (
-                <Zap className="w-3.5 h-3.5 text-[#52b767]" />
+                <Zap className="w-3.5 h-3.5 text-[#22C55E]" />
               )}
               <span>FLUSH CACHE</span>
             </button>
@@ -336,7 +336,7 @@ export const ServiceDetailModal: React.FC<ServiceDetailModalProps> = ({
             <button
               onClick={() => handleAction('reroute_traffic', `Reroute Ingress Traffic`)}
               disabled={executing !== null}
-              className="flex items-center space-x-1 px-2.5 py-1.5 bg-[#151517] hover:bg-[#1f1f23] text-gray-200 border border-[#26262B] hover:border-gray-500 rounded-md text-xs font-semibold transition-colors disabled:opacity-50"
+              className="flex items-center space-x-1 px-2.5 py-1.5 bg-[#121722] hover:bg-[#1f1f23] text-gray-200 border border-[#1E2635] hover:border-gray-500 rounded-md text-xs font-semibold transition-colors disabled:opacity-50"
             >
               {executing === 'reroute_traffic' ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin text-amber-300" />
@@ -352,14 +352,14 @@ export const ServiceDetailModal: React.FC<ServiceDetailModalProps> = ({
             <div
               className={`mt-2.5 p-2 rounded-md text-xs flex items-center space-x-1.5 font-sans border ${
                 message.type === 'success'
-                  ? 'bg-[#3F8E4F]/20 text-[#86efac] border-[#3F8E4F]/60'
-                  : 'bg-[#AD2831]/20 text-[#fca5a5] border-[#AD2831]/60'
+                  ? 'bg-[#22C55E]/20 text-[#86efac] border-[#22C55E]/60'
+                  : 'bg-[#EF4444]/20 text-[#fca5a5] border-[#EF4444]/60'
               }`}
             >
               {message.type === 'success' ? (
-                <CheckCircle2 className="w-3.5 h-3.5 text-[#52b767] shrink-0" />
+                <CheckCircle2 className="w-3.5 h-3.5 text-[#22C55E] shrink-0" />
               ) : (
-                <X className="w-3.5 h-3.5 text-[#f87171] shrink-0" />
+                <X className="w-3.5 h-3.5 text-[#EF4444] shrink-0" />
               )}
               <span>{message.text}</span>
             </div>

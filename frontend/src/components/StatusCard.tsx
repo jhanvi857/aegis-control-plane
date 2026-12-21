@@ -22,103 +22,103 @@ export const StatusCard: React.FC<StatusCardProps> = ({
 }) => {
   const colorMap = {
     healthy: {
-      text: 'text-[#52b767]',
-      border: 'border-[#3F8E4F]/50',
-      bg: 'bg-[#3F8E4F]/15',
-      iconBg: 'bg-[#3F8E4F]/20 text-[#52b767] border border-[#3F8E4F]/50',
+      text: 'text-[#22C55E]',
+      border: 'border-[#22C55E]/40',
+      bg: 'bg-[#22C55E]/10',
+      iconBg: 'bg-[#22C55E]/15 text-[#22C55E] border border-[#22C55E]/40',
     },
     emerald: {
-      text: 'text-[#52b767]',
-      border: 'border-[#3F8E4F]/50',
-      bg: 'bg-[#3F8E4F]/15',
-      iconBg: 'bg-[#3F8E4F]/20 text-[#52b767] border border-[#3F8E4F]/50',
+      text: 'text-[#22C55E]',
+      border: 'border-[#22C55E]/40',
+      bg: 'bg-[#22C55E]/10',
+      iconBg: 'bg-[#22C55E]/15 text-[#22C55E] border border-[#22C55E]/40',
     },
     warning: {
-      text: 'text-[#e5b533]',
-      border: 'border-[#D4A017]/50',
-      bg: 'bg-[#D4A017]/15',
-      iconBg: 'bg-[#D4A017]/20 text-[#e5b533] border border-[#D4A017]/50',
+      text: 'text-[#F59E0B]',
+      border: 'border-[#F59E0B]/40',
+      bg: 'bg-[#F59E0B]/10',
+      iconBg: 'bg-[#F59E0B]/15 text-[#F59E0B] border border-[#F59E0B]/40',
     },
     amber: {
-      text: 'text-[#e5b533]',
-      border: 'border-[#D4A017]/50',
-      bg: 'bg-[#D4A017]/15',
-      iconBg: 'bg-[#D4A017]/20 text-[#e5b533] border border-[#D4A017]/50',
+      text: 'text-[#F59E0B]',
+      border: 'border-[#F59E0B]/40',
+      bg: 'bg-[#F59E0B]/10',
+      iconBg: 'bg-[#F59E0B]/15 text-[#F59E0B] border border-[#F59E0B]/40',
     },
     critical: {
-      text: 'text-[#f87171]',
-      border: 'border-[#AD2831]/60',
-      bg: 'bg-[#AD2831]/20',
-      iconBg: 'bg-[#AD2831]/25 text-[#f87171] border border-[#AD2831]/60',
+      text: 'text-[#EF4444]',
+      border: 'border-[#EF4444]/40',
+      bg: 'bg-[#EF4444]/10',
+      iconBg: 'bg-[#EF4444]/15 text-[#EF4444] border border-[#EF4444]/40',
     },
     red: {
-      text: 'text-[#f87171]',
-      border: 'border-[#AD2831]/60',
-      bg: 'bg-[#AD2831]/20',
-      iconBg: 'bg-[#AD2831]/25 text-[#f87171] border border-[#AD2831]/60',
+      text: 'text-[#EF4444]',
+      border: 'border-[#EF4444]/40',
+      bg: 'bg-[#EF4444]/10',
+      iconBg: 'bg-[#EF4444]/15 text-[#EF4444] border border-[#EF4444]/40',
     },
     intervention: {
-      text: 'text-[#f07b9e]',
-      border: 'border-[#840032]/70',
-      bg: 'bg-[#840032]/25',
-      iconBg: 'bg-[#840032] text-white border border-[#a80f49]',
+      text: 'text-[#E6EDF7]',
+      border: 'border-[#1E2635]',
+      bg: 'bg-[#181F2E]',
+      iconBg: 'bg-[#0B0E14] text-[#38BDF8] border border-[#1E2635]',
     },
     execution: {
-      text: 'text-[#f472b6]',
-      border: 'border-[#89023E]/70',
-      bg: 'bg-[#89023E]/25',
-      iconBg: 'bg-[#89023E] text-white border border-[#b30855]',
+      text: 'text-[#E6EDF7]',
+      border: 'border-[#1E2635]',
+      bg: 'bg-[#181F2E]',
+      iconBg: 'bg-[#0B0E14] text-[#38BDF8] border border-[#1E2635]',
     },
     sky: {
-      text: 'text-gray-200',
-      border: 'border-[#26262B]',
-      bg: 'bg-[#1E1E22]',
-      iconBg: 'bg-[#0B0B0C] text-gray-300 border border-[#26262B]',
+      text: 'text-[#E6EDF7]',
+      border: 'border-[#1E2635]',
+      bg: 'bg-[#181F2E]',
+      iconBg: 'bg-[#0B0E14] text-[#8B97AB] border border-[#1E2635]',
     },
     purple: {
-      text: 'text-[#f07b9e]',
-      border: 'border-[#840032]/70',
-      bg: 'bg-[#840032]/20',
-      iconBg: 'bg-[#840032] text-white border border-[#a80f49]',
+      text: 'text-[#E6EDF7]',
+      border: 'border-[#1E2635]',
+      bg: 'bg-[#181F2E]',
+      iconBg: 'bg-[#0B0E14] text-[#38BDF8] border border-[#1E2635]',
     },
   };
 
   const theme = colorMap[statusColor] || colorMap.healthy;
 
   return (
-    <div className="p-4 bg-[#151517] border border-[#26262B] hover:border-[#383840] rounded-lg shadow-sm font-sans transition-all">
-      <div className="flex items-center justify-between mb-2.5">
-        <span className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.06em] leading-[14px]">
+    <div className="p-4 bg-[#121722] border border-[#1E2635] hover:border-[#2C374D] rounded font-sans transition-colors">
+      <div className="flex items-center justify-between mb-2">
+        <span className="text-[10px] font-semibold text-[#8B97AB] uppercase tracking-[0.06em]">
           {title}
         </span>
-        <div className={`p-1.5 rounded-md ${theme.iconBg}`}>
+        <div className={`p-1.5 rounded ${theme.iconBg}`}>
           <Icon className="w-3.5 h-3.5" />
         </div>
       </div>
 
       <div className="flex items-baseline justify-between">
         <div className="flex items-baseline space-x-2">
-          <span className={`text-[28px] font-semibold tracking-[-0.03em] leading-[32px] font-mono ${theme.text}`}>
+          <span className={`text-[26px] font-semibold tracking-[-0.03em] leading-[30px] font-mono ${theme.text}`}>
             {value}
           </span>
           {subValue && (
-            <span className="text-[11px] text-gray-400 font-normal leading-[16px]">
+            <span className="text-[11px] text-[#8B97AB] font-normal">
               {subValue}
             </span>
           )}
         </div>
 
         {badgeText && (
-          <span className={`text-[10px] px-2 py-0.5 rounded font-semibold tracking-[0.04em] leading-[16px] border uppercase font-sans ${theme.bg} ${theme.text} ${theme.border}`}>
+          <span className={`text-[10px] px-2 py-0.5 rounded font-semibold tracking-[0.04em] border uppercase font-sans ${theme.bg} ${theme.text} ${theme.border}`}>
             {badgeText}
           </span>
         )}
       </div>
 
       {trend && (
-        <div className="mt-2.5 text-[11px] text-gray-400 flex items-center justify-between border-t border-[#26262B] pt-2">
+        <div className="mt-2.5 text-[11px] text-[#8B97AB] flex items-center justify-between border-t border-[#1E2635] pt-2">
           <span>{trend}</span>
-          <span className="text-gray-400 font-mono text-[10px]">1s tick</span>
+          <span className="text-[#8B97AB] font-mono text-[10px]">1s tick</span>
         </div>
       )}
     </div>

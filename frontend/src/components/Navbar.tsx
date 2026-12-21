@@ -7,17 +7,14 @@ import {
   FileText,
   Bell,
   LogOut,
+  CheckCircle2,
+  AlertTriangle,
 } from 'lucide-react';
 import { useTelemetryStore, calculateSystemRisk } from '../store/useTelemetryStore';
 import { useAuthStore } from '../store/useAuthStore';
 import { IncidentReportModal } from './IncidentReportModal';
 
-interface NavbarProps {
-  activeTab: string;
-  setActiveTab: (tab: string) => void;
-}
-
-export const Navbar: React.FC<NavbarProps> = ({ activeTab: _activeTab, setActiveTab: _setActiveTab }) => {
+export const Navbar: React.FC = () => {
   const {
     services,
     activeFaults,
@@ -45,66 +42,62 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab: _activeTab, setActive
 
   return (
     <>
-      <header className="h-16 bg-[#151517] border-b border-[#26262B] px-6 flex items-center justify-between sticky top-0 z-40">
+      <header className="h-14 bg-[#121722] border-b border-[#1E2635] px-5 flex items-center justify-between sticky top-0 z-40">
         {/* Brand & Logo */}
-        <div className="flex items-center space-x-3">
-          <div className="w-8 h-8 bg-[#840032] rounded-lg flex items-center justify-center text-white font-bold shadow-sm border border-[#a80f49]/60">
-            <Shield className="w-4 h-4 text-white" />
+        <a
+          href="#/overview"
+          className="flex items-center space-x-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8] rounded"
+        >
+          <div className="w-7 h-7 bg-[#181F2E] border border-[#1E2635] rounded flex items-center justify-center">
+            <Shield className="w-4 h-4 text-[#38BDF8]" />
           </div>
-          <div>
-            <div className="flex items-baseline space-x-2">
-              <span className="font-sans font-bold text-[18px] tracking-[-0.02em] leading-[24px] text-white">
-                AEGIS
-              </span>
-              <span className="text-[10px] bg-[#840032]/25 text-[#e2588a] border border-[#840032]/60 px-1.5 py-0.5 rounded font-sans font-semibold tracking-[0.04em] uppercase">
-                OPS
-              </span>
-            </div>
-            <p className="text-[11px] font-normal text-gray-400 leading-[16px] font-sans">
-              Self-Healing Infrastructure
-            </p>
+          <div className="flex items-baseline space-x-2">
+            <span className="font-sans font-bold text-[16px] tracking-[-0.02em] text-[#E6EDF7]">
+              AEGIS
+            </span>
+            <span className="text-[10px] text-[#8B97AB] font-mono uppercase tracking-wider">
+              CONTROL PLANE
+            </span>
           </div>
-        </div>
+        </a>
 
-        {/* System Health Status Indicator Banner */}
-        <div className="hidden md:flex items-center space-x-4 bg-[#0B0B0C] border border-[#26262B] px-3.5 py-1.5 rounded-lg">
+        {/* System Health Status Indicator Bar */}
+        <div className="hidden md:flex items-center space-x-3 bg-[#0B0E14] border border-[#1E2635] px-3 py-1 rounded">
           <div className="flex items-center space-x-2">
-            <span className="text-[10px] font-semibold tracking-[0.04em] uppercase text-gray-400 font-sans">
+            <span className="text-[10px] font-semibold tracking-[0.04em] uppercase text-[#8B97AB] font-sans">
               SYSTEM
             </span>
             <span
-              className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold tracking-[0.04em] uppercase font-sans border ${
+              className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[10px] font-semibold tracking-[0.04em] uppercase font-sans border ${
                 isCritical
-                  ? 'bg-[#AD2831]/20 text-[#f87171] border-[#AD2831]/70'
+                  ? 'bg-[#EF4444]/15 text-[#EF4444] border-[#EF4444]/50'
                   : isDegraded
-                  ? 'bg-[#D4A017]/15 text-[#e5b533] border-[#D4A017]/70'
-                  : 'bg-[#3F8E4F]/15 text-[#52b767] border-[#3F8E4F]/70'
+                  ? 'bg-[#F59E0B]/15 text-[#F59E0B] border-[#F59E0B]/50'
+                  : 'bg-[#22C55E]/15 text-[#22C55E] border-[#22C55E]/50'
               }`}
             >
-              <span
-                className={`w-1.5 h-1.5 rounded-full mr-1.5 ${
-                  isCritical
-                    ? 'bg-[#AD2831]'
-                    : isDegraded
-                    ? 'bg-[#D4A017]'
-                    : 'bg-[#3F8E4F]'
-                }`}
-              />
+              {isCritical ? (
+                <ShieldAlert className="w-3 h-3" />
+              ) : isDegraded ? (
+                <AlertTriangle className="w-3 h-3" />
+              ) : (
+                <CheckCircle2 className="w-3 h-3" />
+              )}
               {isCritical ? 'CRITICAL' : isDegraded ? 'WARNING' : 'OPERATIONAL'}
             </span>
           </div>
 
-          <div className="h-3.5 w-px bg-[#26262B]" />
+          <div className="h-3.5 w-px bg-[#1E2635]" />
 
           <div className="flex items-center space-x-1.5 text-[10px] font-sans">
-            <span className="font-semibold uppercase tracking-[0.04em] text-gray-400">RISK:</span>
+            <span className="font-semibold uppercase tracking-[0.04em] text-[#8B97AB]">RISK:</span>
             <span
               className={`font-mono text-xs font-semibold ${
                 risk > 70
-                  ? 'text-[#AD2831]'
+                  ? 'text-[#EF4444]'
                   : risk > 30
-                  ? 'text-[#D4A017]'
-                  : 'text-[#3F8E4F]'
+                  ? 'text-[#F59E0B]'
+                  : 'text-[#22C55E]'
               }`}
             >
               {risk}%
@@ -113,79 +106,83 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab: _activeTab, setActive
 
           {activeFaults.length > 0 && (
             <>
-              <div className="h-3.5 w-px bg-[#26262B]" />
-              <div className="flex items-center space-x-1.5 text-[10px] text-[#AD2831] font-sans font-semibold tracking-[0.04em] uppercase">
+              <div className="h-3.5 w-px bg-[#1E2635]" />
+              <div className="flex items-center space-x-1.5 text-[10px] text-[#EF4444] font-sans font-semibold tracking-[0.04em] uppercase">
                 <ShieldAlert className="w-3.5 h-3.5" />
-                <span>FAULTS ({activeFaults.length})</span>
+                <span className="font-mono">FAULTS ({activeFaults.length})</span>
               </div>
             </>
           )}
 
           {/* Mode Indicator Pill (DEMO MODE vs LIVE CLUSTER) */}
-          <div className="h-3.5 w-px bg-[#26262B]" />
-          <div className="flex items-center space-x-1.5 text-[10px] font-sans">
-            {systemMode?.demoMode ? (
-              <div className="flex items-center space-x-1.5 bg-[#D4A017]/15 border border-[#D4A017]/60 px-2 py-0.5 rounded text-[#e5b533]">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#D4A017] animate-pulse" />
-                <span className="font-semibold uppercase tracking-wider">DEMO SIMULATION</span>
-                  <button
-                    onClick={() => setSystemMode(false)}
-                    className="ml-1 text-[9px] uppercase px-1 py-0.2 bg-[#26262B] hover:bg-[#3E3E44] text-white rounded transition"
-                    title="Switch to Real Telemetry Mode"
-                  >
-                    Go Live
-                  </button>
+          {systemMode && (
+            <>
+              <div className="h-3.5 w-px bg-[#1E2635]" />
+              <div className="flex items-center space-x-1.5 text-[10px] font-sans">
+                {systemMode.demoMode ? (
+                  <div className="flex items-center space-x-1.5 bg-[#F59E0B]/15 border border-[#F59E0B]/50 px-2 py-0.5 rounded text-[#F59E0B]">
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#F59E0B]" />
+                    <span className="font-semibold uppercase tracking-wider">DEMO SIMULATION</span>
+                    <button
+                      onClick={() => setSystemMode(false)}
+                      className="ml-1 text-[9px] uppercase px-1.5 py-0.5 bg-[#181F2E] hover:bg-[#1E2635] text-[#E6EDF7] rounded transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8]"
+                      title="Switch to Real Telemetry Mode"
+                    >
+                      Go Live
+                    </button>
+                  </div>
+                ) : (
+                  <div className="flex items-center space-x-1.5 bg-[#22C55E]/15 border border-[#22C55E]/50 px-2 py-0.5 rounded text-[#22C55E]">
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#22C55E]" />
+                    <span className="font-semibold uppercase tracking-wider">
+                      LIVE ({systemMode.clusterId || 'primary'})
+                    </span>
+                    <button
+                      onClick={() => setSystemMode(true)}
+                      className="ml-1 text-[9px] uppercase px-1.5 py-0.5 bg-[#181F2E] hover:bg-[#1E2635] text-[#E6EDF7] rounded transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8]"
+                      title="Switch to Simulated Demo Mode"
+                    >
+                      Demo
+                    </button>
+                  </div>
+                )}
               </div>
-            ) : (
-              <div className="flex items-center space-x-1.5 bg-[#3F8E4F]/15 border border-[#3F8E4F]/60 px-2 py-0.5 rounded text-[#52b767]">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#3F8E4F]" />
-                <span className="font-semibold uppercase tracking-wider">
-                  LIVE CLUSTER ({systemMode?.clusterId || 'cluster-primary'})
-                </span>
-                  <button
-                    onClick={() => setSystemMode(true)}
-                    className="ml-1 text-[9px] uppercase px-1 py-0.2 bg-[#26262B] hover:bg-[#3E3E44] text-gray-200 rounded transition"
-                    title="Switch to Simulated Demo Mode"
-                  >
-                    Demo
-                  </button>
-              </div>
-            )}
-          </div>
+            </>
+          )}
         </div>
 
         {/* Global Toolbar Quick Controls */}
-        <div className="flex items-center space-x-3 font-sans">
+        <div className="flex items-center space-x-2 font-sans">
           {/* Time Travel Replay Toggle Button */}
           <button
             onClick={() => setTimeTravelActive(!isTimeTravelActive)}
-            className={`flex items-center space-x-1.5 px-3 py-1.5 rounded text-xs font-semibold border transition-all ${
+            className={`flex items-center space-x-1.5 px-2.5 py-1.5 rounded text-xs font-semibold border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8] ${
               isTimeTravelActive
-                ? 'bg-[#89023E] text-white border-[#89023E]'
-                : 'bg-[#0B0B0C] text-gray-300 border-[#26262B] hover:border-gray-500 hover:text-white'
+                ? 'bg-[#38BDF8]/15 text-[#38BDF8] border-[#38BDF8]/60'
+                : 'bg-[#0B0E14] text-[#8B97AB] border-[#1E2635] hover:bg-[#181F2E] hover:text-[#E6EDF7]'
             }`}
             title="Scrub back through telemetry history"
           >
-            <Clock className="w-3.5 h-3.5 text-[#e2588a]" />
-            <span>{isTimeTravelActive ? 'TIME TRAVEL: ON' : 'TIME TRAVEL'}</span>
+            <Clock className={`w-3.5 h-3.5 ${isTimeTravelActive ? 'text-[#38BDF8]' : 'text-[#8B97AB]'}`} />
+            <span>{isTimeTravelActive ? 'REPLAY: ON' : 'REPLAY'}</span>
           </button>
 
           {/* Incident Report Modal Button */}
           <button
             onClick={() => setShowReportModal(true)}
-            className="flex items-center space-x-1.5 bg-[#0B0B0C] hover:bg-[#1E1E22] text-gray-200 border border-[#26262B] hover:border-gray-500 px-3 py-1.5 rounded text-xs font-semibold transition-all"
+            className="flex items-center space-x-1.5 bg-[#0B0E14] hover:bg-[#181F2E] text-[#E6EDF7] border border-[#1E2635] px-2.5 py-1.5 rounded text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8]"
           >
-            <FileText className="w-3.5 h-3.5 text-gray-300" />
+            <FileText className="w-3.5 h-3.5 text-[#8B97AB]" />
             <span className="hidden sm:inline">REPORT</span>
           </button>
 
           {/* Reset System State Button */}
           <button
             onClick={resetDemoState}
-            className="flex items-center space-x-1.5 bg-[#0B0B0C] hover:bg-[#1E1E22] text-gray-200 border border-[#26262B] hover:border-gray-500 px-3 py-1.5 rounded text-xs font-semibold transition-all"
+            className="flex items-center space-x-1.5 bg-[#0B0E14] hover:bg-[#181F2E] text-[#E6EDF7] border border-[#1E2635] px-2.5 py-1.5 rounded text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8]"
             title="Reset system to healthy baseline"
           >
-            <RotateCcw className="w-3.5 h-3.5 text-[#3F8E4F]" />
+            <RotateCcw className="w-3.5 h-3.5 text-[#8B97AB]" />
             <span className="hidden lg:inline">RESET</span>
           </button>
 
@@ -193,25 +190,26 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab: _activeTab, setActive
           <div className="relative">
             <button
               onClick={() => setShowAlertsDropdown(!showAlertsDropdown)}
-              className="relative p-2 text-gray-300 hover:text-white bg-[#0B0B0C] border border-[#26262B] hover:border-gray-500 rounded-lg transition-all"
+              aria-label="Toggle live alerts"
+              className="relative p-2 text-[#8B97AB] hover:text-[#E6EDF7] bg-[#0B0E14] border border-[#1E2635] hover:bg-[#181F2E] rounded transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8]"
             >
               <Bell className="w-4 h-4" />
               {activeAlertsCount > 0 && (
-                <span className="absolute -top-1 -right-1 bg-[#AD2831] text-white text-[10px] font-mono font-semibold w-4 h-4 rounded-full flex items-center justify-center border border-[#151517]">
+                <span className="absolute -top-1 -right-1 bg-[#EF4444] text-white text-[10px] font-mono font-semibold w-4 h-4 rounded-full flex items-center justify-center border border-[#121722]">
                   {activeAlertsCount}
                 </span>
               )}
             </button>
 
             {showAlertsDropdown && (
-              <div className="absolute right-0 mt-2 w-80 bg-[#151517] border border-[#26262B] rounded-lg shadow-2xl z-50 p-4 font-sans text-xs">
-                <div className="flex items-center justify-between border-b border-[#26262B] pb-2.5 mb-3">
-                  <span className="font-bold text-white uppercase tracking-wide">
+              <div className="absolute right-0 mt-2 w-80 bg-[#121722] border border-[#1E2635] rounded z-50 p-4 font-sans text-xs">
+                <div className="flex items-center justify-between border-b border-[#1E2635] pb-2.5 mb-3">
+                  <span className="font-semibold text-[#E6EDF7] uppercase tracking-wide">
                     Live Alerts ({activeAlertsCount} Active)
                   </span>
                   <button
                     onClick={() => setShowAlertsDropdown(false)}
-                    className="text-gray-400 hover:text-white font-bold"
+                    className="text-[#8B97AB] hover:text-[#E6EDF7] font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8] rounded px-1"
                   >
                     Close
                   </button>
@@ -219,24 +217,24 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab: _activeTab, setActive
 
                 <div className="max-h-60 overflow-y-auto space-y-2">
                   {safeAlerts.length === 0 ? (
-                    <div className="text-gray-500 text-center py-4">No active system alerts</div>
+                    <div className="text-[#8B97AB] text-center py-4">No active system alerts</div>
                   ) : (
                     safeAlerts.map((alert) => (
                       <div
                         key={alert.id}
-                        className={`p-2.5 rounded-lg border ${
+                        className={`p-2.5 rounded border ${
                           alert.severity === 'critical'
-                            ? 'bg-[#AD2831]/20 border-[#AD2831]/60 text-[#fca5a5]'
+                            ? 'bg-[#EF4444]/10 border-[#EF4444]/50 text-[#EF4444]'
                             : alert.severity === 'warning'
-                            ? 'bg-[#D4A017]/15 border-[#D4A017]/60 text-[#fde047]'
-                            : 'bg-[#3F8E4F]/15 border-[#3F8E4F]/60 text-[#86efac]'
+                            ? 'bg-[#F59E0B]/10 border-[#F59E0B]/50 text-[#F59E0B]'
+                            : 'bg-[#22C55E]/10 border-[#22C55E]/50 text-[#22C55E]'
                         }`}
                       >
-                        <div className="flex justify-between items-center text-[10px] text-gray-400 mb-1">
-                          <span className="font-bold text-white">{alert.serviceName}</span>
-                          <span>{alert.timestamp}</span>
+                        <div className="flex justify-between items-center text-[10px] text-[#8B97AB] mb-1">
+                          <span className="font-semibold text-[#E6EDF7]">{alert.serviceName}</span>
+                          <span className="font-mono">{alert.timestamp}</span>
                         </div>
-                        <p>{alert.message}</p>
+                        <p className="text-[#E6EDF7]">{alert.message}</p>
                       </div>
                     ))
                   )}
@@ -245,26 +243,27 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab: _activeTab, setActive
             )}
           </div>
 
-          <div className="h-4 w-px bg-[#26262B]" />
+          <div className="h-4 w-px bg-[#1E2635]" />
 
           {/* Authenticated Operator Profile Chip */}
           {user && (
-            <div className="flex items-center space-x-2.5 bg-[#0B0B0C] border border-[#26262B] pl-2.5 pr-1.5 py-1 rounded-lg">
-              <div className="w-6 h-6 rounded-md bg-[#840032] flex items-center justify-center text-white text-[10px] font-bold">
+            <div className="flex items-center space-x-2 bg-[#0B0E14] border border-[#1E2635] pl-2.5 pr-1.5 py-1 rounded">
+              <div className="w-6 h-6 rounded bg-[#38BDF8]/15 border border-[#38BDF8]/40 flex items-center justify-center text-[#38BDF8] text-[10px] font-bold">
                 {user.name.charAt(0).toUpperCase()}
               </div>
               <div className="hidden lg:block text-left">
-                <div className="text-[11px] font-semibold text-white leading-tight">
+                <div className="text-[11px] font-semibold text-[#E6EDF7] leading-tight">
                   {user.name}
                 </div>
-                <div className="text-[9px] font-mono text-[#f07b9e] leading-tight uppercase">
+                <div className="text-[9px] font-mono text-[#8B97AB] leading-tight uppercase">
                   {user.role === 'viewer' ? 'operator' : user.role}
                 </div>
               </div>
               <button
                 onClick={logout}
                 title="Sign Out of Operator Console"
-                className="p-1 hover:bg-[#1a1a1f] text-gray-400 hover:text-red-400 rounded transition-colors ml-1"
+                aria-label="Sign out"
+                className="p-1 hover:bg-[#181F2E] text-[#8B97AB] hover:text-[#EF4444] rounded transition-colors ml-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8]"
               >
                 <LogOut className="w-3.5 h-3.5" />
               </button>

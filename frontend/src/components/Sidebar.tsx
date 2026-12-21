@@ -1,118 +1,95 @@
 import React from 'react';
 import {
   LayoutDashboard,
-  Server,
   GitFork,
-  BrainCircuit,
+  AlertTriangle,
   ShieldCheck,
-  FlaskConical,
-  Settings,
+  Server,
   PlugZap,
-  UserPlus,
-  KeyRound,
+  Settings,
 } from 'lucide-react';
+import type { AppRoute } from '../hooks/useHashRoute';
+import { useTelemetryStore } from '../store/useTelemetryStore';
 
 interface SidebarProps {
-  activeTab: string;
-  setActiveTab: (tab: string) => void;
+  currentRoute: AppRoute;
 }
 
-export const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab }) => {
-  const navItems = [
-    { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
-    { id: 'services', label: 'Services', icon: Server },
-    { id: 'connect', label: 'Connect your app', icon: PlugZap },
-    { id: 'onboarding', label: 'Onboarding', icon: UserPlus },
-    { id: 'graph', label: 'Dependency Graph', icon: GitFork, isHero: true },
-    { id: 'predictions', label: 'Predictions', icon: BrainCircuit },
-    // { id: 'chaos', label: 'Chaos Engine', icon: Flame },
-    { id: 'recovery', label: 'Recovery', icon: ShieldCheck },
-    { id: 'experiments', label: 'Experiments', icon: FlaskConical },
-    { id: 'settings', label: 'Settings', icon: Settings },
-    { id: 'permissions', label: 'Permissions', icon: KeyRound },
+export const Sidebar: React.FC<SidebarProps> = ({ currentRoute }) => {
+  const { isConnectedToBackend, systemMode } = useTelemetryStore();
+
+  const navItems: {
+    id: AppRoute;
+    href: string;
+    label: string;
+    icon: React.ComponentType<{ className?: string }>;
+  }[] = [
+    { id: 'overview', href: '#/overview', label: 'Overview', icon: LayoutDashboard },
+    { id: 'topology', href: '#/topology', label: 'Topology', icon: GitFork },
+    { id: 'incidents', href: '#/incidents', label: 'Incidents', icon: AlertTriangle },
+    { id: 'recovery', href: '#/recovery', label: 'Recovery', icon: ShieldCheck },
+    { id: 'services', href: '#/services', label: 'Services', icon: Server },
+    { id: 'connections', href: '#/connections', label: 'Connections', icon: PlugZap },
+    { id: 'settings', href: '#/settings', label: 'Settings', icon: Settings },
   ];
 
-  return (
-    <aside className="w-60 bg-[#151517] border-r border-[#26262B] flex flex-col justify-between shrink-0 font-sans">
-      <div className="py-4">
-        {/* Operations Section */}
-        <div className="px-4 mb-2 text-[10px] font-semibold text-gray-400 tracking-[0.08em] uppercase">
-          OPERATIONS
-        </div>
-        <nav className="space-y-0.5 px-2 mb-4">
-          {navItems.slice(0, 4).map((item) => {
-            const Icon = item.icon;
-            const isActive = activeTab === item.id;
-            return (
-              <button
-                key={item.id}
-                onClick={() => setActiveTab(item.id)}
-                className={`w-full flex items-center justify-between px-3 py-1.5 rounded-md text-[13px] leading-[20px] transition-all ${isActive
-                    ? 'bg-[#840032]/25 text-white font-semibold border border-[#840032] shadow-sm'
-                    : 'text-gray-400 hover:text-gray-100 hover:bg-[#1E1E22] font-medium'
-                  }`}
-              >
-                <div className="flex items-center space-x-2.5">
-                  <Icon
-                    className={`w-4 h-4 ${isActive ? 'text-[#e2588a]' : 'text-gray-400'
-                      }`}
-                  />
-                  <span>{item.label}</span>
-                </div>
-                {item.isHero && (
-                  <span className="text-[9px] bg-[#840032] text-white px-1.5 py-0.5 rounded font-semibold">
-                    CORE
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </nav>
+  const isItemActive = (id: AppRoute) => {
+    if (id === 'incidents' && currentRoute === 'incident-detail') return true;
+    return currentRoute === id;
+  };
 
-        {/* Resilience Section */}
-        <div className="px-4 mb-2 text-[10px] font-semibold text-gray-400 tracking-[0.08em] uppercase">
-          CONTROL & CHAOS
+  return (
+    <aside className="w-56 bg-[#121722] border-r border-[#1E2635] flex flex-col justify-between shrink-0 font-sans">
+      <div className="py-4">
+        <div className="px-4 mb-2 text-[10px] font-semibold text-[#8B97AB] tracking-[0.08em] uppercase">
+          CONTROL PLANE
         </div>
-        <nav className="space-y-0.5 px-2">
-          {navItems.slice(4).map((item) => {
+        <nav className="space-y-0.5 px-2" aria-label="Primary navigation">
+          {navItems.map((item) => {
             const Icon = item.icon;
-            const isActive = activeTab === item.id;
+            const active = isItemActive(item.id);
             return (
-              <button
+              <a
                 key={item.id}
-                onClick={() => setActiveTab(item.id)}
-                className={`w-full flex items-center justify-between px-3 py-1.5 rounded-md text-[13px] leading-[20px] transition-all ${isActive
-                    ? 'bg-[#840032]/25 text-white font-semibold border border-[#840032] shadow-sm'
-                    : 'text-gray-400 hover:text-gray-100 hover:bg-[#1E1E22] font-medium'
-                  }`}
+                href={item.href}
+                className={`w-full flex items-center space-x-2.5 px-3 py-1.5 rounded text-[13px] leading-[20px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8] ${
+                  active
+                    ? 'bg-[#38BDF8]/10 text-[#E6EDF7] font-semibold border border-[#38BDF8]/50'
+                    : 'text-[#8B97AB] hover:text-[#E6EDF7] hover:bg-[#181F2E] font-medium border border-transparent'
+                }`}
               >
-                <div className="flex items-center space-x-2.5">
-                  <Icon
-                    className={`w-4 h-4 ${isActive ? 'text-[#e2588a]' : 'text-gray-400'
-                      }`}
-                  />
-                  <span>{item.label}</span>
-                </div>
-              </button>
+                <Icon
+                  className={`w-4 h-4 shrink-0 ${
+                    active ? 'text-[#38BDF8]' : 'text-[#8B97AB]'
+                  }`}
+                />
+                <span>{item.label}</span>
+              </a>
             );
           })}
         </nav>
       </div>
 
-      {/* Cluster Footer Info Panel */}
-      <div className="p-4 border-t border-[#26262B] bg-[#0B0B0C]">
-        <div className="text-[11px] text-gray-400 space-y-1.5">
+      {/* Telemetry Connection Footer */}
+      <div className="p-3.5 border-t border-[#1E2635] bg-[#0B0E14]">
+        <div className="text-[11px] text-[#8B97AB] space-y-1.5">
+          {systemMode?.clusterId && (
+            <div className="flex justify-between items-center">
+              <span>Cluster</span>
+              <span className="font-mono text-[#E6EDF7] truncate max-w-[115px]">
+                {systemMode.clusterId}
+              </span>
+            </div>
+          )}
           <div className="flex justify-between items-center">
-            <span>Cluster:</span>
-            <span className="font-mono text-gray-200 font-medium">aegis-mesh-01</span>
-          </div>
-          <div className="flex justify-between items-center">
-            <span>Namespace:</span>
-            <span className="font-mono text-gray-300">production</span>
-          </div>
-          <div className="flex justify-between items-center">
-            <span>Telemetry:</span>
-            <span className="font-mono text-[#3F8E4F] font-semibold text-[10px]">LIVE (1s)</span>
+            <span>Telemetry</span>
+            <span
+              className={`font-mono font-semibold text-[10px] ${
+                isConnectedToBackend ? 'text-[#22C55E]' : 'text-[#F59E0B]'
+              }`}
+            >
+              {isConnectedToBackend ? 'CONNECTED' : 'OFFLINE'}
+            </span>
           </div>
         </div>
       </div>

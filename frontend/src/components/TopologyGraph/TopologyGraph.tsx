@@ -210,11 +210,11 @@ export const TopologyGraph: React.FC<TopologyGraphProps> = ({
         const isRootEdge = rootCauseId === src.id || rootCauseId === targetId;
 
         const strokeColor = isRootEdge
-          ? '#AD2831'
+          ? '#EF4444'
           : isBlastEdge
           ? '#9333EA'
           : isDegradedOrCritical
-          ? '#D4A017'
+          ? '#F59E0B'
           : '#3B4252';
 
         edgeList.push({
@@ -250,11 +250,11 @@ export const TopologyGraph: React.FC<TopologyGraphProps> = ({
   );
 
   return (
-    <div className={`relative bg-[#0F0F11] border border-[#26262B] rounded-xl overflow-hidden flex flex-col ${className}`} style={{ height }}>
+    <div className={`relative bg-[#0B0E14] border border-[#1E2635] rounded-xl overflow-hidden flex flex-col ${className}`} style={{ height }}>
       {/* Top Toolbar */}
-      <div className="flex flex-wrap items-center justify-between px-4 py-2.5 bg-[#151517] border-b border-[#26262B] gap-3 z-10">
+      <div className="flex flex-wrap items-center justify-between px-4 py-2.5 bg-[#121722] border-b border-[#1E2635] gap-3 z-10">
         <div className="flex items-center space-x-3">
-          <div className="p-1.5 bg-[#840032]/20 border border-[#840032] rounded-md text-[#e2588a]">
+          <div className="p-1.5 bg-[#38BDF8]/20 border border-[#38BDF8] rounded-md text-[#38BDF8]">
             <GitFork className="w-4 h-4" />
           </div>
           <div>
@@ -271,40 +271,40 @@ export const TopologyGraph: React.FC<TopologyGraphProps> = ({
         <div className="flex items-center space-x-4 text-[10px] font-sans font-medium text-gray-400">
           <div className="hidden sm:flex items-center space-x-3">
             <span className="flex items-center space-x-1">
-              <span className="w-2 h-2 rounded-full bg-[#3F8E4F]" />
+              <span className="w-2 h-2 rounded-full bg-[#22C55E]" />
               <span>Healthy</span>
             </span>
             <span className="flex items-center space-x-1">
-              <span className="w-2 h-2 rounded-full bg-[#D4A017]" />
+              <span className="w-2 h-2 rounded-full bg-[#F59E0B]" />
               <span>Warning</span>
             </span>
             <span className="flex items-center space-x-1">
-              <span className="w-2 h-2 rounded-full bg-[#AD2831]" />
+              <span className="w-2 h-2 rounded-full bg-[#EF4444]" />
               <span>Critical</span>
             </span>
             {rootCauseId && (
-              <span className="flex items-center space-x-1 text-[#f87171] font-semibold">
-                <span className="w-2 h-2 rounded-full bg-[#AD2831] animate-ping" />
+              <span className="flex items-center space-x-1 text-[#EF4444] font-semibold">
+                <span className="w-2 h-2 rounded-full bg-[#EF4444] animate-ping" />
                 <span>Root Cause ({rootCauseId})</span>
               </span>
             )}
             {blastRadiusSet.size > 0 && (
-              <span className="flex items-center space-x-1 text-purple-400">
-                <span className="w-2 h-2 rounded-full bg-purple-500" />
+              <span className="flex items-center space-x-1 text-[#38BDF8]">
+                <span className="w-2 h-2 rounded-full bg-[#38BDF8]" />
                 <span>Blast Radius ({blastRadiusSet.size})</span>
               </span>
             )}
           </div>
 
           {showTopologySelector && (
-            <div className="flex items-center space-x-2 pl-3 border-l border-[#26262B]">
+            <div className="flex items-center space-x-2 pl-3 border-l border-[#1E2635]">
               <div className="flex items-center space-x-1.5">
                 <Layers className="w-3.5 h-3.5 text-gray-400" />
                 <select
                   value={selectedTopo}
                   onChange={(e) => handleSelectTopology(e.target.value)}
                   disabled={switchingTopo}
-                  className="bg-[#0B0B0C] text-gray-200 border border-[#26262B] rounded px-2 py-0.5 text-[11px] focus:outline-none focus:border-[#840032]"
+                  className="bg-[#0B0E14] text-gray-200 border border-[#1E2635] rounded px-2 py-0.5 text-[11px] focus:outline-none focus:border-[#38BDF8]"
                 >
                   {topologies.length === 0 && (
                     <option value="">No preset topologies</option>
@@ -341,20 +341,20 @@ export const TopologyGraph: React.FC<TopologyGraphProps> = ({
           fitView
           fitViewOptions={{ padding: 0.2 }}
           attributionPosition="bottom-left"
-          className="bg-[#0B0B0C]"
+          className="bg-[#0B0E14]"
         >
           <Background color="#1F1F24" gap={20} size={1} />
-          {showControls && <Controls className="!bg-[#151517] !border-[#26262B] !rounded-lg fill-gray-300" />}
+          {showControls && <Controls className="!bg-[#121722] !border-[#1E2635] !rounded-lg fill-gray-300" />}
           {showMiniMap && (
             <MiniMap
-              className="!bg-[#151517] !border !border-[#26262B] !rounded-lg"
+              className="!bg-[#121722] !border !border-[#1E2635] !rounded-lg"
               nodeColor={(n) => {
                 const s = (n.data as any)?.status;
                 const dataStatus = (n.data as any)?.dataStatus;
                 if (s === 'offline' || s === 'failed' || s === 'unknown' || s === 'stale' || dataStatus === 'stale' || dataStatus === 'unknown') return '#6B7280';
-                if (s === 'critical') return '#AD2831';
-                if (s === 'degraded') return '#D4A017';
-                return '#3F8E4F';
+                if (s === 'critical') return '#EF4444';
+                if (s === 'degraded') return '#F59E0B';
+                return '#22C55E';
               }}
             />
           )}
@@ -362,7 +362,7 @@ export const TopologyGraph: React.FC<TopologyGraphProps> = ({
 
         {/* Informative notice when services exist but no directed edges have been discovered yet */}
         {services.length > 0 && edges.length === 0 && (
-          <div className="absolute top-3 left-1/2 -translate-x-1/2 z-10 bg-[#151517]/95 border border-[#26262B] text-gray-300 text-xs px-3.5 py-2 rounded-md shadow-lg flex items-center gap-3 backdrop-blur-md">
+          <div className="absolute top-3 left-1/2 -translate-x-1/2 z-10 bg-[#121722]/95 border border-[#1E2635] text-gray-300 text-xs px-3.5 py-2 rounded-md  flex items-center gap-3 backdrop-blur-md">
             <span className="w-2 h-2 rounded-full bg-amber-400 shrink-0" />
             <span>0 directed edges recorded.</span>
             <button
@@ -378,7 +378,7 @@ export const TopologyGraph: React.FC<TopologyGraphProps> = ({
 
         {/* Floating Root Cause Badge Banner if active fault */}
         {rootCauseId && (
-          <div className="absolute bottom-4 left-4 z-10 bg-[#AD2831]/90 backdrop-blur-md text-white px-3 py-1.5 rounded-lg border border-red-500/50 shadow-lg flex items-center space-x-2 text-xs">
+          <div className="absolute bottom-4 left-4 z-10 bg-[#EF4444]/90 backdrop-blur-md text-white px-3 py-1.5 rounded-lg border border-red-500/50  flex items-center space-x-2 text-xs">
             <ShieldAlert className="w-4 h-4 text-white animate-pulse" />
             <div>
               <span className="font-semibold">ANOMALY PROPAGATING:</span> Root cause isolated to{' '}

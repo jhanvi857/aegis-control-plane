@@ -21,10 +21,10 @@ import {
 } from 'lucide-react';
 
 interface DashboardProps {
-  setActiveTab: (tab: string) => void;
+  onNavigate: (path: string) => void;
 }
 
-export const Dashboard: React.FC<DashboardProps> = ({ setActiveTab }) => {
+export const Dashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
   const {
     services,
     activeFaults,
@@ -130,13 +130,13 @@ export const Dashboard: React.FC<DashboardProps> = ({ setActiveTab }) => {
   return (
     <div className="p-6 space-y-6 font-sans">
       {/* Top Header Banner with 1-Click Interactive Demo Scenarios */}
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#26262B] pb-4">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#1E2635] pb-4">
         <div>
           <div className="flex items-center space-x-2.5">
             <h1 className="text-[24px] font-semibold text-white tracking-[-0.025em] leading-[32px]">
               Aegis Mission Control
             </h1>
-            {isAutonomous && <span className="flex items-center space-x-1 px-2.5 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-[#840032]/30 text-[#f07b9e] border border-[#840032]">
+            {isAutonomous && <span className="flex items-center space-x-1 px-2.5 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-[#38BDF8]/30 text-[#38BDF8] border border-[#38BDF8]">
               <Sparkles className="w-3 h-3" />
               <span>AUTONOMOUS POLICY ENABLED</span>
             </span>}
@@ -154,7 +154,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ setActiveTab }) => {
 
           <button
             onClick={() => triggerDemoScenario('cpu')}
-            className="flex items-center space-x-1.5 px-3 py-1.5 bg-[#151517] hover:bg-[#1f1f24] text-gray-200 hover:text-white rounded-md text-xs font-semibold border border-[#26262B] hover:border-[#AD2831] transition-all shadow-sm"
+            className="flex items-center space-x-1.5 px-3 py-1.5 bg-[#121722] hover:bg-[#1f1f24] text-gray-200 hover:text-white rounded-md text-xs font-semibold border border-[#1E2635] hover:border-[#EF4444] transition-all shadow-sm"
             title="Inject CPU load on a discovered service and watch autonomous recovery"
           >
             <Zap className="w-3.5 h-3.5 text-amber-400" />
@@ -163,7 +163,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ setActiveTab }) => {
 
           <button
             onClick={() => triggerDemoScenario('latency')}
-            className="flex items-center space-x-1.5 px-3 py-1.5 bg-[#151517] hover:bg-[#1f1f24] text-gray-200 hover:text-white rounded-md text-xs font-semibold border border-[#26262B] hover:border-[#D4A017] transition-all shadow-sm"
+            className="flex items-center space-x-1.5 px-3 py-1.5 bg-[#121722] hover:bg-[#1f1f24] text-gray-200 hover:text-white rounded-md text-xs font-semibold border border-[#1E2635] hover:border-[#F59E0B] transition-all shadow-sm"
             title="Inject latency on a discovered service and observe approval gate"
           >
             <Activity className="w-3.5 h-3.5 text-blue-400" />
@@ -172,16 +172,16 @@ export const Dashboard: React.FC<DashboardProps> = ({ setActiveTab }) => {
 
           <button
             onClick={() => triggerDemoScenario('leak')}
-            className="flex items-center space-x-1.5 px-3 py-1.5 bg-[#151517] hover:bg-[#1f1f24] text-gray-200 hover:text-white rounded-md text-xs font-semibold border border-[#26262B] hover:border-[#840032] transition-all shadow-sm"
+            className="flex items-center space-x-1.5 px-3 py-1.5 bg-[#121722] hover:bg-[#1f1f24] text-gray-200 hover:text-white rounded-md text-xs font-semibold border border-[#1E2635] hover:border-[#38BDF8] transition-all shadow-sm"
             title="Inject memory pressure on a discovered service and observe DAG dependency ordering"
           >
-            <BrainCircuit className="w-3.5 h-3.5 text-purple-400" />
+            <BrainCircuit className="w-3.5 h-3.5 text-[#38BDF8]" />
             <span>Memory SCC</span>
           </button>
 
           <button
             onClick={() => triggerDemoScenario('reset')}
-            className="flex items-center space-x-1.5 px-3 py-1.5 bg-[#151517] hover:bg-[#1f1f24] text-gray-400 hover:text-gray-200 rounded-md text-xs font-semibold border border-[#26262B] transition-all shadow-sm"
+            className="flex items-center space-x-1.5 px-3 py-1.5 bg-[#121722] hover:bg-[#1f1f24] text-gray-400 hover:text-gray-200 rounded-md text-xs font-semibold border border-[#1E2635] transition-all shadow-sm"
             title="Halt all chaos faults and restore healthy baseline"
           >
             <RotateCcw className="w-3.5 h-3.5 text-gray-400" />
@@ -192,7 +192,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ setActiveTab }) => {
 
       {/* Demo Notification Banner */}
       {demoBannerMessage && (
-        <div className="p-3 bg-[#840032]/20 border border-[#840032] rounded-lg text-xs font-mono text-[#f07b9e] flex items-center justify-between shadow animate-in fade-in duration-200">
+        <div className="p-3 bg-[#38BDF8]/20 border border-[#38BDF8] rounded-lg text-xs font-mono text-[#38BDF8] flex items-center justify-between shadow animate-in fade-in duration-200">
           <div className="flex items-center space-x-2">
             <Zap className="w-4 h-4 text-amber-400" />
             <span>{demoBannerMessage}</span>
@@ -260,17 +260,17 @@ export const Dashboard: React.FC<DashboardProps> = ({ setActiveTab }) => {
 
       {/* Active Anomaly Diagnostic Callout Banner */}
       {isIncident && (
-        <div className="p-4 bg-[#840032]/20 border border-[#840032] rounded-lg flex flex-wrap items-center justify-between gap-4 shadow-sm animate-pulse">
+        <div className="p-4 bg-[#38BDF8]/20 border border-[#38BDF8] rounded-lg flex flex-wrap items-center justify-between gap-4 shadow-sm animate-pulse">
           <div className="flex items-center space-x-3">
-            <div className="p-2 bg-[#840032] text-white border border-[#a80f49] rounded-md">
+            <div className="p-2 bg-[#38BDF8] text-white border border-[#0EA5E9] rounded-md">
               <BrainCircuit className="w-4 h-4" />
             </div>
             <div>
               <div className="flex items-center space-x-2">
-                <span className="text-[11px] font-semibold text-[#f07b9e] uppercase tracking-[0.07em] leading-[16px]">
+                <span className="text-[11px] font-semibold text-[#38BDF8] uppercase tracking-[0.07em] leading-[16px]">
                   LIVE INCIDENT FROM OBSERVED SIGNALS
                 </span>
-                <span className="text-[10px] font-mono font-semibold tracking-[0.04em] uppercase bg-[#840032] text-white px-2 py-0.5 rounded">
+                <span className="text-[10px] font-mono font-semibold tracking-[0.04em] uppercase bg-[#38BDF8] text-white px-2 py-0.5 rounded">
                   {prediction.failureProbability}% SCORE
                 </span>
               </div>
@@ -286,8 +286,8 @@ export const Dashboard: React.FC<DashboardProps> = ({ setActiveTab }) => {
           </div>
 
           <button
-            onClick={() => setActiveTab('predictions')}
-            className="px-3.5 py-1.5 bg-[#840032] hover:bg-[#9b053d] text-white rounded-md text-xs font-semibold border border-[#840032] transition-colors shadow-sm"
+            onClick={() => onNavigate('/incidents')}
+            className="px-3.5 py-1.5 bg-[#38BDF8] hover:bg-[#0EA5E9] text-white rounded-md text-xs font-semibold border border-[#38BDF8] transition-colors shadow-sm"
           >
             DEEP DIVE →
           </button>
@@ -303,19 +303,19 @@ export const Dashboard: React.FC<DashboardProps> = ({ setActiveTab }) => {
             showControls={true}
             showTopologySelector={true}
             onNodeSelect={(nodeId) => setSelectedServiceId(nodeId)}
-            className="h-full shadow-lg"
+            className="h-full "
           />
         </div>
 
         <div className="lg:col-span-5 flex flex-col">
-          <PredictionPanel className="h-full shadow-lg" />
+          <PredictionPanel className="h-full " />
         </div>
       </div>
 
       {/* Secondary Section: RecoveryLog (Left 50%) + ChaosControls (Right 50%) */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <RecoveryLog className="shadow-lg" />
-        <ChaosControls className="shadow-lg" />
+        <RecoveryLog className="" />
+        <ChaosControls className="" />
       </div>
 
       {/* Main Metric Charts Grid */}
@@ -324,7 +324,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ setActiveTab }) => {
           title="Cluster Avg CPU Utilization"
           data={globalHistory}
           dataKey="cpu"
-          lineColor="#AD2831"
+          lineColor="#EF4444"
           unit="%"
         />
 
@@ -332,7 +332,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ setActiveTab }) => {
           title="Cluster Avg Latency (p95)"
           data={globalHistory}
           dataKey="latency"
-          lineColor="#D4A017"
+          lineColor="#F59E0B"
           unit="ms"
         />
 
@@ -340,7 +340,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ setActiveTab }) => {
           title="Cluster Avg Memory Footprint"
           data={globalHistory}
           dataKey="memory"
-          lineColor="#89023E"
+          lineColor="#38BDF8"
           unit="%"
         />
 
@@ -348,7 +348,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ setActiveTab }) => {
           title="Total Cluster Throughput (RPS)"
           data={globalHistory}
           dataKey="rps"
-          lineColor="#3F8E4F"
+          lineColor="#22C55E"
           unit="req/s"
         />
       </div>

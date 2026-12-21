@@ -66,11 +66,11 @@ export const ChaosControls: React.FC<ChaosControlsProps> = ({
   };
 
   return (
-    <div className={`bg-[#0F0F11] border border-[#26262B] rounded-xl overflow-hidden flex flex-col font-sans ${className}`}>
+    <div className={`bg-[#0B0E14] border border-[#1E2635] rounded-xl overflow-hidden flex flex-col font-sans ${className}`}>
       {/* Header */}
-      <div className="flex items-center justify-between px-4 py-2.5 bg-[#151517] border-b border-[#26262B]">
+      <div className="flex items-center justify-between px-4 py-2.5 bg-[#121722] border-b border-[#1E2635]">
         <div className="flex items-center space-x-2.5">
-          <div className="p-1.5 bg-[#AD2831]/20 border border-[#AD2831] rounded-md text-[#f87171]">
+          <div className="p-1.5 bg-[#EF4444]/20 border border-[#EF4444] rounded-md text-[#EF4444]">
             <Flame className="w-4 h-4" />
           </div>
           <div>
@@ -86,7 +86,7 @@ export const ChaosControls: React.FC<ChaosControlsProps> = ({
         {activeFaults.length > 0 && (
           <button
             onClick={clearAllChaosFaults}
-            className="flex items-center space-x-1.5 px-2.5 py-1 bg-[#AD2831]/20 hover:bg-[#AD2831]/30 text-[#f87171] border border-[#AD2831] rounded text-[11px] font-semibold transition-colors"
+            className="flex items-center space-x-1.5 px-2.5 py-1 bg-[#EF4444]/20 hover:bg-[#EF4444]/30 text-[#EF4444] border border-[#EF4444] rounded text-[11px] font-semibold transition-colors"
           >
             <Square className="w-3 h-3" />
             <span>HALT ALL ({activeFaults.length})</span>
@@ -104,11 +104,11 @@ export const ChaosControls: React.FC<ChaosControlsProps> = ({
             <button
               onClick={() => handleQuickPreset('cpu_stress', effectiveTarget, 30)}
               disabled={isInjecting}
-              className="flex items-center space-x-2 p-2 bg-[#151517] hover:bg-[#1C1C20] border border-[#26262B] hover:border-[#AD2831]/60 rounded-lg text-left transition-all group"
+              className="flex items-center space-x-2 p-2 bg-[#121722] hover:bg-[#181F2E] border border-[#1E2635] hover:border-[#EF4444]/60 rounded-lg text-left transition-all group"
             >
-              <Zap className="w-3.5 h-3.5 text-[#f87171] shrink-0" />
+              <Zap className="w-3.5 h-3.5 text-[#EF4444] shrink-0" />
               <div className="min-w-0">
-                <div className="text-[11px] font-semibold text-white group-hover:text-[#f87171] truncate">
+                <div className="text-[11px] font-semibold text-white group-hover:text-[#EF4444] truncate">
                   CPU Saturation
                 </div>
                 <div className="text-[10px] text-gray-400 font-mono truncate">selected service (30s)</div>
@@ -118,11 +118,11 @@ export const ChaosControls: React.FC<ChaosControlsProps> = ({
             <button
               onClick={() => handleQuickPreset('latency', effectiveTarget, 30)}
               disabled={isInjecting}
-              className="flex items-center space-x-2 p-2 bg-[#151517] hover:bg-[#1C1C20] border border-[#26262B] hover:border-[#D4A017]/60 rounded-lg text-left transition-all group"
+              className="flex items-center space-x-2 p-2 bg-[#121722] hover:bg-[#181F2E] border border-[#1E2635] hover:border-[#F59E0B]/60 rounded-lg text-left transition-all group"
             >
-              <Activity className="w-3.5 h-3.5 text-[#e5b533] shrink-0" />
+              <Activity className="w-3.5 h-3.5 text-[#F59E0B] shrink-0" />
               <div className="min-w-0">
-                <div className="text-[11px] font-semibold text-white group-hover:text-[#e5b533] truncate">
+                <div className="text-[11px] font-semibold text-white group-hover:text-[#F59E0B] truncate">
                   Latency Spike
                 </div>
                 <div className="text-[10px] text-gray-400 font-mono truncate">selected service (30s)</div>
@@ -132,7 +132,7 @@ export const ChaosControls: React.FC<ChaosControlsProps> = ({
             <button
               onClick={() => handleQuickPreset('kill_service', effectiveTarget, 30)}
               disabled={isInjecting}
-              className="flex items-center space-x-2 p-2 bg-[#151517] hover:bg-[#1C1C20] border border-[#26262B] hover:border-red-500/60 rounded-lg text-left transition-all group"
+              className="flex items-center space-x-2 p-2 bg-[#121722] hover:bg-[#181F2E] border border-[#1E2635] hover:border-red-500/60 rounded-lg text-left transition-all group"
             >
               <AlertOctagon className="w-3.5 h-3.5 text-red-400 shrink-0" />
               <div className="min-w-0">
@@ -146,11 +146,11 @@ export const ChaosControls: React.FC<ChaosControlsProps> = ({
             <button
               onClick={() => handleQuickPreset('memory_leak', effectiveTarget, 30)}
               disabled={isInjecting}
-              className="flex items-center space-x-2 p-2 bg-[#151517] hover:bg-[#1C1C20] border border-[#26262B] hover:border-[#840032]/80 rounded-lg text-left transition-all group"
+              className="flex items-center space-x-2 p-2 bg-[#121722] hover:bg-[#181F2E] border border-[#1E2635] hover:border-[#38BDF8]/80 rounded-lg text-left transition-all group"
             >
-              <BrainCircuit className="w-3.5 h-3.5 text-[#f07b9e] shrink-0" />
+              <BrainCircuit className="w-3.5 h-3.5 text-[#38BDF8] shrink-0" />
               <div className="min-w-0">
-                <div className="text-[11px] font-semibold text-white group-hover:text-[#f07b9e] truncate">
+                <div className="text-[11px] font-semibold text-white group-hover:text-[#38BDF8] truncate">
                   Memory Leak
                 </div>
                 <div className="text-[10px] text-gray-400 font-mono truncate">selected service (30s)</div>
@@ -160,14 +160,14 @@ export const ChaosControls: React.FC<ChaosControlsProps> = ({
         </div>
 
         {/* Custom Fault Form */}
-        <div className="p-3 bg-[#151517] border border-[#26262B] rounded-lg space-y-3">
+        <div className="p-3 bg-[#121722] border border-[#1E2635] rounded-lg space-y-3">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
             <div>
               <label className="text-[10px] font-medium text-gray-400 block mb-1">FAULT INJECTOR</label>
               <select
                 value={selectedFault}
                 onChange={(e) => setSelectedFault(e.target.value as FaultType)}
-                className="w-full bg-[#0B0B0C] text-gray-200 border border-[#26262B] rounded px-2.5 py-1.5 text-xs focus:outline-none focus:border-[#AD2831]"
+                className="w-full bg-[#0B0E14] text-gray-200 border border-[#1E2635] rounded px-2.5 py-1.5 text-xs focus:outline-none focus:border-[#EF4444]"
               >
                 {faultCatalog.map((f) => (
                   <option key={f.type} value={f.type}>
@@ -182,7 +182,7 @@ export const ChaosControls: React.FC<ChaosControlsProps> = ({
               <select
                 value={effectiveTarget}
                 onChange={(e) => setSelectedTarget(e.target.value)}
-                className="w-full bg-[#0B0B0C] text-gray-200 border border-[#26262B] rounded px-2.5 py-1.5 text-xs focus:outline-none focus:border-[#AD2831]"
+                className="w-full bg-[#0B0E14] text-gray-200 border border-[#1E2635] rounded px-2.5 py-1.5 text-xs focus:outline-none focus:border-[#EF4444]"
               >
                 {services.map((s) => (
                   <option key={s.id} value={s.id}>
@@ -197,7 +197,7 @@ export const ChaosControls: React.FC<ChaosControlsProps> = ({
               <select
                 value={durationSec}
                 onChange={(e) => setDurationSec(Number(e.target.value))}
-                className="w-full bg-[#0B0B0C] text-gray-200 border border-[#26262B] rounded px-2.5 py-1.5 text-xs focus:outline-none focus:border-[#AD2831]"
+                className="w-full bg-[#0B0E14] text-gray-200 border border-[#1E2635] rounded px-2.5 py-1.5 text-xs focus:outline-none focus:border-[#EF4444]"
               >
                 <option value={15}>15 Seconds</option>
                 <option value={30}>30 Seconds</option>
@@ -215,7 +215,7 @@ export const ChaosControls: React.FC<ChaosControlsProps> = ({
             <button
               onClick={handleInject}
               disabled={isInjecting}
-              className="flex items-center space-x-1.5 px-4 py-1.5 bg-[#AD2831] hover:bg-[#c9323c] text-white rounded text-xs font-semibold shadow transition-colors shrink-0"
+              className="flex items-center space-x-1.5 px-4 py-1.5 bg-[#EF4444] hover:bg-[#DC2626] text-white rounded text-xs font-semibold shadow transition-colors shrink-0"
             >
               <Play className="w-3.5 h-3.5 fill-white" />
               <span>{isInjecting ? 'Injecting...' : 'INJECT FAULT'}</span>
@@ -233,10 +233,10 @@ export const ChaosControls: React.FC<ChaosControlsProps> = ({
               {activeFaults.map((fault) => (
                 <div
                   key={fault.id}
-                  className="flex items-center justify-between p-2.5 bg-[#AD2831]/10 border border-[#AD2831]/40 rounded-lg text-xs"
+                  className="flex items-center justify-between p-2.5 bg-[#EF4444]/10 border border-[#EF4444]/40 rounded-lg text-xs"
                 >
                   <div className="flex items-center space-x-2.5">
-                    <span className="w-2 h-2 rounded-full bg-[#AD2831] animate-ping" />
+                    <span className="w-2 h-2 rounded-full bg-[#EF4444] animate-ping" />
                     <span className="font-semibold text-white capitalize">
                       {fault.faultType.replace('_', ' ')}
                     </span>
@@ -244,12 +244,12 @@ export const ChaosControls: React.FC<ChaosControlsProps> = ({
                   </div>
 
                   <div className="flex items-center space-x-3">
-                    <span className="text-[11px] text-[#f87171] font-mono">
+                    <span className="text-[11px] text-[#EF4444] font-mono">
                       {fault.remainingSeconds}s remaining
                     </span>
                     <button
                       onClick={() => stopChaosFault(fault.id)}
-                      className="px-2 py-0.5 bg-[#AD2831] hover:bg-[#c9323c] text-white rounded text-[10px] font-semibold"
+                      className="px-2 py-0.5 bg-[#EF4444] hover:bg-[#DC2626] text-white rounded text-[10px] font-semibold"
                     >
                       STOP
                     </button>

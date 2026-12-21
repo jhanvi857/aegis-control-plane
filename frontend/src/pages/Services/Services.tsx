@@ -169,17 +169,17 @@ export const Services: React.FC = () => {
       case 'database': return <Database className="w-3.5 h-3.5 text-sky-400" />;
       case 'cache': return <HardDrive className="w-3.5 h-3.5 text-emerald-400" />;
       case 'queue': return <Layers className="w-3.5 h-3.5 text-amber-400" />;
-      default: return <Server className="w-3.5 h-3.5 text-purple-400" />;
+      default: return <Server className="w-3.5 h-3.5 text-[#38BDF8]" />;
     }
   };
 
   return (
     <div className="p-6 space-y-6 font-sans">
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#26262B] pb-4">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#1E2635] pb-4">
         <div>
           <div className="flex items-center space-x-2.5">
-            <div className="p-2 rounded-lg bg-[#840032]/25 text-[#e2588a] border border-[#840032]">
+            <div className="p-2 rounded-lg bg-[#38BDF8]/25 text-[#38BDF8] border border-[#38BDF8]">
               <Server className="w-5 h-5" />
             </div>
             <div>
@@ -197,7 +197,7 @@ export const Services: React.FC = () => {
         <div className="flex items-center space-x-2.5">
           <button
             onClick={() => setImportExportOpen(true)}
-            className="px-3 py-1.5 rounded-md bg-[#151517] hover:bg-[#202024] border border-[#26262B] text-gray-300 hover:text-white flex items-center space-x-1.5 text-xs font-medium transition-colors"
+            className="px-3 py-1.5 rounded-md bg-[#121722] hover:bg-[#202024] border border-[#1E2635] text-gray-300 hover:text-white flex items-center space-x-1.5 text-xs font-medium transition-colors"
           >
             <Upload className="w-3.5 h-3.5 text-gray-400" />
             <span>Import / Export</span>
@@ -205,10 +205,10 @@ export const Services: React.FC = () => {
 
           <button
             onClick={loadServices}
-            className="p-2 rounded-md bg-[#151517] hover:bg-[#202024] border border-[#26262B] text-gray-400 hover:text-white transition-colors"
+            className="p-2 rounded-md bg-[#121722] hover:bg-[#202024] border border-[#1E2635] text-gray-400 hover:text-white transition-colors"
             title="Refresh services"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-[#e2588a]' : ''}`} />
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-[#38BDF8]' : ''}`} />
           </button>
 
           {isOperator && (
@@ -217,7 +217,7 @@ export const Services: React.FC = () => {
                 setEditingService(null);
                 setWizardOpen(true);
               }}
-              className="px-4 py-1.5 rounded-md bg-[#840032] hover:bg-[#a80f49] text-white flex items-center space-x-1.5 text-xs font-semibold shadow transition-colors"
+              className="px-4 py-1.5 rounded-md bg-[#38BDF8] hover:bg-[#0EA5E9] text-white flex items-center space-x-1.5 text-xs font-semibold shadow transition-colors"
             >
               <Plus className="w-4 h-4" />
               <span>Add Service</span>
@@ -227,7 +227,7 @@ export const Services: React.FC = () => {
       </div>
 
       {/* Filter and Search Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 bg-[#151517] p-3 rounded-lg border border-[#26262B]">
+      <div className="flex flex-wrap items-center justify-between gap-3 bg-[#121722] p-3 rounded-lg border border-[#1E2635]">
         <div className="flex flex-wrap items-center gap-2">
           {/* Search Input */}
           <div className="relative">
@@ -237,7 +237,7 @@ export const Services: React.FC = () => {
               placeholder="Filter by name, ID, owner..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="bg-[#0B0B0C] border border-[#26262B] rounded-md pl-7 pr-3 py-1.5 text-xs text-gray-200 focus:outline-none focus:border-[#840032] w-48 sm:w-64"
+              className="bg-[#0B0E14] border border-[#1E2635] rounded-md pl-7 pr-3 py-1.5 text-xs text-gray-200 focus:outline-none focus:border-[#38BDF8] w-48 sm:w-64"
             />
           </div>
 
@@ -245,7 +245,7 @@ export const Services: React.FC = () => {
           <select
             value={filterMode}
             onChange={(e) => setFilterMode(e.target.value)}
-            className="bg-[#0B0B0C] border border-[#26262B] rounded-md px-2.5 py-1.5 text-xs text-gray-300 focus:outline-none focus:border-[#840032]"
+            className="bg-[#0B0E14] border border-[#1E2635] rounded-md px-2.5 py-1.5 text-xs text-gray-300 focus:outline-none focus:border-[#38BDF8]"
           >
             <option value="ALL">All Modes</option>
             <option value="observe">Observe</option>
@@ -258,7 +258,7 @@ export const Services: React.FC = () => {
           <select
             value={filterStatus}
             onChange={(e) => setFilterStatus(e.target.value)}
-            className="bg-[#0B0B0C] border border-[#26262B] rounded-md px-2.5 py-1.5 text-xs text-gray-300 focus:outline-none focus:border-[#840032]"
+            className="bg-[#0B0E14] border border-[#1E2635] rounded-md px-2.5 py-1.5 text-xs text-gray-300 focus:outline-none focus:border-[#38BDF8]"
           >
             <option value="ALL">All Statuses</option>
             <option value="CONNECTED">Connected</option>
@@ -270,7 +270,7 @@ export const Services: React.FC = () => {
           <select
             value={filterTier}
             onChange={(e) => setFilterTier(e.target.value)}
-            className="bg-[#0B0B0C] border border-[#26262B] rounded-md px-2.5 py-1.5 text-xs text-gray-300 focus:outline-none focus:border-[#840032]"
+            className="bg-[#0B0E14] border border-[#1E2635] rounded-md px-2.5 py-1.5 text-xs text-gray-300 focus:outline-none focus:border-[#38BDF8]"
           >
             <option value="ALL">All Tiers</option>
             <option value="tier-1">Tier 1</option>
@@ -289,10 +289,10 @@ export const Services: React.FC = () => {
         <div
           className={`p-3 rounded-lg text-xs flex items-center space-x-2 border transition-all ${testNotice.success
               ? 'bg-emerald-950/30 border-emerald-800 text-emerald-300'
-              : 'bg-rose-950/30 border-rose-800 text-rose-300'
+              : 'bg-[#EF4444]/15 border-[#EF4444]/50 text-[#EF4444]'
             }`}
         >
-          {testNotice.success ? <CheckCircle2 className="w-4 h-4 text-emerald-400" /> : <AlertTriangle className="w-4 h-4 text-rose-400" />}
+          {testNotice.success ? <CheckCircle2 className="w-4 h-4 text-emerald-400" /> : <AlertTriangle className="w-4 h-4 text-[#EF4444]" />}
           <span className="font-semibold">{testNotice.id}:</span>
           <span>{testNotice.msg}</span>
         </div>
@@ -300,8 +300,8 @@ export const Services: React.FC = () => {
 
       {/* Empty State / Onboarding */}
       {services.length === 0 && !loading && (
-        <div className="p-8 rounded-xl bg-[#151517] border border-[#26262B] text-center max-w-xl mx-auto space-y-4">
-          <div className="w-12 h-12 rounded-full bg-[#840032]/20 border border-[#840032] flex items-center justify-center mx-auto text-[#e2588a]">
+        <div className="p-8 rounded-xl bg-[#121722] border border-[#1E2635] text-center max-w-xl mx-auto space-y-4">
+          <div className="w-12 h-12 rounded-full bg-[#38BDF8]/20 border border-[#38BDF8] flex items-center justify-center mx-auto text-[#38BDF8]">
             <Server className="w-6 h-6" />
           </div>
           <div>
@@ -311,21 +311,21 @@ export const Services: React.FC = () => {
             </p>
           </div>
 
-          <div className="p-4 bg-[#0B0B0C] border border-[#26262B] rounded-lg text-left text-xs space-y-2 max-w-md mx-auto">
+          <div className="p-4 bg-[#0B0E14] border border-[#1E2635] rounded-lg text-left text-xs space-y-2 max-w-md mx-auto">
             <div className="flex items-center space-x-2 text-gray-300">
-              <span className="w-5 h-5 rounded-full bg-[#26262B] text-white flex items-center justify-center text-[10px] font-bold">1</span>
+              <span className="w-5 h-5 rounded-full bg-[#1E2635] text-white flex items-center justify-center text-[10px] font-bold">1</span>
               <span>Add services to your mesh catalog</span>
             </div>
             <div className="flex items-center space-x-2 text-gray-300">
-              <span className="w-5 h-5 rounded-full bg-[#26262B] text-white flex items-center justify-center text-[10px] font-bold">2</span>
+              <span className="w-5 h-5 rounded-full bg-[#1E2635] text-white flex items-center justify-center text-[10px] font-bold">2</span>
               <span>Connect live telemetry (Prometheus / Kubernetes / Agent)</span>
             </div>
             <div className="flex items-center space-x-2 text-gray-300">
-              <span className="w-5 h-5 rounded-full bg-[#26262B] text-white flex items-center justify-center text-[10px] font-bold">3</span>
+              <span className="w-5 h-5 rounded-full bg-[#1E2635] text-white flex items-center justify-center text-[10px] font-bold">3</span>
               <span>Draw service dependency graph</span>
             </div>
             <div className="flex items-center space-x-2 text-gray-300">
-              <span className="w-5 h-5 rounded-full bg-[#26262B] text-white flex items-center justify-center text-[10px] font-bold">4</span>
+              <span className="w-5 h-5 rounded-full bg-[#1E2635] text-white flex items-center justify-center text-[10px] font-bold">4</span>
               <span>Choose monitoring modes & recovery bindings</span>
             </div>
           </div>
@@ -336,14 +336,14 @@ export const Services: React.FC = () => {
                 setEditingService(null);
                 setWizardOpen(true);
               }}
-              className="px-4 py-2 rounded-md bg-[#840032] hover:bg-[#a80f49] text-white font-semibold text-xs flex items-center space-x-1.5 shadow"
+              className="px-4 py-2 rounded-md bg-[#38BDF8] hover:bg-[#0EA5E9] text-white font-semibold text-xs flex items-center space-x-1.5 shadow"
             >
               <Plus className="w-4 h-4" />
               <span>Add Your First Service</span>
             </button>
             <button
               onClick={() => setImportExportOpen(true)}
-              className="px-4 py-2 rounded-md bg-[#26262B] hover:bg-[#34343B] text-gray-200 text-xs font-semibold flex items-center space-x-1.5"
+              className="px-4 py-2 rounded-md bg-[#1E2635] hover:bg-[#2C374D] text-gray-200 text-xs font-semibold flex items-center space-x-1.5"
             >
               <Upload className="w-3.5 h-3.5" />
               <span>Import Topology YAML</span>
@@ -354,10 +354,10 @@ export const Services: React.FC = () => {
 
       {/* Services Table */}
       {services.length > 0 && (
-        <div className="bg-[#151517] border border-[#26262B] rounded-lg overflow-hidden shadow-lg">
+        <div className="bg-[#121722] border border-[#1E2635] rounded-lg overflow-hidden ">
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs text-gray-300 divide-y divide-[#26262B]">
-              <thead className="bg-[#0B0B0C] text-[11px] font-semibold text-gray-400 uppercase tracking-wider select-none">
+            <table className="w-full text-left text-xs text-gray-300 divide-y divide-[#1E2635]">
+              <thead className="bg-[#0B0E14] text-[11px] font-semibold text-gray-400 uppercase tracking-wider select-none">
                 <tr>
                   <th className="px-4 py-3">Workload Name & ID</th>
                   <th className="px-3 py-3">Namespace</th>
@@ -371,7 +371,7 @@ export const Services: React.FC = () => {
                   <th className="px-4 py-3 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#26262B] divide-opacity-60">
+              <tbody className="divide-y divide-[#1E2635] divide-opacity-60">
                 {paginatedServices.map((svc) => {
                   const isAuto = svc.monitoringMode === 'auto_remediate';
                   const isRec = svc.monitoringMode === 'recommend';
@@ -382,7 +382,7 @@ export const Services: React.FC = () => {
                       {/* Name & ID */}
                       <td className="px-4 py-3">
                         <div className="flex items-center space-x-2.5">
-                          <div className="p-1.5 rounded bg-[#0B0B0C] border border-[#26262B] shrink-0">
+                          <div className="p-1.5 rounded bg-[#0B0E14] border border-[#1E2635] shrink-0">
                             {getTypeIcon(svc.type)}
                           </div>
                           <div className="min-w-0">
@@ -399,7 +399,7 @@ export const Services: React.FC = () => {
 
                       {/* Tier */}
                       <td className="px-3 py-3">
-                        <span className="font-mono uppercase text-[10px] px-1.5 py-0.5 rounded bg-[#0B0B0C] border border-[#26262B] text-gray-300">
+                        <span className="font-mono uppercase text-[10px] px-1.5 py-0.5 rounded bg-[#0B0E14] border border-[#1E2635] text-gray-300">
                           {svc.tier || 'tier-2'}
                         </span>
                       </td>
@@ -410,7 +410,7 @@ export const Services: React.FC = () => {
                           <div className="font-mono text-[11px] text-gray-200 flex items-center space-x-1.5">
                             <span className="capitalize">{svc.telemetrySource.type}</span>
                             {svc.telemetrySource.type === 'agent_push' && (
-                              <span className="text-[9px] px-1 py-0.2 rounded bg-purple-950 border border-purple-800 text-purple-300">
+                              <span className="text-[9px] px-1 py-0.2 rounded bg-[#38BDF8]/15 border border-[#38BDF8]/50 text-[#38BDF8]">
                                 PUSH
                               </span>
                             )}
@@ -439,7 +439,7 @@ export const Services: React.FC = () => {
                             disabled={!isOperator}
                             value={svc.monitoringMode || 'observe'}
                             onChange={(e) => handleQuickModeChange(svc, e.target.value as MonitoringMode)}
-                            className={`rounded px-2 py-1 text-[11px] font-semibold border bg-[#0B0B0C] focus:outline-none ${isAuto
+                            className={`rounded px-2 py-1 text-[11px] font-semibold border bg-[#0B0E14] focus:outline-none ${isAuto
                                 ? 'border-emerald-600/70 text-emerald-300'
                                 : isRec
                                   ? 'border-amber-600/70 text-amber-300'
@@ -498,10 +498,10 @@ export const Services: React.FC = () => {
                             type="button"
                             onClick={() => handleTestConnection(svc)}
                             disabled={testingId === svc.id}
-                            className="p-1.5 rounded hover:bg-[#26262B] text-gray-400 hover:text-white transition-colors"
+                            className="p-1.5 rounded hover:bg-[#1E2635] text-gray-400 hover:text-white transition-colors"
                             title="Test telemetry source connection"
                           >
-                            <Activity className={`w-3.5 h-3.5 ${testingId === svc.id ? 'animate-spin text-[#e2588a]' : ''}`} />
+                            <Activity className={`w-3.5 h-3.5 ${testingId === svc.id ? 'animate-spin text-[#38BDF8]' : ''}`} />
                           </button>
 
                           {isOperator && (
@@ -511,7 +511,7 @@ export const Services: React.FC = () => {
                                 setEditingService(svc);
                                 setWizardOpen(true);
                               }}
-                              className="p-1.5 rounded hover:bg-[#26262B] text-gray-400 hover:text-white transition-colors"
+                              className="p-1.5 rounded hover:bg-[#1E2635] text-gray-400 hover:text-white transition-colors"
                               title="Edit service details"
                             >
                               <Edit3 className="w-3.5 h-3.5" />
@@ -522,7 +522,7 @@ export const Services: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => handleDeleteService(svc.id, svc.name)}
-                              className="p-1.5 rounded hover:bg-rose-950/40 text-gray-400 hover:text-rose-400 transition-colors"
+                              className="p-1.5 rounded hover:bg-[#EF4444]/10 text-gray-400 hover:text-[#EF4444] transition-colors"
                               title="Delete service"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
@@ -539,7 +539,7 @@ export const Services: React.FC = () => {
 
           {/* Pagination Footer */}
           {totalPages > 1 && (
-            <div className="px-4 py-3 bg-[#0B0B0C] border-t border-[#26262B] flex items-center justify-between text-xs text-gray-400">
+            <div className="px-4 py-3 bg-[#0B0E14] border-t border-[#1E2635] flex items-center justify-between text-xs text-gray-400">
               <div>
                 Page <span className="font-semibold text-white">{currentPage}</span> of{' '}
                 <span className="font-semibold text-white">{totalPages}</span>
@@ -548,14 +548,14 @@ export const Services: React.FC = () => {
                 <button
                   disabled={currentPage <= 1}
                   onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                  className="p-1 rounded bg-[#151517] border border-[#26262B] disabled:opacity-40 hover:text-white"
+                  className="p-1 rounded bg-[#121722] border border-[#1E2635] disabled:opacity-40 hover:text-white"
                 >
                   <ChevronLeft className="w-4 h-4" />
                 </button>
                 <button
                   disabled={currentPage >= totalPages}
                   onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                  className="p-1 rounded bg-[#151517] border border-[#26262B] disabled:opacity-40 hover:text-white"
+                  className="p-1 rounded bg-[#121722] border border-[#1E2635] disabled:opacity-40 hover:text-white"
                 >
                   <ChevronRight className="w-4 h-4" />
                 </button>

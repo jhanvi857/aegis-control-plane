@@ -50,16 +50,16 @@ export const RecommendationCard: React.FC<RecommendationCardProps> = ({
   const needsApproval = requiresApproval || isHighRisk || isMedRisk;
 
   return (
-    <div className="p-4 bg-[#151517] border border-[#840032] rounded-lg shadow-sm font-sans flex flex-col justify-between">
+    <div className="p-4 bg-[#121722] border border-[#38BDF8] rounded-lg shadow-sm font-sans flex flex-col justify-between">
       <div>
         {/* Section Heading */}
-        <div className="flex items-center justify-between border-b border-[#26262B] pb-2.5 mb-3">
+        <div className="flex items-center justify-between border-b border-[#1E2635] pb-2.5 mb-3">
           <div className="flex items-center space-x-2">
-            <span className="text-[11px] font-semibold text-[#f07b9e] tracking-[0.07em] uppercase leading-[16px]">
+            <span className="text-[11px] font-semibold text-[#38BDF8] tracking-[0.07em] uppercase leading-[16px]">
               RECOVERY DECISION
             </span>
             {faultFamily && (
-              <span className="text-[9px] font-mono bg-[#840032]/30 text-[#f07b9e] border border-[#840032] px-1.5 py-0.2 rounded uppercase">
+              <span className="text-[9px] font-mono bg-[#38BDF8]/30 text-[#38BDF8] border border-[#38BDF8] px-1.5 py-0.2 rounded uppercase">
                 {faultFamily}
               </span>
             )}
@@ -67,10 +67,10 @@ export const RecommendationCard: React.FC<RecommendationCardProps> = ({
           <span
             className={`text-[10px] font-semibold tracking-[0.04em] uppercase px-2 py-0.5 rounded border leading-[16px] ${
               done
-                ? 'bg-[#3F8E4F]/15 text-[#52b767] border-[#3F8E4F]/60'
+                ? 'bg-[#22C55E]/15 text-[#22C55E] border-[#22C55E]/60'
                 : currentlyExecuting
-                ? 'bg-[#89023E]/25 text-[#f472b6] border-[#89023E]'
-                : 'bg-[#840032]/25 text-[#f07b9e] border-[#840032]'
+                ? 'bg-[#38BDF8]/25 text-[#f472b6] border-[#38BDF8]'
+                : 'bg-[#38BDF8]/25 text-[#38BDF8] border-[#38BDF8]'
             }`}
           >
             {currentlyExecuting ? 'EXECUTING' : done ? 'DISPATCHED' : 'READY'}
@@ -99,7 +99,7 @@ export const RecommendationCard: React.FC<RecommendationCardProps> = ({
               RECOMMENDED ACTION
             </div>
             {actionType && (
-              <span className="text-[10px] font-mono text-gray-300 uppercase bg-[#0B0B0C] px-1.5 py-0.5 rounded border border-[#26262B]">
+              <span className="text-[10px] font-mono text-gray-300 uppercase bg-[#0B0E14] px-1.5 py-0.5 rounded border border-[#1E2635]">
                 {actionType}
               </span>
             )}
@@ -107,19 +107,19 @@ export const RecommendationCard: React.FC<RecommendationCardProps> = ({
           <div className="text-[14px] font-semibold text-gray-100 leading-[20px] mt-0.5">
             {title}
           </div>
-          <div className="font-mono text-[14px] font-semibold text-gray-200 mt-1 bg-[#0B0B0C] p-2 rounded-md border border-[#26262B]">
+          <div className="font-mono text-[14px] font-semibold text-gray-200 mt-1 bg-[#0B0E14] p-2 rounded-md border border-[#1E2635]">
             {targetService}
           </div>
           <p className="text-[11px] text-gray-400 font-normal leading-[16px] mt-1.5">{description}</p>
         </div>
 
         {/* Confidence & Risk Level */}
-        <div className="grid grid-cols-2 gap-2 mb-4 bg-[#0B0B0C] p-2 rounded-md border border-[#26262B]">
+        <div className="grid grid-cols-2 gap-2 mb-4 bg-[#0B0E14] p-2 rounded-md border border-[#1E2635]">
           <div>
             <div className="text-[10px] font-semibold tracking-[0.06em] text-gray-400 uppercase leading-[14px]">
               CONFIDENCE
             </div>
-            <div className="font-mono text-[14px] font-semibold text-[#52b767] mt-0.5">
+            <div className="font-mono text-[14px] font-semibold text-[#22C55E] mt-0.5">
               {confidence}%
             </div>
           </div>
@@ -130,7 +130,7 @@ export const RecommendationCard: React.FC<RecommendationCardProps> = ({
             <div
               className={`font-sans text-[11px] font-semibold tracking-[0.04em] uppercase mt-0.5 ${
                 isHighRisk
-                  ? 'text-[#f87171]'
+                  ? 'text-[#EF4444]'
                   : isMedRisk
                   ? 'text-amber-400'
                   : 'text-emerald-400'
@@ -153,15 +153,15 @@ export const RecommendationCard: React.FC<RecommendationCardProps> = ({
         disabled={currentlyExecuting || done}
         className={`w-full py-2 px-3 rounded-md text-xs font-semibold font-sans border transition-all flex items-center justify-center space-x-2 ${
           done
-            ? 'bg-[#3F8E4F]/20 text-[#52b767] border-[#3F8E4F]'
+            ? 'bg-[#22C55E]/20 text-[#22C55E] border-[#22C55E]'
             : currentlyExecuting
-            ? 'bg-[#89023E] text-white border-[#89023E]'
-            : 'bg-[#840032] hover:bg-[#9b053d] text-white border-[#840032]'
+            ? 'bg-[#38BDF8] text-white border-[#38BDF8]'
+            : 'bg-[#38BDF8] hover:bg-[#0EA5E9] text-white border-[#38BDF8]'
         }`}
       >
         {done ? (
           <>
-            <CheckCircle2 className="w-3.5 h-3.5 text-[#52b767]" />
+            <CheckCircle2 className="w-3.5 h-3.5 text-[#22C55E]" />
             <span className="text-[10px] font-semibold uppercase tracking-[0.04em]">DISPATCHED (VERIFYING)</span>
           </>
         ) : currentlyExecuting ? (
