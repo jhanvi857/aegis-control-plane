@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { useTelemetryStore, calculateSystemRisk, getMLPrediction } from '../../store/useTelemetryStore';
+import { useDemoModeStore } from '../../store/useDemoModeStore';
 import { StatusCard } from '../../components/StatusCard';
+import { EmptyOnboardingCard } from '../../components/EmptyOnboardingCard';
 import { MetricChart } from '../../components/MetricChart';
 import { LogStreamer } from '../../components/LogStreamer';
 import { TopologyGraph } from '../../components/TopologyGraph';
@@ -25,6 +27,7 @@ interface DashboardProps {
 }
 
 export const Dashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
+  const { demoModeEnabled } = useDemoModeStore();
   const {
     services,
     activeFaults,
@@ -146,52 +149,54 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
           </p>
         </div>
 
-        {/* 1-Click Interactive Demo Flow Trigger Buttons */}
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-[11px] font-semibold text-gray-400 uppercase tracking-wider hidden lg:inline">
-            DEMO PRESETS:
-          </span>
+        {/* 1-Click Interactive Demo Flow Trigger Buttons (Demo mode only) */}
+        {demoModeEnabled && (
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-[11px] font-semibold text-gray-400 uppercase tracking-wider hidden lg:inline">
+              DEMO PRESETS:
+            </span>
 
-          <button
-            onClick={() => triggerDemoScenario('cpu')}
-            className="flex items-center space-x-1.5 px-3 py-1.5 bg-[#121722] hover:bg-[#1f1f24] text-gray-200 hover:text-white rounded-md text-xs font-semibold border border-[#1E2635] hover:border-[#EF4444] transition-all shadow-sm"
-            title="Inject CPU load on a discovered service and watch autonomous recovery"
-          >
-            <Zap className="w-3.5 h-3.5 text-amber-400" />
-            <span>CPU Cascade</span>
-          </button>
+            <button
+              onClick={() => triggerDemoScenario('cpu')}
+              className="flex items-center space-x-1.5 px-3 py-1.5 bg-[#121722] hover:bg-[#1f1f24] text-gray-200 hover:text-white rounded-md text-xs font-semibold border border-[#1E2635] hover:border-[#EF4444] transition-all shadow-sm"
+              title="Inject CPU load on a discovered service and watch autonomous recovery"
+            >
+              <Zap className="w-3.5 h-3.5 text-amber-400" />
+              <span>CPU Cascade</span>
+            </button>
 
-          <button
-            onClick={() => triggerDemoScenario('latency')}
-            className="flex items-center space-x-1.5 px-3 py-1.5 bg-[#121722] hover:bg-[#1f1f24] text-gray-200 hover:text-white rounded-md text-xs font-semibold border border-[#1E2635] hover:border-[#F59E0B] transition-all shadow-sm"
-            title="Inject latency on a discovered service and observe approval gate"
-          >
-            <Activity className="w-3.5 h-3.5 text-blue-400" />
-            <span>Latency Gate</span>
-          </button>
+            <button
+              onClick={() => triggerDemoScenario('latency')}
+              className="flex items-center space-x-1.5 px-3 py-1.5 bg-[#121722] hover:bg-[#1f1f24] text-gray-200 hover:text-white rounded-md text-xs font-semibold border border-[#1E2635] hover:border-[#F59E0B] transition-all shadow-sm"
+              title="Inject latency on a discovered service and observe approval gate"
+            >
+              <Activity className="w-3.5 h-3.5 text-blue-400" />
+              <span>Latency Gate</span>
+            </button>
 
-          <button
-            onClick={() => triggerDemoScenario('leak')}
-            className="flex items-center space-x-1.5 px-3 py-1.5 bg-[#121722] hover:bg-[#1f1f24] text-gray-200 hover:text-white rounded-md text-xs font-semibold border border-[#1E2635] hover:border-[#38BDF8] transition-all shadow-sm"
-            title="Inject memory pressure on a discovered service and observe DAG dependency ordering"
-          >
-            <BrainCircuit className="w-3.5 h-3.5 text-[#38BDF8]" />
-            <span>Memory SCC</span>
-          </button>
+            <button
+              onClick={() => triggerDemoScenario('leak')}
+              className="flex items-center space-x-1.5 px-3 py-1.5 bg-[#121722] hover:bg-[#1f1f24] text-gray-200 hover:text-white rounded-md text-xs font-semibold border border-[#1E2635] hover:border-[#38BDF8] transition-all shadow-sm"
+              title="Inject memory pressure on a discovered service and observe DAG dependency ordering"
+            >
+              <BrainCircuit className="w-3.5 h-3.5 text-[#38BDF8]" />
+              <span>Memory SCC</span>
+            </button>
 
-          <button
-            onClick={() => triggerDemoScenario('reset')}
-            className="flex items-center space-x-1.5 px-3 py-1.5 bg-[#121722] hover:bg-[#1f1f24] text-gray-400 hover:text-gray-200 rounded-md text-xs font-semibold border border-[#1E2635] transition-all shadow-sm"
-            title="Halt all chaos faults and restore healthy baseline"
-          >
-            <RotateCcw className="w-3.5 h-3.5 text-gray-400" />
-            <span>Reset</span>
-          </button>
-        </div>
+            <button
+              onClick={() => triggerDemoScenario('reset')}
+              className="flex items-center space-x-1.5 px-3 py-1.5 bg-[#121722] hover:bg-[#1f1f24] text-gray-400 hover:text-gray-200 rounded-md text-xs font-semibold border border-[#1E2635] transition-all shadow-sm"
+              title="Halt all chaos faults and restore healthy baseline"
+            >
+              <RotateCcw className="w-3.5 h-3.5 text-gray-400" />
+              <span>Reset</span>
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Demo Notification Banner */}
-      {demoBannerMessage && (
+      {demoModeEnabled && demoBannerMessage && (
         <div className="p-3 bg-[#38BDF8]/20 border border-[#38BDF8] rounded-lg text-xs font-mono text-[#38BDF8] flex items-center justify-between shadow animate-in fade-in duration-200">
           <div className="flex items-center space-x-2">
             <Zap className="w-4 h-4 text-amber-400" />
@@ -199,6 +204,11 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
           </div>
           <span className="text-[10px] text-gray-400 font-sans">LIVE DEMO FLOW</span>
         </div>
+      )}
+
+      {/* Empty State 3-Step Onboarding Card */}
+      {services.length === 0 && (
+        <EmptyOnboardingCard />
       )}
 
       {/* Mission Control Status Metric Cards */}
@@ -312,10 +322,10 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
         </div>
       </div>
 
-      {/* Secondary Section: RecoveryLog (Left 50%) + ChaosControls (Right 50%) */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      {/* Secondary Section: RecoveryLog + ChaosControls (when Demo mode ON) */}
+      <div className={`grid grid-cols-1 ${demoModeEnabled ? 'lg:grid-cols-2' : ''} gap-6`}>
         <RecoveryLog className="" />
-        <ChaosControls className="" />
+        {demoModeEnabled && <ChaosControls className="" />}
       </div>
 
       {/* Main Metric Charts Grid */}

@@ -1,0 +1,1 @@
+export const DOCS_ACTION_CONTRACT_URL = '/docs/ACTION_CONTRACT.md';

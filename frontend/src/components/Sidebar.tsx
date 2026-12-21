@@ -7,9 +7,12 @@ import {
   Server,
   PlugZap,
   Settings,
+  Flame,
+  FlaskConical,
 } from 'lucide-react';
 import type { AppRoute } from '../hooks/useHashRoute';
 import { useTelemetryStore } from '../store/useTelemetryStore';
+import { useDemoModeStore } from '../store/useDemoModeStore';
 
 interface SidebarProps {
   currentRoute: AppRoute;
@@ -17,6 +20,17 @@ interface SidebarProps {
 
 export const Sidebar: React.FC<SidebarProps> = ({ currentRoute }) => {
   const { isConnectedToBackend, systemMode } = useTelemetryStore();
+  const { demoModeEnabled } = useDemoModeStore();
+
+  const demoItems: {
+    id: AppRoute;
+    href: string;
+    label: string;
+    icon: React.ComponentType<{ className?: string }>;
+  }[] = [
+    { id: 'chaos', href: '#/chaos', label: 'Chaos', icon: Flame },
+    { id: 'experiments', href: '#/experiments', label: 'Experiments', icon: FlaskConical },
+  ];
 
   const navItems: {
     id: AppRoute;
@@ -68,6 +82,38 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentRoute }) => {
             );
           })}
         </nav>
+
+        {demoModeEnabled && (
+          <div className="mt-5">
+            <div className="px-4 mb-2 text-[10px] font-semibold text-[#8B97AB] tracking-[0.08em] uppercase">
+              DEMO
+            </div>
+            <nav className="space-y-0.5 px-2" aria-label="Demo navigation">
+              {demoItems.map((item) => {
+                const Icon = item.icon;
+                const active = isItemActive(item.id);
+                return (
+                  <a
+                    key={item.id}
+                    href={item.href}
+                    className={`w-full flex items-center space-x-2.5 px-3 py-1.5 rounded text-[13px] leading-[20px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8] ${
+                      active
+                        ? 'bg-[#38BDF8]/10 text-[#E6EDF7] font-semibold border border-[#38BDF8]/50'
+                        : 'text-[#8B97AB] hover:text-[#E6EDF7] hover:bg-[#181F2E] font-medium border border-transparent'
+                    }`}
+                  >
+                    <Icon
+                      className={`w-4 h-4 shrink-0 ${
+                        active ? 'text-[#38BDF8]' : 'text-[#8B97AB]'
+                      }`}
+                    />
+                    <span>{item.label}</span>
+                  </a>
+                );
+              })}
+            </nav>
+          </div>
+        )}
       </div>
 
       {/* Telemetry Connection Footer */}

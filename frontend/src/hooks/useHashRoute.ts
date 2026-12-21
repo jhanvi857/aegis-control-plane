@@ -8,7 +8,9 @@ export type AppRoute =
   | 'recovery'
   | 'services'
   | 'connections'
-  | 'settings';
+  | 'settings'
+  | 'chaos'
+  | 'experiments';
 
 export interface RouteMatch {
   route: AppRoute;
@@ -24,6 +26,8 @@ const VALID_STATIC_ROUTES: Record<string, AppRoute> = {
   '/services': 'services',
   '/connections': 'connections',
   '/settings': 'settings',
+  '/chaos': 'chaos',
+  '/experiments': 'experiments',
 };
 
 export function parseHash(hash: string): RouteMatch {

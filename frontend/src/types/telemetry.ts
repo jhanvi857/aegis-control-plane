@@ -31,6 +31,8 @@ export interface Microservice {
   history: ServiceMetric[];
   observedSignals?: string[];
   signalLastSeen?: Record<string, string>;
+  lastSeen?: string;
+  lastTelemetryTime?: string;
   resourceAttributes?: Record<string, string>;
   dataStatus?: 'fresh' | 'stale' | 'unknown' | string;
   monitoringMode?: 'ignore' | 'observe' | 'recommend' | 'auto_remediate';

@@ -3,6 +3,7 @@ import { useTelemetryStore, getMLPrediction, calculateSystemRisk } from '../../s
 import { useAuthStore } from '../../store/useAuthStore';
 import { recoveryApi } from '../../api/recovery';
 import { appsApi } from '../../api/apps';
+import { EmptyOnboardingCard } from '../../components/EmptyOnboardingCard';
 import type { RecoveryAction } from '../../types/telemetry';
 import {
   ShieldCheck,
@@ -230,6 +231,14 @@ export const Recovery: React.FC = () => {
           Dependency-ordered autonomous recovery execution with authority boundary gating and SLA verification
         </p>
       </div>
+
+      {/* Empty State */}
+      {services.length === 0 && (
+        <EmptyOnboardingCard
+          title="No services registered for recovery"
+          description="Register services and declare their allowed recovery capabilities to enable automated or approval-gated remediation."
+        />
+      )}
 
       {/* Notification Banner */}
       {statusMessage && (

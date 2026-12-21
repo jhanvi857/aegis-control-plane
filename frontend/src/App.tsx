@@ -2,8 +2,10 @@ import { useEffect } from 'react';
 import { useTelemetryStore } from './store/useTelemetryStore';
 import { Navbar } from './components/Navbar';
 import { Sidebar } from './components/Sidebar';
+import { SimulationBanner } from './components/SimulationBanner';
 import { TimeTravelBar } from './components/TimeTravelBar';
 import { useHashRoute } from './hooks/useHashRoute';
+import { useDemoModeStore } from './store/useDemoModeStore';
 
 import { Dashboard } from './pages/Dashboard/Dashboard';
 import { Services } from './pages/Services/Services';
@@ -12,12 +14,15 @@ import { Incidents } from './pages/Incidents/Incidents';
 import { Recovery } from './pages/Recovery/Recovery';
 import { Settings } from './pages/Settings/Settings';
 import { Connections } from './pages/Connections/Connections';
+import { Chaos } from './pages/Chaos/Chaos';
+import { Experiments } from './pages/Experiments/Experiments';
 
 import { useAuthStore } from './store/useAuthStore';
 import { AuthPage } from './pages/Auth/AuthPage';
 
 export function App() {
   const { route, incidentId, navigate } = useHashRoute();
+  const { demoModeEnabled } = useDemoModeStore();
   const { tickTelemetry, fetchInitialData, refreshIntervalMs } = useTelemetryStore();
   const { isAuthenticated } = useAuthStore();
 
@@ -47,6 +52,9 @@ export function App() {
       {/* Top Navbar */}
       <Navbar />
 
+      {/* Simulation Mode Banner (AEGIS_SIMULATE) */}
+      <SimulationBanner />
+
       {/* Time Travel Replay Banner if active */}
       <TimeTravelBar />
 
@@ -66,6 +74,8 @@ export function App() {
           {route === 'services' && <Services />}
           {route === 'connections' && <Connections />}
           {route === 'settings' && <Settings />}
+          {route === 'chaos' && (demoModeEnabled ? <Chaos /> : <Dashboard onNavigate={navigate} />)}
+          {route === 'experiments' && (demoModeEnabled ? <Experiments /> : <Dashboard onNavigate={navigate} />)}
         </main>
       </div>
     </div>

@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
 import { useTelemetryStore } from '../../store/useTelemetryStore';
+import { useDemoModeStore } from '../../store/useDemoModeStore';
 import { API_BASE_URL } from '../../api/client';
 import { Settings as SettingsIcon, RotateCcw, CheckCircle2 } from 'lucide-react';
 import { Permissions } from '../Permissions/Permissions';
 
 export const Settings: React.FC = () => {
   const { resetDemoState } = useTelemetryStore();
+  const { demoModeEnabled, setDemoModeEnabled } = useDemoModeStore();
   const [activeTab, setActiveTab] = useState<'general' | 'permissions'>('general');
   const [wsUrl, setWsUrl] = useState(import.meta.env.VITE_WS_URL || 'ws://localhost:8080/ws');
   const [apiUrl, setApiUrl] = useState(API_BASE_URL);
@@ -95,6 +97,35 @@ export const Settings: React.FC = () => {
               <p className="text-[11px] text-[#8B97AB] mt-1">
                 Streams telemetry metrics ticks into the control plane state store.
               </p>
+            </div>
+
+            {/* Demo Mode Toggle */}
+            <div className="pt-3 border-t border-[#1E2635] flex items-center justify-between gap-4">
+              <div>
+                <span className="font-semibold text-[#E6EDF7] text-xs">
+                  Demo Mode (Chaos &amp; Fault Injection)
+                </span>
+                <p className="text-[11px] text-[#8B97AB] mt-0.5">
+                  Show Chaos and Experiments controls in the sidebar and Overview for local fault injection testing.
+                </p>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={demoModeEnabled}
+                onClick={() => setDemoModeEnabled(!demoModeEnabled)}
+                className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8] ${
+                  demoModeEnabled
+                    ? 'bg-[#38BDF8] border-[#38BDF8]'
+                    : 'bg-[#0B0E14] border-[#1E2635]'
+                }`}
+              >
+                <span
+                  className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-[#E6EDF7] transition-transform mt-[1px] ${
+                    demoModeEnabled ? 'translate-x-4 bg-[#0B0E14]' : 'translate-x-0.5'
+                  }`}
+                />
+              </button>
             </div>
 
             {/* Human Approval Authority Boundary Config */}

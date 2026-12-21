@@ -22,6 +22,8 @@ interface TopologyGraphProps {
   showControls?: boolean;
   showTopologySelector?: boolean;
   onNodeSelect?: (serviceId: string) => void;
+  highlightedNodeIds?: string[];
+  rootCauseNodeId?: string;
   className?: string;
 }
 
@@ -31,6 +33,8 @@ export const TopologyGraph: React.FC<TopologyGraphProps> = ({
   showControls = true,
   showTopologySelector = true,
   onNodeSelect,
+  highlightedNodeIds,
+  rootCauseNodeId,
   className = '',
 }) => {
   const { services, activeFaults, setSelectedServiceId, tickTelemetry } = useTelemetryStore();
@@ -41,10 +45,13 @@ export const TopologyGraph: React.FC<TopologyGraphProps> = ({
 
   const prediction = getMLPrediction(services, activeFaults);
   const hasConfirmedIncident = prediction.incident === true && prediction.state === 'incident';
-  const rootCauseId = hasConfirmedIncident ? prediction.rootCauseServiceId : '';
+  const rootCauseId = rootCauseNodeId ?? (hasConfirmedIncident ? prediction.rootCauseServiceId : '');
   const blastRadiusSet = useMemo(
-    () => new Set(hasConfirmedIncident ? (prediction.blastRadius || []) : []),
-    [hasConfirmedIncident, prediction.blastRadius]
+    () =>
+      new Set(
+        highlightedNodeIds ?? (hasConfirmedIncident ? (prediction.blastRadius || []) : [])
+      ),
+    [highlightedNodeIds, hasConfirmedIncident, prediction.blastRadius]
   );
 
   React.useEffect(() => {

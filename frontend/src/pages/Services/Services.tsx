@@ -21,6 +21,7 @@ import { registryApi, type TopologyServiceItem, type MonitoringMode } from '../.
 import { ServiceWizardModal } from '../../components/ServiceWizard/ServiceWizardModal';
 import { AutoRemediateConfirmModal } from '../../components/GraphBuilder/AutoRemediateConfirmModal';
 import { ImportExportModal } from '../../components/GraphBuilder/ImportExportModal';
+import { EmptyOnboardingCard } from '../../components/EmptyOnboardingCard';
 import { useTelemetryStore } from '../../store/useTelemetryStore';
 
 export const Services: React.FC = () => {
@@ -300,56 +301,10 @@ export const Services: React.FC = () => {
 
       {/* Empty State / Onboarding */}
       {services.length === 0 && !loading && (
-        <div className="p-8 rounded-xl bg-[#121722] border border-[#1E2635] text-center max-w-xl mx-auto space-y-4">
-          <div className="w-12 h-12 rounded-full bg-[#38BDF8]/20 border border-[#38BDF8] flex items-center justify-center mx-auto text-[#38BDF8]">
-            <Server className="w-6 h-6" />
-          </div>
-          <div>
-            <h2 className="text-base font-semibold text-white">No Microservices Registered</h2>
-            <p className="text-xs text-gray-400 max-w-sm mx-auto mt-1">
-              Start building your self-healing distributed system mesh in four straightforward steps:
-            </p>
-          </div>
-
-          <div className="p-4 bg-[#0B0E14] border border-[#1E2635] rounded-lg text-left text-xs space-y-2 max-w-md mx-auto">
-            <div className="flex items-center space-x-2 text-gray-300">
-              <span className="w-5 h-5 rounded-full bg-[#1E2635] text-white flex items-center justify-center text-[10px] font-bold">1</span>
-              <span>Add services to your mesh catalog</span>
-            </div>
-            <div className="flex items-center space-x-2 text-gray-300">
-              <span className="w-5 h-5 rounded-full bg-[#1E2635] text-white flex items-center justify-center text-[10px] font-bold">2</span>
-              <span>Connect live telemetry (Prometheus / Kubernetes / Agent)</span>
-            </div>
-            <div className="flex items-center space-x-2 text-gray-300">
-              <span className="w-5 h-5 rounded-full bg-[#1E2635] text-white flex items-center justify-center text-[10px] font-bold">3</span>
-              <span>Draw service dependency graph</span>
-            </div>
-            <div className="flex items-center space-x-2 text-gray-300">
-              <span className="w-5 h-5 rounded-full bg-[#1E2635] text-white flex items-center justify-center text-[10px] font-bold">4</span>
-              <span>Choose monitoring modes & recovery bindings</span>
-            </div>
-          </div>
-
-          <div className="flex items-center justify-center space-x-3 pt-2">
-            <button
-              onClick={() => {
-                setEditingService(null);
-                setWizardOpen(true);
-              }}
-              className="px-4 py-2 rounded-md bg-[#38BDF8] hover:bg-[#0EA5E9] text-white font-semibold text-xs flex items-center space-x-1.5 shadow"
-            >
-              <Plus className="w-4 h-4" />
-              <span>Add Your First Service</span>
-            </button>
-            <button
-              onClick={() => setImportExportOpen(true)}
-              className="px-4 py-2 rounded-md bg-[#1E2635] hover:bg-[#2C374D] text-gray-200 text-xs font-semibold flex items-center space-x-1.5"
-            >
-              <Upload className="w-3.5 h-3.5" />
-              <span>Import Topology YAML</span>
-            </button>
-          </div>
-        </div>
+        <EmptyOnboardingCard
+          title="No Microservices Registered"
+          description="Follow these steps to connect telemetry, declare recovery capabilities, and register your services."
+        />
       )}
 
       {/* Services Table */}
@@ -362,7 +317,8 @@ export const Services: React.FC = () => {
                   <th className="px-4 py-3">Workload Name & ID</th>
                   <th className="px-3 py-3">Namespace</th>
                   <th className="px-3 py-3">Tier</th>
-                  <th className="px-3 py-3">Source</th>
+                  <th className="px-3 py-3">Adapter</th>
+                  <th className="px-3 py-3">Capabilities</th>
                   <th className="px-3 py-3">Last Seen</th>
                   <th className="px-3 py-3">Freshness</th>
                   <th className="px-3 py-3">Monitoring Mode</th>
@@ -404,24 +360,55 @@ export const Services: React.FC = () => {
                         </span>
                       </td>
 
-                      {/* Telemetry Source */}
+                      {/* Adapter Badge (Docker / Webhook / Agent / K8s / unknown) */}
                       <td className="px-3 py-3">
-                        {svc.telemetrySource ? (
-                          <div className="font-mono text-[11px] text-gray-200 flex items-center space-x-1.5">
-                            <span className="capitalize">{svc.telemetrySource.type}</span>
-                            {svc.telemetrySource.type === 'agent_push' && (
-                              <span className="text-[9px] px-1 py-0.2 rounded bg-[#38BDF8]/15 border border-[#38BDF8]/50 text-[#38BDF8]">
-                                PUSH
-                              </span>
-                            )}
-                          </div>
-                        ) : (
-                          <span className="text-gray-400 font-medium">discovered</span>
-                        )}
+                        {(() => {
+                          const exec = svc.recoveryBinding?.executor?.toLowerCase();
+                          const runtime = svc.recoveryBinding?.runtime?.toLowerCase();
+                          const srcType = svc.telemetrySource?.type?.toLowerCase();
+                          let adapter = 'unknown';
+                          if (exec === 'docker' || runtime === 'docker') adapter = 'Docker';
+                          else if (exec === 'webhook') adapter = 'Webhook';
+                          else if (runtime === 'kubernetes' || srcType === 'kubernetes') adapter = 'K8s';
+                          else if (srcType === 'agent_push') adapter = 'Agent';
+                          return (
+                            <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-[#0B0E14] border border-[#1E2635] text-[#E6EDF7]">
+                              {adapter}
+                            </span>
+                          );
+                        })()}
                       </td>
 
-                      <td className="px-3 py-3 text-[11px] text-gray-400">
-                        {svc.lastSeen || svc.lastTelemetryTime ? new Date(svc.lastSeen || svc.lastTelemetryTime || '').toLocaleString() : '—'}
+                      {/* Capabilities Chips */}
+                      <td className="px-3 py-3">
+                        {(() => {
+                          const fromStr = svc.capabilities
+                            ? svc.capabilities.split(',').map((c) => c.trim()).filter(Boolean)
+                            : [];
+                          const fromBinding = svc.recoveryBinding?.allowedActions || [];
+                          const caps = Array.from(new Set([...fromStr, ...fromBinding]));
+                          if (caps.length === 0) {
+                            return <span className="font-mono text-[10px] text-[#8B97AB]">unknown</span>;
+                          }
+                          return (
+                            <div className="flex flex-wrap gap-1 max-w-[180px]">
+                              {caps.map((cap) => (
+                                <span
+                                  key={cap}
+                                  className="font-mono text-[9px] px-1.5 py-0.5 rounded bg-[#0B0E14] border border-[#1E2635] text-[#8B97AB]"
+                                >
+                                  {cap}
+                                </span>
+                              ))}
+                            </div>
+                          );
+                        })()}
+                      </td>
+
+                      <td className="px-3 py-3 font-mono text-[11px] text-[#8B97AB]">
+                        {svc.lastSeen || svc.lastTelemetryTime
+                          ? new Date(svc.lastSeen || svc.lastTelemetryTime || '').toLocaleString()
+                          : 'unknown'}
                       </td>
                       <td className="px-3 py-3">
                         <span className={`text-[10px] font-semibold ${
