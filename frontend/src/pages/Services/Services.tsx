@@ -1,21 +1,11 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import {
   Server,
-  Search,
   Plus,
   RefreshCw,
-  Activity,
-  Trash2,
-  Edit3,
-  Shield,
   AlertTriangle,
   Upload,
   CheckCircle2,
-  ChevronLeft,
-  ChevronRight,
-  Database,
-  HardDrive,
-  Layers,
 } from 'lucide-react';
 import { registryApi, type TopologyServiceItem, type MonitoringMode } from '../../api/registry';
 import { ServiceWizardModal } from '../../components/ServiceWizard/ServiceWizardModal';
@@ -23,40 +13,40 @@ import { AutoRemediateConfirmModal } from '../../components/GraphBuilder/AutoRem
 import { ImportExportModal } from '../../components/GraphBuilder/ImportExportModal';
 import { EmptyOnboardingCard } from '../../components/EmptyOnboardingCard';
 import { useTelemetryStore } from '../../store/useTelemetryStore';
+import { ServicesFilterBar } from './ServicesFilterBar';
+import { ServicesTable } from './ServicesTable';
 
 export const Services: React.FC = () => {
   const isOperator = true;
-
   const { tickTelemetry } = useTelemetryStore();
 
   const [services, setServices] = useState<TopologyServiceItem[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
+  const [error, setError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [filterMode, setFilterMode] = useState<string>('ALL');
   const [filterStatus, setFilterStatus] = useState<string>('ALL');
   const [filterTier, setFilterTier] = useState<string>('ALL');
 
-  // Pagination
   const [currentPage, setCurrentPage] = useState<number>(1);
   const pageSize = 15;
 
-  // Modals
   const [wizardOpen, setWizardOpen] = useState<boolean>(false);
   const [editingService, setEditingService] = useState<TopologyServiceItem | null>(null);
   const [autoRemediateTarget, setAutoRemediateTarget] = useState<TopologyServiceItem | null>(null);
   const [importExportOpen, setImportExportOpen] = useState<boolean>(false);
 
-  // Testing connection indicator
   const [testingId, setTestingId] = useState<string | null>(null);
   const [testNotice, setTestNotice] = useState<{ id: string; success: boolean; msg: string } | null>(null);
 
   const loadServices = async () => {
     setLoading(true);
+    setError(null);
     try {
       const data = await registryApi.listServices();
       setServices(data || []);
     } catch (err) {
-      console.error('Failed to load services:', err);
+      setError(err instanceof Error ? err.message : 'Failed to load services');
     } finally {
       setLoading(false);
     }
@@ -165,48 +155,36 @@ export const Services: React.FC = () => {
     return filteredServices.slice(start, start + pageSize);
   }, [filteredServices, currentPage, pageSize]);
 
-  const getTypeIcon = (type?: string) => {
-    switch (type) {
-      case 'database': return <Database className="w-3.5 h-3.5 text-sky-400" />;
-      case 'cache': return <HardDrive className="w-3.5 h-3.5 text-emerald-400" />;
-      case 'queue': return <Layers className="w-3.5 h-3.5 text-amber-400" />;
-      default: return <Server className="w-3.5 h-3.5 text-[#38BDF8]" />;
-    }
-  };
-
   return (
     <div className="p-6 space-y-6 font-sans">
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#1E2635] pb-4">
-        <div>
-          <div className="flex items-center space-x-2.5">
-            <div className="p-2 rounded-lg bg-[#38BDF8]/25 text-[#38BDF8] border border-[#38BDF8]">
-              <Server className="w-5 h-5" />
-            </div>
-            <div>
-              <h1 className="text-xl font-bold text-white tracking-tight">
-                Service Catalog & Dependency Builder
-              </h1>
-              <p className="text-xs text-gray-400">
-                Register services, connect real-time telemetry sources, define recovery boundaries, and assign monitoring policies
-              </p>
-            </div>
+        <div className="flex items-center space-x-2.5">
+          <div className="p-2 rounded bg-[#121722] text-[#38BDF8] border border-[#1E2635]">
+            <Server className="w-5 h-5" />
+          </div>
+          <div>
+            <h1 className="text-[22px] font-semibold text-[#E6EDF7] tracking-[-0.02em]">
+              Service Catalog &amp; Registry
+            </h1>
+            <p className="text-xs text-[#8B97AB]">
+              Registered services, adapters, declared recovery capabilities, and telemetry freshness
+            </p>
           </div>
         </div>
 
-        {/* Action Controls */}
         <div className="flex items-center space-x-2.5">
           <button
             onClick={() => setImportExportOpen(true)}
-            className="px-3 py-1.5 rounded-md bg-[#121722] hover:bg-[#202024] border border-[#1E2635] text-gray-300 hover:text-white flex items-center space-x-1.5 text-xs font-medium transition-colors"
+            className="px-3 py-1.5 rounded bg-[#121722] hover:bg-[#181F2E] border border-[#1E2635] text-[#E6EDF7] flex items-center space-x-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8]"
           >
-            <Upload className="w-3.5 h-3.5 text-gray-400" />
+            <Upload className="w-3.5 h-3.5 text-[#8B97AB]" />
             <span>Import / Export</span>
           </button>
 
           <button
             onClick={loadServices}
-            className="p-2 rounded-md bg-[#121722] hover:bg-[#202024] border border-[#1E2635] text-gray-400 hover:text-white transition-colors"
+            className="p-2 rounded bg-[#121722] hover:bg-[#181F2E] border border-[#1E2635] text-[#8B97AB] hover:text-[#E6EDF7] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8]"
             title="Refresh services"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-[#38BDF8]' : ''}`} />
@@ -218,7 +196,7 @@ export const Services: React.FC = () => {
                 setEditingService(null);
                 setWizardOpen(true);
               }}
-              className="px-4 py-1.5 rounded-md bg-[#38BDF8] hover:bg-[#0EA5E9] text-white flex items-center space-x-1.5 text-xs font-semibold shadow transition-colors"
+              className="px-4 py-1.5 rounded bg-[#38BDF8] hover:bg-[#7DD3FC] text-[#0B0E14] flex items-center space-x-1.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8]"
             >
               <Plus className="w-4 h-4" />
               <span>Add Service</span>
@@ -228,79 +206,54 @@ export const Services: React.FC = () => {
       </div>
 
       {/* Filter and Search Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 bg-[#121722] p-3 rounded-lg border border-[#1E2635]">
-        <div className="flex flex-wrap items-center gap-2">
-          {/* Search Input */}
-          <div className="relative">
-            <Search className="w-3.5 h-3.5 text-gray-500 absolute left-2.5 top-2.5" />
-            <input
-              type="text"
-              placeholder="Filter by name, ID, owner..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="bg-[#0B0E14] border border-[#1E2635] rounded-md pl-7 pr-3 py-1.5 text-xs text-gray-200 focus:outline-none focus:border-[#38BDF8] w-48 sm:w-64"
-            />
-          </div>
+      <ServicesFilterBar
+        searchQuery={searchQuery}
+        onSearchChange={setSearchQuery}
+        filterMode={filterMode}
+        onFilterModeChange={setFilterMode}
+        filterStatus={filterStatus}
+        onFilterStatusChange={setFilterStatus}
+        filterTier={filterTier}
+        onFilterTierChange={setFilterTier}
+        totalCount={filteredServices.length}
+      />
 
-          {/* Mode Filter */}
-          <select
-            value={filterMode}
-            onChange={(e) => setFilterMode(e.target.value)}
-            className="bg-[#0B0E14] border border-[#1E2635] rounded-md px-2.5 py-1.5 text-xs text-gray-300 focus:outline-none focus:border-[#38BDF8]"
-          >
-            <option value="ALL">All Modes</option>
-            <option value="observe">Observe</option>
-            <option value="recommend">Recommend</option>
-            <option value="auto_remediate">Auto-Remediate</option>
-            <option value="ignore">Ignore</option>
-          </select>
-
-          {/* Status Filter */}
-          <select
-            value={filterStatus}
-            onChange={(e) => setFilterStatus(e.target.value)}
-            className="bg-[#0B0E14] border border-[#1E2635] rounded-md px-2.5 py-1.5 text-xs text-gray-300 focus:outline-none focus:border-[#38BDF8]"
-          >
-            <option value="ALL">All Statuses</option>
-            <option value="CONNECTED">Connected</option>
-            <option value="UNCONNECTED">Unconnected</option>
-            <option value="HEALTHY">Healthy Data</option>
-          </select>
-
-          {/* Tier Filter */}
-          <select
-            value={filterTier}
-            onChange={(e) => setFilterTier(e.target.value)}
-            className="bg-[#0B0E14] border border-[#1E2635] rounded-md px-2.5 py-1.5 text-xs text-gray-300 focus:outline-none focus:border-[#38BDF8]"
-          >
-            <option value="ALL">All Tiers</option>
-            <option value="tier-1">Tier 1</option>
-            <option value="tier-2">Tier 2</option>
-            <option value="tier-3">Tier 3</option>
-          </select>
+      {/* Error State */}
+      {error && (
+        <div className="p-3 rounded border border-[#EF4444]/50 bg-[#EF4444]/10 text-xs text-[#EF4444] flex items-center gap-2">
+          <AlertTriangle className="w-4 h-4 shrink-0" />
+          <span>{error}</span>
         </div>
-
-        <div className="text-xs text-gray-400 font-mono">
-          Showing <span className="text-white font-semibold">{filteredServices.length}</span> services
-        </div>
-      </div>
+      )}
 
       {/* Test Notice Toast */}
       {testNotice && (
         <div
-          className={`p-3 rounded-lg text-xs flex items-center space-x-2 border transition-all ${testNotice.success
-              ? 'bg-emerald-950/30 border-emerald-800 text-emerald-300'
-              : 'bg-[#EF4444]/15 border-[#EF4444]/50 text-[#EF4444]'
-            }`}
+          className={`p-3 rounded text-xs flex items-center space-x-2 border ${
+            testNotice.success
+              ? 'bg-[#22C55E]/10 border-[#22C55E]/40 text-[#22C55E]'
+              : 'bg-[#EF4444]/10 border-[#EF4444]/40 text-[#EF4444]'
+          }`}
         >
-          {testNotice.success ? <CheckCircle2 className="w-4 h-4 text-emerald-400" /> : <AlertTriangle className="w-4 h-4 text-[#EF4444]" />}
-          <span className="font-semibold">{testNotice.id}:</span>
+          {testNotice.success ? (
+            <CheckCircle2 className="w-4 h-4 shrink-0" />
+          ) : (
+            <AlertTriangle className="w-4 h-4 shrink-0" />
+          )}
+          <span className="font-semibold font-mono">{testNotice.id}:</span>
           <span>{testNotice.msg}</span>
         </div>
       )}
 
-      {/* Empty State / Onboarding */}
-      {services.length === 0 && !loading && (
+      {/* Loading State */}
+      {loading && services.length === 0 && (
+        <div className="p-6 rounded bg-[#121722] border border-[#1E2635] text-xs text-[#8B97AB]">
+          Loading registered services...
+        </div>
+      )}
+
+      {/* Empty State */}
+      {services.length === 0 && !loading && !error && (
         <EmptyOnboardingCard
           title="No Microservices Registered"
           description="Follow these steps to connect telemetry, declare recovery capabilities, and register your services."
@@ -309,250 +262,23 @@ export const Services: React.FC = () => {
 
       {/* Services Table */}
       {services.length > 0 && (
-        <div className="bg-[#121722] border border-[#1E2635] rounded-lg overflow-hidden ">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs text-gray-300 divide-y divide-[#1E2635]">
-              <thead className="bg-[#0B0E14] text-[11px] font-semibold text-gray-400 uppercase tracking-wider select-none">
-                <tr>
-                  <th className="px-4 py-3">Workload Name & ID</th>
-                  <th className="px-3 py-3">Namespace</th>
-                  <th className="px-3 py-3">Tier</th>
-                  <th className="px-3 py-3">Adapter</th>
-                  <th className="px-3 py-3">Capabilities</th>
-                  <th className="px-3 py-3">Last Seen</th>
-                  <th className="px-3 py-3">Freshness</th>
-                  <th className="px-3 py-3">Monitoring Mode</th>
-                  <th className="px-3 py-3">Health & Status</th>
-                  <th className="px-3 py-3">Recovery Binding</th>
-                  <th className="px-4 py-3 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#1E2635] divide-opacity-60">
-                {paginatedServices.map((svc) => {
-                  const isAuto = svc.monitoringMode === 'auto_remediate';
-                  const isRec = svc.monitoringMode === 'recommend';
-                  const isIgn = svc.monitoringMode === 'ignore';
-
-                  return (
-                    <tr key={svc.id} className="hover:bg-[#18181B] transition-colors">
-                      {/* Name & ID */}
-                      <td className="px-4 py-3">
-                        <div className="flex items-center space-x-2.5">
-                          <div className="p-1.5 rounded bg-[#0B0E14] border border-[#1E2635] shrink-0">
-                            {getTypeIcon(svc.type)}
-                          </div>
-                          <div className="min-w-0">
-                            <div className="font-semibold text-white truncate">{svc.name}</div>
-                            <div className="font-mono text-[10px] text-gray-400 truncate">{svc.id}</div>
-                          </div>
-                        </div>
-                      </td>
-
-                      {/* Namespace */}
-                      <td className="px-3 py-3 font-mono text-[11px] text-gray-400">
-                        {svc.namespace || 'default'}
-                      </td>
-
-                      {/* Tier */}
-                      <td className="px-3 py-3">
-                        <span className="font-mono uppercase text-[10px] px-1.5 py-0.5 rounded bg-[#0B0E14] border border-[#1E2635] text-gray-300">
-                          {svc.tier || 'tier-2'}
-                        </span>
-                      </td>
-
-                      {/* Adapter Badge (Docker / Webhook / Agent / K8s / unknown) */}
-                      <td className="px-3 py-3">
-                        {(() => {
-                          const exec = svc.recoveryBinding?.executor?.toLowerCase();
-                          const runtime = svc.recoveryBinding?.runtime?.toLowerCase();
-                          const srcType = svc.telemetrySource?.type?.toLowerCase();
-                          let adapter = 'unknown';
-                          if (exec === 'docker' || runtime === 'docker') adapter = 'Docker';
-                          else if (exec === 'webhook') adapter = 'Webhook';
-                          else if (runtime === 'kubernetes' || srcType === 'kubernetes') adapter = 'K8s';
-                          else if (srcType === 'agent_push') adapter = 'Agent';
-                          return (
-                            <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-[#0B0E14] border border-[#1E2635] text-[#E6EDF7]">
-                              {adapter}
-                            </span>
-                          );
-                        })()}
-                      </td>
-
-                      {/* Capabilities Chips */}
-                      <td className="px-3 py-3">
-                        {(() => {
-                          const fromStr = svc.capabilities
-                            ? svc.capabilities.split(',').map((c) => c.trim()).filter(Boolean)
-                            : [];
-                          const fromBinding = svc.recoveryBinding?.allowedActions || [];
-                          const caps = Array.from(new Set([...fromStr, ...fromBinding]));
-                          if (caps.length === 0) {
-                            return <span className="font-mono text-[10px] text-[#8B97AB]">unknown</span>;
-                          }
-                          return (
-                            <div className="flex flex-wrap gap-1 max-w-[180px]">
-                              {caps.map((cap) => (
-                                <span
-                                  key={cap}
-                                  className="font-mono text-[9px] px-1.5 py-0.5 rounded bg-[#0B0E14] border border-[#1E2635] text-[#8B97AB]"
-                                >
-                                  {cap}
-                                </span>
-                              ))}
-                            </div>
-                          );
-                        })()}
-                      </td>
-
-                      <td className="px-3 py-3 font-mono text-[11px] text-[#8B97AB]">
-                        {svc.lastSeen || svc.lastTelemetryTime
-                          ? new Date(svc.lastSeen || svc.lastTelemetryTime || '').toLocaleString()
-                          : 'unknown'}
-                      </td>
-                      <td className="px-3 py-3">
-                        <span className={`text-[10px] font-semibold ${
-                          svc.dataStatus === 'fresh' ? 'text-emerald-300' :
-                          svc.dataStatus === 'stale' ? 'text-amber-300' : 'text-gray-400'
-                        }`}>
-                          {svc.dataStatus || 'unknown'}
-                        </span>
-                      </td>
-
-                      {/* Monitoring Mode Controls */}
-                      <td className="px-3 py-3">
-                        <div className="flex items-center space-x-1">
-                          <select
-                            disabled={!isOperator}
-                            value={svc.monitoringMode || 'observe'}
-                            onChange={(e) => handleQuickModeChange(svc, e.target.value as MonitoringMode)}
-                            className={`rounded px-2 py-1 text-[11px] font-semibold border bg-[#0B0E14] focus:outline-none ${isAuto
-                                ? 'border-emerald-600/70 text-emerald-300'
-                                : isRec
-                                  ? 'border-amber-600/70 text-amber-300'
-                                  : isIgn
-                                    ? 'border-gray-700 text-gray-400'
-                                    : 'border-blue-600/70 text-blue-300'
-                              }`}
-                          >
-                            <option value="observe">Observe</option>
-                            <option value="recommend">Recommend</option>
-                            <option value="auto_remediate" disabled={!svc.recoveryBinding}>
-                              Auto-Remediate {!svc.recoveryBinding ? '(Requires Binding)' : ''}
-                            </option>
-                            <option value="ignore">Ignore</option>
-                          </select>
-                        </div>
-                      </td>
-
-                      {/* Status */}
-                      <td className="px-3 py-3">
-                        {svc.status === 'unknown' || svc.status === 'no_data' || svc.status === 'unconnected' ? (
-                          <span className="inline-flex items-center space-x-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/10 border border-amber-500/40 text-amber-300">
-                            <AlertTriangle className="w-3 h-3" />
-                            <span>{svc.status === 'unknown' ? 'Unknown' : 'No data'}</span>
-                          </span>
-                        ) : svc.status === 'offline' ? (
-                          <span className="inline-flex items-center space-x-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-gray-500/10 border border-gray-500/40 text-gray-300">
-                            <span>Offline</span>
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center space-x-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/10 border border-emerald-500/40 text-emerald-300">
-                            <CheckCircle2 className="w-3 h-3" />
-                            <span>Healthy Data</span>
-                          </span>
-                        )}
-                      </td>
-
-                      {/* Recovery Binding */}
-                      <td className="px-3 py-3">
-                        {svc.recoveryBinding ? (
-                          <div className="flex items-center space-x-1 text-emerald-400 text-[11px]">
-                            <Shield className="w-3.5 h-3.5 shrink-0" />
-                            <span className="font-mono text-[10px] truncate max-w-28" title={`${svc.recoveryBinding.runtime}: ${svc.recoveryBinding.target}`}>
-                              {svc.recoveryBinding.target}
-                            </span>
-                          </div>
-                        ) : (
-                          <span className="text-gray-400 text-[10px]">Observe-only</span>
-                        )}
-                      </td>
-
-                      {/* Row Actions */}
-                      <td className="px-4 py-3 text-right">
-                        <div className="flex items-center justify-end space-x-1">
-                          <button
-                            type="button"
-                            onClick={() => handleTestConnection(svc)}
-                            disabled={testingId === svc.id}
-                            className="p-1.5 rounded hover:bg-[#1E2635] text-gray-400 hover:text-white transition-colors"
-                            title="Test telemetry source connection"
-                          >
-                            <Activity className={`w-3.5 h-3.5 ${testingId === svc.id ? 'animate-spin text-[#38BDF8]' : ''}`} />
-                          </button>
-
-                          {isOperator && (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setEditingService(svc);
-                                setWizardOpen(true);
-                              }}
-                              className="p-1.5 rounded hover:bg-[#1E2635] text-gray-400 hover:text-white transition-colors"
-                              title="Edit service details"
-                            >
-                              <Edit3 className="w-3.5 h-3.5" />
-                            </button>
-                          )}
-
-                          {isOperator && (
-                            <button
-                              type="button"
-                              onClick={() => handleDeleteService(svc.id, svc.name)}
-                              className="p-1.5 rounded hover:bg-[#EF4444]/10 text-gray-400 hover:text-[#EF4444] transition-colors"
-                              title="Delete service"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-
-          {/* Pagination Footer */}
-          {totalPages > 1 && (
-            <div className="px-4 py-3 bg-[#0B0E14] border-t border-[#1E2635] flex items-center justify-between text-xs text-gray-400">
-              <div>
-                Page <span className="font-semibold text-white">{currentPage}</span> of{' '}
-                <span className="font-semibold text-white">{totalPages}</span>
-              </div>
-              <div className="flex items-center space-x-1.5">
-                <button
-                  disabled={currentPage <= 1}
-                  onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                  className="p-1 rounded bg-[#121722] border border-[#1E2635] disabled:opacity-40 hover:text-white"
-                >
-                  <ChevronLeft className="w-4 h-4" />
-                </button>
-                <button
-                  disabled={currentPage >= totalPages}
-                  onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                  className="p-1 rounded bg-[#121722] border border-[#1E2635] disabled:opacity-40 hover:text-white"
-                >
-                  <ChevronRight className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
-          )}
-        </div>
+        <ServicesTable
+          services={paginatedServices}
+          isOperator={isOperator}
+          testingId={testingId}
+          currentPage={currentPage}
+          totalPages={totalPages}
+          onPageChange={setCurrentPage}
+          onTestConnection={handleTestConnection}
+          onQuickModeChange={handleQuickModeChange}
+          onEdit={(svc) => {
+            setEditingService(svc);
+            setWizardOpen(true);
+          }}
+          onDelete={handleDeleteService}
+        />
       )}
 
-      {/* Service Wizard Modal */}
       <ServiceWizardModal
         isOpen={wizardOpen}
         onClose={() => {
@@ -563,7 +289,6 @@ export const Services: React.FC = () => {
         editService={editingService}
       />
 
-      {/* Auto-Remediate Confirmation Modal */}
       <AutoRemediateConfirmModal
         isOpen={Boolean(autoRemediateTarget)}
         onClose={() => setAutoRemediateTarget(null)}
@@ -572,7 +297,6 @@ export const Services: React.FC = () => {
         onConfirm={confirmAutoRemediate}
       />
 
-      {/* Import / Export Modal */}
       <ImportExportModal
         isOpen={importExportOpen}
         onClose={() => setImportExportOpen(false)}

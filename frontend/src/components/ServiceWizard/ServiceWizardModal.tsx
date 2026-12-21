@@ -22,6 +22,9 @@ import {
   type MonitoringMode,
   type TestConnectionResponse,
 } from '../../api/registry';
+import { WizardStepBasics } from './WizardStepBasics';
+import { WizardStepRecovery } from './WizardStepRecovery';
+import { WizardStepReview } from './WizardStepReview';
 
 interface ServiceWizardModalProps {
   isOpen: boolean;
@@ -347,104 +350,25 @@ docker run -d \\
 
           {/* STEP 1: BASICS */}
           {step === 1 && (
-            <div className="space-y-3.5">
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-gray-300 font-semibold mb-1">Service ID (kebab-case) *</label>
-                  <input
-                    type="text"
-                    disabled={Boolean(editService)}
-                    value={id}
-                    onChange={(e) => setId(e.target.value.toLowerCase().replace(/[^a-z0-9-_]/g, ''))}
-                    placeholder="order-processor"
-                    className="w-full bg-[#0B0E14] border border-[#1E2635] rounded-md px-3 py-1.5 text-xs text-white focus:outline-none focus:border-[#38BDF8] disabled:opacity-50 font-mono"
-                  />
-                </div>
-                <div>
-                  <label className="block text-gray-300 font-semibold mb-1">Display Name *</label>
-                  <input
-                    type="text"
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    placeholder="Order Processing Service"
-                    className="w-full bg-[#0B0E14] border border-[#1E2635] rounded-md px-3 py-1.5 text-xs text-white focus:outline-none focus:border-[#38BDF8]"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-3 gap-3">
-                <div>
-                  <label className="block text-gray-300 font-semibold mb-1">Namespace</label>
-                  <input
-                    type="text"
-                    value={namespace}
-                    onChange={(e) => setNamespace(e.target.value)}
-                    placeholder="default"
-                    className="w-full bg-[#0B0E14] border border-[#1E2635] rounded-md px-3 py-1.5 text-xs text-white focus:outline-none focus:border-[#38BDF8]"
-                  />
-                </div>
-                <div>
-                  <label className="block text-gray-300 font-semibold mb-1">Tier</label>
-                  <select
-                    value={tier}
-                    onChange={(e) => setTier(e.target.value)}
-                    className="w-full bg-[#0B0E14] border border-[#1E2635] rounded-md px-3 py-1.5 text-xs text-white focus:outline-none focus:border-[#38BDF8]"
-                  >
-                    <option value="tier-1">Tier 1 — Mission Critical</option>
-                    <option value="tier-2">Tier 2 — Standard Service</option>
-                    <option value="tier-3">Tier 3 — Background / Async</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-gray-300 font-semibold mb-1">Workload Type</label>
-                  <select
-                    value={type}
-                    onChange={(e) => setType(e.target.value)}
-                    className="w-full bg-[#0B0E14] border border-[#1E2635] rounded-md px-3 py-1.5 text-xs text-white focus:outline-none focus:border-[#38BDF8]"
-                  >
-                    <option value="service">Microservice</option>
-                    <option value="gateway">API Gateway</option>
-                    <option value="database">Database</option>
-                    <option value="cache">Cache</option>
-                    <option value="queue">Message Queue</option>
-                  </select>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-gray-300 font-semibold mb-1">Owner / Team Email</label>
-                  <input
-                    type="text"
-                    value={owner}
-                    onChange={(e) => setOwner(e.target.value)}
-                    placeholder="payments-team@company.internal"
-                    className="w-full bg-[#0B0E14] border border-[#1E2635] rounded-md px-3 py-1.5 text-xs text-white focus:outline-none focus:border-[#38BDF8]"
-                  />
-                </div>
-                <div>
-                  <label className="block text-gray-300 font-semibold mb-1">Tags (comma separated)</label>
-                  <input
-                    type="text"
-                    value={tagsStr}
-                    onChange={(e) => setTagsStr(e.target.value)}
-                    placeholder="payment, pci, grpc"
-                    className="w-full bg-[#0B0E14] border border-[#1E2635] rounded-md px-3 py-1.5 text-xs text-white focus:outline-none focus:border-[#38BDF8]"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-gray-300 font-semibold mb-1">Description</label>
-                <textarea
-                  rows={2}
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                  placeholder="Core business service component processing inbound requests"
-                  className="w-full bg-[#0B0E14] border border-[#1E2635] rounded-md px-3 py-1.5 text-xs text-white focus:outline-none focus:border-[#38BDF8]"
-                />
-              </div>
-            </div>
+            <WizardStepBasics
+              isEditing={Boolean(editService)}
+              id={id}
+              setId={setId}
+              name={name}
+              setName={setName}
+              namespace={namespace}
+              setNamespace={setNamespace}
+              tier={tier}
+              setTier={setTier}
+              type={type}
+              setType={setType}
+              owner={owner}
+              setOwner={setOwner}
+              tagsStr={tagsStr}
+              setTagsStr={setTagsStr}
+              description={description}
+              setDescription={setDescription}
+            />
           )}
 
           {/* STEP 2: TELEMETRY SOURCE */}
@@ -706,109 +630,25 @@ docker run -d \\
 
           {/* STEP 3: RECOVERY BINDING */}
           {step === 3 && (
-            <div className="space-y-4">
-              <div className="p-3 bg-[#0B0E14] border border-[#1E2635] rounded-lg text-gray-400">
-                <span className="font-semibold text-white">Optional Recovery Binding:</span> Configure a public customer webhook. Aegis calls it server-side only after the approval gate.
-                Services without a recovery binding remain strictly <span className="text-amber-400 font-medium">Observe-Only</span>.
-              </div>
-
-              <label className="flex items-center space-x-2 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={hasRecovery}
-                  onChange={(e) => setHasRecovery(e.target.checked)}
-                  className="rounded border-gray-700 text-[#38BDF8] focus:ring-[#38BDF8]"
-                />
-                <span className="text-gray-200 font-semibold">Enable Orchestrator Recovery Binding</span>
-              </label>
-
-              {hasRecovery && (
-                <div className="p-4 rounded-lg bg-[#0B0E14] border border-[#1E2635] space-y-3.5">
-                  <div className="grid grid-cols-2 gap-3">
-                    <div>
-                      <label className="block text-gray-300 font-semibold mb-1">Target Runtime</label>
-                      <select
-                        value={recoveryExecutor}
-                        onChange={(e) => setRecoveryExecutor(e.target.value as any)}
-                        className="w-full bg-[#121722] border border-[#1E2635] rounded-md px-3 py-1.5 text-xs text-white focus:outline-none focus:border-[#38BDF8]"
-                      >
-                        <option value="webhook">Customer Webhook</option>
-                        <option value="docker">Docker (explicit opt-in)</option>
-                      </select>
-                    </div>
-                    <div>
-                      <label className="block text-gray-300 font-semibold mb-1">Target Workload Identifier</label>
-                      <input
-                        type="text"
-                        value={recoveryTarget}
-                        onChange={(e) => setRecoveryTarget(e.target.value)}
-                        placeholder="optional workload label"
-                        className="w-full bg-[#121722] border border-[#1E2635] rounded-md px-3 py-1.5 text-xs text-white font-mono focus:outline-none focus:border-[#38BDF8]"
-                      />
-                    </div>
-                  </div>
-                  {recoveryExecutor === 'webhook' && (
-                    <div className="grid grid-cols-2 gap-3">
-                      <div>
-                        <label className="block text-gray-300 font-semibold mb-1">Public service URL *</label>
-                        <input type="url" value={recoveryBaseUrl} onChange={(e) => setRecoveryBaseUrl(e.target.value)} placeholder="https://shopkart.example.com" className="w-full bg-[#121722] border border-[#1E2635] rounded-md px-3 py-1.5 text-xs text-white font-mono" />
-                      </div>
-                      <div>
-                        <label className="block text-gray-300 font-semibold mb-1">Admin token (stored server-side)</label>
-                        <input type="password" value={recoveryAuthToken} onChange={(e) => setRecoveryAuthToken(e.target.value)} placeholder="X-Admin-Token" className="w-full bg-[#121722] border border-[#1E2635] rounded-md px-3 py-1.5 text-xs text-white font-mono" />
-                      </div>
-                    </div>
-                  )}
-                  {recoveryExecutor === 'webhook' && (
-                    <button type="button" disabled={testing || !recoveryBaseUrl} onClick={async () => {
-                      setTesting(true); setErrorMsg(null);
-                      try {
-                        const result = await registryApi.testRecoveryConnection(id || 'test', { executor: recoveryExecutor, baseUrl: recoveryBaseUrl, authToken: recoveryAuthToken, allowedActions });
-                        if (!result.success) setErrorMsg(result.error || 'Recovery endpoint is unreachable');
-                        else setTestResult({ success: true, errors: [] });
-                      } catch (err) {
-                        setErrorMsg(err instanceof Error ? err.message : 'Recovery endpoint is unreachable');
-                      } finally { setTesting(false); }
-                    }} className="px-3 py-1.5 rounded-md bg-slate-700 hover:bg-slate-600 disabled:opacity-50 text-white font-semibold">
-                      {testing ? 'Testing…' : 'Test connection'}
-                    </button>
-                  )}
-
-                  <div>
-                    <label className="block text-gray-300 font-semibold mb-1.5">Permitted Recovery Actions</label>
-                    <div className="grid grid-cols-2 gap-2">
-                      {[
-                        { id: 'scale', label: 'Scale Replicas', desc: 'Adjust replica count on thread exhaustion' },
-                        { id: 'restart', label: 'Restart Pod/Container', desc: 'Restart on fatal deadlock or memory leak' },
-                        { id: 'increase_pool', label: 'Increase Connection Pool', desc: 'Expand DB pool during lock pressure' },
-                        { id: 'flush_cache', label: 'Flush Cache', desc: 'Evict stale entries on cache inconsistency' },
-                        { id: 'reroute', label: 'Reroute Traffic', desc: 'Divert requests to backup node on degraded latency' },
-                      ].map((act) => (
-                        <label
-                          key={act.id}
-                          className={`p-2.5 rounded-lg border flex items-start space-x-2 cursor-pointer transition-colors ${
-                            allowedActions.includes(act.id)
-                              ? 'bg-[#38BDF8]/20 border-[#38BDF8] text-white'
-                              : 'bg-[#121722] border-[#1E2635] text-gray-400'
-                          }`}
-                        >
-                          <input
-                            type="checkbox"
-                            checked={allowedActions.includes(act.id)}
-                            onChange={() => handleToggleAction(act.id)}
-                            className="mt-0.5 rounded border-gray-700 text-[#38BDF8] focus:ring-[#38BDF8]"
-                          />
-                          <div>
-                            <div className="font-semibold text-xs text-gray-200">{act.label}</div>
-                            <div className="text-[10px] text-gray-400">{act.desc}</div>
-                          </div>
-                        </label>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-              )}
-            </div>
+            <WizardStepRecovery
+              id={id}
+              hasRecovery={hasRecovery}
+              setHasRecovery={setHasRecovery}
+              recoveryExecutor={recoveryExecutor}
+              setRecoveryExecutor={setRecoveryExecutor}
+              recoveryTarget={recoveryTarget}
+              setRecoveryTarget={setRecoveryTarget}
+              recoveryBaseUrl={recoveryBaseUrl}
+              setRecoveryBaseUrl={setRecoveryBaseUrl}
+              recoveryAuthToken={recoveryAuthToken}
+              setRecoveryAuthToken={setRecoveryAuthToken}
+              allowedActions={allowedActions}
+              onToggleAction={handleToggleAction}
+              testing={testing}
+              setTesting={setTesting}
+              setErrorMsg={setErrorMsg}
+              setTestResult={setTestResult}
+            />
           )}
 
           {/* STEP 4: MONITORING MODE */}
@@ -896,48 +736,19 @@ docker run -d \\
 
           {/* STEP 5: REVIEW */}
           {step === 5 && (
-            <div className="space-y-3.5">
-              <div className="p-4 rounded-lg bg-[#0B0E14] border border-[#1E2635] space-y-2 text-xs">
-                <h3 className="font-semibold text-white text-sm border-b border-[#1E2635] pb-2">
-                  Service Configuration Review
-                </h3>
-                <div className="grid grid-cols-2 gap-2">
-                  <div>
-                    <span className="text-gray-400">ID:</span> <span className="font-mono text-white">{id}</span>
-                  </div>
-                  <div>
-                    <span className="text-gray-400">Display Name:</span> <span className="text-white font-medium">{name}</span>
-                  </div>
-                  <div>
-                    <span className="text-gray-400">Namespace:</span> <span className="font-mono text-white">{namespace}</span>
-                  </div>
-                  <div>
-                    <span className="text-gray-400">Tier:</span> <span className="font-mono uppercase text-white">{tier}</span>
-                  </div>
-                  <div>
-                    <span className="text-gray-400">Telemetry Engine:</span> <span className="font-semibold text-[#38BDF8]">{sourceType}</span>
-                  </div>
-                  <div>
-                    <span className="text-gray-400">Monitoring Mode:</span> <span className="font-semibold text-amber-400 uppercase">{monitoringMode}</span>
-                  </div>
-                  <div>
-                    <span className="text-gray-400">Recovery Status:</span>{' '}
-                    <span className={hasRecovery ? 'text-emerald-400 font-semibold' : 'text-gray-400'}>
-                      {hasRecovery ? `${recoveryRuntime} (${allowedActions.join(', ')})` : 'Observe-Only'}
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              {!testResult?.success && monitoringMode !== 'ignore' && (!editService || Boolean(testResult)) && (
-                <div className="p-3 bg-amber-950/20 border border-amber-900/50 rounded-lg text-amber-300 text-[11px] flex items-center space-x-2">
-                  <AlertTriangle className="w-4 h-4 shrink-0 text-amber-400" />
-                  <span>
-                    Warning: Telemetry source connection has not been verified yet. This service will show as "Unconnected" until telemetry samples arrive.
-                  </span>
-                </div>
-              )}
-            </div>
+            <WizardStepReview
+              id={id}
+              name={name}
+              namespace={namespace}
+              tier={tier}
+              sourceType={sourceType}
+              monitoringMode={monitoringMode}
+              hasRecovery={hasRecovery}
+              recoveryRuntime={recoveryRuntime}
+              allowedActions={allowedActions}
+              testResult={testResult}
+              isEditing={Boolean(editService)}
+            />
           )}
         </div>
 

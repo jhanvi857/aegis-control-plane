@@ -4,6 +4,8 @@ import { useAuthStore } from '../../store/useAuthStore';
 import { recoveryApi } from '../../api/recovery';
 import { appsApi } from '../../api/apps';
 import { EmptyOnboardingCard } from '../../components/EmptyOnboardingCard';
+import { PendingApprovalsSection } from './PendingApprovalsSection';
+import { RecoveryHistorySection } from './RecoveryHistorySection';
 import type { RecoveryAction } from '../../types/telemetry';
 import {
   ShieldCheck,
@@ -11,7 +13,6 @@ import {
   PlusCircle,
   Database,
   Zap,
-  History,
   Lock,
   Loader2,
   CheckCircle2,
@@ -354,90 +355,13 @@ export const Recovery: React.FC = () => {
       )}
 
       {/* Authority Boundary / Human Approval Gate */}
-      <div className="p-4 bg-[#121722] border border-[#F59E0B]/60 rounded-lg space-y-3">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center space-x-3">
-            <div className="p-2 bg-[#38BDF8]/30 text-[#F59E0B] border border-[#F59E0B]/70 rounded-md">
-              <Lock className="w-4 h-4 text-[#F59E0B]" />
-            </div>
-            <div>
-              <div className="flex items-center space-x-2">
-                <span className="font-semibold text-[11px] uppercase tracking-[0.07em] text-amber-300">
-                  AUTHORITY BOUNDARY GATE
-                </span>
-                <span className="text-[10px] bg-[#38BDF8]/30 text-[#F59E0B] border border-[#38BDF8] px-1.5 py-0.5 rounded font-semibold tracking-[0.04em] uppercase">
-                  POLICY: MEDIUM & HIGH RISK REQUIRE APPROVAL
-                </span>
-              </div>
-              <p className="text-[12px] text-gray-400 font-normal leading-[18px] mt-0.5">
-                Destructive or topology-altering actions require operator sign-off before orchestrator dispatch.
-              </p>
-            </div>
-          </div>
-        </div>
-
-        {/* Pending Approval Items List */}
-        {pendingApprovals.length === 0 ? (
-          <div className="p-3 bg-[#0B0E14] border border-[#1E2635] rounded-md text-xs text-gray-400 flex items-center justify-between">
-            <span>No pending high-risk plans waiting for operator approval. Low-risk remediations execute autonomously.</span>
-            <span className="text-[10px] font-mono text-[#22C55E]">GATE CLEAR</span>
-          </div>
-        ) : (
-          <div className="space-y-2">
-            {pendingApprovals.map((plan) => {
-              const isApproved = approvedActionIds.has(plan.id);
-              return (
-                <div
-                  key={plan.id}
-                  className="p-3 bg-[#0B0E14] border border-[#F59E0B]/40 rounded-md flex flex-wrap items-center justify-between gap-3 text-xs"
-                >
-                  <div className="space-y-0.5">
-                    <div className="flex items-center space-x-2">
-                      <span className="font-semibold text-white">{plan.title}</span>
-                      <span className="text-[10px] font-mono bg-[#38BDF8]/30 text-amber-300 px-1.5 py-0.2 rounded border border-[#F59E0B]/50 uppercase">
-                        {plan.riskLevel || 'HIGH'} RISK
-                      </span>
-                    </div>
-                    <p className="text-[11px] text-gray-400">{plan.description}</p>
-                  </div>
-
-                  <div className="flex items-center space-x-2">
-                    {isApproved ? (
-                      <span className="flex items-center space-x-1 text-[#22C55E] text-xs font-semibold">
-                        <CheckCircle2 className="w-3.5 h-3.5" />
-                        <span>APPROVAL RECORDED</span>
-                      </span>
-                    ) : (
-                      <>
-                        <button
-                          onClick={() => handleRejectAction(plan.id, plan.targetServiceId)}
-                          disabled={loadingApprovalId === plan.id}
-                          className="px-2.5 py-1 rounded text-xs font-semibold border border-gray-600 hover:border-gray-400 text-gray-300 transition-all flex items-center space-x-1"
-                        >
-                          <XCircle className="w-3.5 h-3.5" />
-                          <span>REJECT</span>
-                        </button>
-                        <button
-                          onClick={() => handleGrantApproval(plan.id, plan.targetServiceId, plan.actionType)}
-                          disabled={loadingApprovalId === plan.id}
-                          className="px-3 py-1 rounded text-xs font-semibold bg-[#38BDF8]/40 hover:bg-[#38BDF8]/70 text-amber-300 border border-[#F59E0B] transition-all flex items-center space-x-1"
-                        >
-                          {loadingApprovalId === plan.id ? (
-                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                          ) : (
-                            <Lock className="w-3.5 h-3.5" />
-                          )}
-                          <span>GRANT OPERATOR APPROVAL</span>
-                        </button>
-                      </>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </div>
+      <PendingApprovalsSection
+        pendingApprovals={pendingApprovals}
+        approvedActionIds={approvedActionIds}
+        loadingApprovalId={loadingApprovalId}
+        onApprove={handleGrantApproval}
+        onReject={handleRejectAction}
+      />
 
       {/* Dynamic Incident Remediation Actions (Replacing static cards) */}
       <div className="space-y-3">
@@ -588,64 +512,7 @@ export const Recovery: React.FC = () => {
       </div>
 
       {/* Recovery History Audit Log */}
-      <div className="p-4 bg-[#121722] border border-[#1E2635] rounded-lg space-y-3">
-        <div className="flex items-center space-x-2 border-b border-[#1E2635] pb-2.5">
-          <History className="w-4 h-4 text-gray-400" />
-          <h3 className="text-[11px] font-semibold text-gray-300 uppercase tracking-[0.07em] leading-[16px]">
-            REMEDIATION EXECUTION HISTORY & AUDIT LOG
-          </h3>
-        </div>
-
-        <div className="space-y-1.5">
-          {recoveryHistory.length === 0 ? (
-            <div className="p-4 text-center text-gray-500 text-xs">
-              No recovery actions executed during current session.
-            </div>
-          ) : (
-            recoveryHistory.map((item) => (
-              <div
-                key={item.id}
-                className="p-2.5 bg-[#0B0E14] border border-[#1E2635] rounded-md flex items-center justify-between text-xs"
-              >
-                <div className="flex items-center space-x-3">
-                  <span className="font-mono text-gray-500 text-[10px]">{item.timestamp}</span>
-                  <span className="font-semibold text-gray-100">{item.actionTitle}</span>
-                  <span className="font-mono text-[10px] text-gray-400">({item.targetService})</span>
-                </div>
-
-                <div className="flex items-center space-x-3">
-                  <span className="text-gray-400 text-[11px]">
-                    Risk: <span className="font-mono text-[#EF4444]">{item.riskBefore}%</span> {'->'}{' '}
-                    <span className="font-mono text-[#22C55E]">{item.riskAfter}%</span>
-                  </span>
-                  <span
-                    className={`text-[10px] px-2 py-0.5 rounded font-semibold tracking-[0.04em] uppercase border ${
-                      item.status === 'Verified' || item.status === 'Completed'
-                        ? 'bg-[#22C55E]/15 text-[#22C55E] border-[#22C55E]/50'
-                        : item.status === 'Verifying'
-                        ? 'bg-[#F59E0B]/15 text-[#F59E0B] border-[#F59E0B]/50 animate-pulse'
-                        : item.status === 'RolledBack'
-                        ? 'bg-[#38BDF8]/40/20 text-[#38BDF8] border-[#38BDF8]/50'
-                        : 'bg-[#EF4444]/15 text-[#EF4444] border-[#EF4444]/50'
-                    }`}
-                  >
-                    {item.status} ({item.duration || 'pending'})
-                  </span>
-                  {(item.status === 'Verified' || item.status === 'Completed') && item.actionTitle.toLowerCase().includes('scale') && (
-                    <button
-                      onClick={() => handleRollback(item.id)}
-                      className="px-2 py-0.5 bg-[#1F1F23] hover:bg-[#2A2A30] text-gray-300 border border-[#3A3A42] rounded text-[10px] font-semibold tracking-wider uppercase transition-colors"
-                      title="Revert scaled replicas"
-                    >
-                      Rollback
-                    </button>
-                  )}
-                </div>
-              </div>
-            ))
-          )}
-        </div>
-      </div>
+      <RecoveryHistorySection recoveryHistory={recoveryHistory} onRollback={handleRollback} />
     </div>
   );
 };

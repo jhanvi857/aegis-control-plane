@@ -115,48 +115,28 @@ export const ImportExportModal: React.FC<ImportExportModalProps> = ({
 
   const handleLoadSampleMesh = () => {
     setImportText(`version: "1.0"
-system_name: "shopkart-mesh"
-description: "10-node microservice mesh with directed dependencies"
+system_name: "sample-topology"
+description: "Generic microservice topology with directed dependencies"
 nodes:
-  - id: "edge-gateway"
-    name: "Edge API Gateway"
+  - id: "api-gateway"
+    name: "API Gateway"
     type: "gateway"
-    dependencies: ["checkout", "cart", "catalog", "search", "reviews"]
-  - id: "checkout"
-    name: "Checkout Orchestrator"
+    dependencies: ["service-a", "service-b"]
+  - id: "service-a"
+    name: "Service A"
     type: "service"
-    dependencies: ["cart", "catalog", "payments", "notifications", "inventory"]
-  - id: "payments"
-    name: "Payments Service"
+    dependencies: ["service-b", "database"]
+  - id: "service-b"
+    name: "Service B"
     type: "service"
-    dependencies: ["external-bank-mock"]
-  - id: "reviews"
-    name: "Customer Reviews"
-    type: "service"
-    dependencies: ["catalog"]
-  - id: "search"
-    name: "Catalog Search"
-    type: "service"
-    dependencies: ["catalog"]
-  - id: "cart"
-    name: "Shopping Cart"
-    type: "service"
+    dependencies: ["cache", "database"]
+  - id: "cache"
+    name: "Cache"
+    type: "cache"
     dependencies: []
-  - id: "catalog"
-    name: "Product Catalog"
-    type: "service"
-    dependencies: []
-  - id: "inventory"
-    name: "Inventory Management"
-    type: "service"
-    dependencies: []
-  - id: "notifications"
-    name: "Notification Dispatcher"
-    type: "service"
-    dependencies: []
-  - id: "external-bank-mock"
-    name: "External Bank Mock"
-    type: "service"
+  - id: "database"
+    name: "Primary Database"
+    type: "database"
     dependencies: []
 `);
     setImportError(null);
@@ -309,7 +289,7 @@ nodes:
                   rows={9}
                   value={importText}
                   onChange={(e) => setImportText(e.target.value)}
-                  placeholder={`version: "1.0"\nnodes:\n  - id: "edge-gateway"\n    dependencies: ["checkout", "cart"]\n  - id: "checkout"\n    dependencies: ["payments"]\n  - id: "payments"\n    dependencies: ["external-bank-mock"]`}
+                  placeholder={`version: "1.0"\nnodes:\n  - id: "api-gateway"\n    dependencies: ["service-a", "service-b"]\n  - id: "service-a"\n    dependencies: ["database"]\n  - id: "service-b"\n    dependencies: ["database"]`}
                   className="w-full bg-[#0B0E14] border border-[#1E2635] rounded-lg p-3 font-mono text-[11px] text-gray-200 focus:outline-none focus:border-[#38BDF8]"
                 />
               </div>

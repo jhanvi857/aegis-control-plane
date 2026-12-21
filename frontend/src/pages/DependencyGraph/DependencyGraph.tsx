@@ -42,6 +42,8 @@ import {
   Focus,
 } from 'lucide-react';
 
+import { computeAutoLayout } from './graphLayout';
+import { CreateEdgeModal } from './CreateEdgeModal';
 // Custom Node and Edge Types
 const nodeTypes = {
   customNode: CustomGraphNode as any,
@@ -51,92 +53,6 @@ const nodeTypes = {
 const edgeTypes = {
   customEdge: CustomGraphEdge as any,
 };
-
-// Hierarchical / Topological Auto-Layout Algorithm
-function computeAutoLayout(
-  services: TopologyServiceItem[],
-  edges: TopologyEdgeItem[]
-): Record<string, { x: number; y: number }> {
-  const positions: Record<string, { x: number; y: number }> = {};
-  if (services.length === 0) return positions;
-
-  const inDegree: Record<string, number> = {};
-  const adj: Record<string, string[]> = {};
-
-  services.forEach((s) => {
-    inDegree[s.id] = 0;
-    adj[s.id] = [];
-  });
-
-  edges.forEach((e) => {
-    if (inDegree[e.targetServiceId] !== undefined) {
-      inDegree[e.targetServiceId]++;
-    }
-    if (adj[e.sourceServiceId]) {
-      adj[e.sourceServiceId].push(e.targetServiceId);
-    }
-  });
-
-  // Assign levels using BFS
-  const levels: Record<string, number> = {};
-  const queue: { id: string; level: number }[] = [];
-
-  services.forEach((s) => {
-    if (inDegree[s.id] === 0 || s.type === 'gateway') {
-      levels[s.id] = 0;
-      queue.push({ id: s.id, level: 0 });
-    }
-  });
-
-  if (queue.length === 0 && services.length > 0) {
-    levels[services[0].id] = 0;
-    queue.push({ id: services[0].id, level: 0 });
-  }
-
-  while (queue.length > 0) {
-    const { id, level } = queue.shift()!;
-    (adj[id] || []).forEach((nextId) => {
-      const nextLevel = level + 1;
-      if (levels[nextId] === undefined || levels[nextId] < nextLevel) {
-        levels[nextId] = nextLevel;
-        queue.push({ id: nextId, level: nextLevel });
-      }
-    });
-  }
-
-  // Handle remaining unvisited nodes
-  const maxLevel = Math.max(0, ...Object.values(levels));
-  services.forEach((s) => {
-    if (levels[s.id] === undefined) {
-      levels[s.id] = maxLevel + 1;
-    }
-  });
-
-  // Group by level
-  const levelGroups: Record<number, string[]> = {};
-  Object.entries(levels).forEach(([id, lvl]) => {
-    levelGroups[lvl] = levelGroups[lvl] || [];
-    levelGroups[lvl].push(id);
-  });
-
-  const X_SPACING = 320;
-  const Y_SPACING = 150;
-
-  Object.entries(levelGroups).forEach(([lvlStr, group]) => {
-    const lvl = Number(lvlStr);
-    const totalHeight = group.length * Y_SPACING;
-    const startY = 80 - totalHeight / 2;
-
-    group.forEach((id, idx) => {
-      positions[id] = {
-        x: 80 + lvl * X_SPACING,
-        y: Math.max(50, startY + idx * Y_SPACING + 100),
-      };
-    });
-  });
-
-  return positions;
-}
 
 const DependencyGraphContent: React.FC = () => {
   const isOperator = true;
@@ -573,7 +489,7 @@ const DependencyGraphContent: React.FC = () => {
 
         {/* Pending Suggestions Notification Banner */}
         {suggestions.length > 0 && (
-          <div className="bg-[#38BDF8]/15/40 border-b border-[#38BDF8]/50/60 px-4 py-2 flex items-center justify-between text-xs text-[#38BDF8] z-10">
+          <div className="bg-[#38BDF8]/10 border-b border-[#38BDF8]/40 px-4 py-2 flex items-center justify-between text-xs text-[#38BDF8] z-10">
             <div className="flex items-center space-x-2">
               <Sparkles className="w-4 h-4 text-[#38BDF8] shrink-0" />
               <span>
@@ -627,60 +543,13 @@ const DependencyGraphContent: React.FC = () => {
       />
 
       {/* Create Edge Modal with Edge Type Picker */}
-      {newEdgePending && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-xs p-4 animate-in fade-in">
-          <div className="bg-[#121722] border border-[#1E2635] rounded-xl p-5 max-w-sm w-full text-xs text-gray-200 space-y-3.5 ">
-            <h3 className="font-semibold text-white text-sm">Create Service Dependency</h3>
-            <div className="p-2.5 rounded bg-[#0B0E14] border border-[#1E2635] font-mono text-[11px]">
-              <div className="text-gray-400">Source: <span className="text-white font-semibold">{newEdgePending.source}</span></div>
-              <div className="text-gray-400 mt-1">Target: <span className="text-white font-semibold">{newEdgePending.target}</span></div>
-            </div>
-
-            <div>
-              <label className="block text-gray-300 font-semibold mb-1">Relationship / Call Type:</label>
-              <div className="grid grid-cols-2 gap-2">
-                {[
-                  { id: 'sync', label: 'Sync RPC/HTTP', desc: 'Direct synchronous call' },
-                  { id: 'async', label: 'Async / Queue', desc: 'Event broker / message queue' },
-                  { id: 'db', label: 'Database Access', desc: 'Query or transaction' },
-                  { id: 'cache', label: 'Cache Lookup', desc: 'In-memory Redis/Memcached' },
-                ].map((t) => (
-                  <button
-                    key={t.id}
-                    type="button"
-                    onClick={() => setSelectedEdgeType(t.id as EdgeType)}
-                    className={`p-2 rounded border text-left transition-colors ${
-                      selectedEdgeType === t.id
-                        ? 'bg-[#38BDF8]/25 border-[#38BDF8] text-white'
-                        : 'bg-[#0B0E14] border-[#1E2635] text-gray-400'
-                    }`}
-                  >
-                    <div className="font-semibold text-[11px] text-gray-200">{t.label}</div>
-                    <div className="text-[9px] text-gray-400">{t.desc}</div>
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="flex items-center justify-end space-x-2 pt-2 border-t border-[#1E2635]">
-              <button
-                type="button"
-                onClick={() => setNewEdgePending(null)}
-                className="px-3 py-1.5 rounded text-gray-400 hover:text-white"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={confirmNewEdge}
-                className="px-4 py-1.5 rounded bg-[#38BDF8] hover:bg-[#0EA5E9] text-white font-semibold shadow"
-              >
-                Create Edge
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <CreateEdgeModal
+        pendingEdge={newEdgePending}
+        selectedEdgeType={selectedEdgeType}
+        onSelectEdgeType={setSelectedEdgeType}
+        onCancel={() => setNewEdgePending(null)}
+        onConfirm={confirmNewEdge}
+      />
 
       {/* Add / Edit Service Wizard */}
       <ServiceWizardModal
