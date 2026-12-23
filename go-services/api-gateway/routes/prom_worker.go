@@ -178,8 +178,9 @@ func (w *PrometheusWorker) pollAndIngest() {
 		errorRate := 0.0
 		prevTot, hasPrevTot := w.prevTotals[svc]
 		prevErr := w.prevErrors[svc]
-		if hasPrevTot && currTotals > prevTot {
-			deltaTot := currTotals - prevTot
+		deltaTot := currTotals - prevTot
+		hasRequestWindow := hasPrevTot && deltaTot >= 20
+		if hasRequestWindow {
 			deltaErr := math.Max(0, currErr5xx-prevErr)
 			errorRate = math.Min(1.0, deltaErr/deltaTot)
 			observed["error_rate"] = errorRate
@@ -191,9 +192,11 @@ func (w *PrometheusWorker) pollAndIngest() {
 
 		if !isUp {
 			status = "offline"
-		} else if errorRate >= 0.20 || observed["latency"] >= getIncidentGateConfig().LatencyThreshold {
+		} else if !hasRequestWindow {
+			status = "unknown"
+		} else if errorRate >= 2*getIncidentGateConfig().ErrorThreshold || observed["latency"] >= 2*getIncidentGateConfig().LatencyThreshold {
 			status = "critical"
-		} else if errorRate > 0.05 {
+		} else if errorRate >= getIncidentGateConfig().ErrorThreshold {
 			status = "degraded"
 		} else if len(observed) > 0 {
 			status = "healthy"

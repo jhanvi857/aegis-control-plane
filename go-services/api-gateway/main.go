@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 	"time"
 
@@ -34,6 +35,10 @@ func initStorage(cfg *config.Config) storage.Store {
 }
 
 func main() {
+	detectionPath := strings.TrimSpace(os.Getenv("AEGIS_DETECTION_CONFIG"))
+	if err := routes.LoadDetectionConfig(detectionPath); err != nil {
+		log.Fatalf("[api-gateway] Detection policy configuration error: %v", err)
+	}
 	cfg, err := config.LoadConfig()
 	if err != nil {
 		log.Fatalf("[api-gateway] Configuration error: %v", err)

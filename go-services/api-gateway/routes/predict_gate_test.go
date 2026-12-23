@@ -23,3 +23,23 @@ func TestIsMetricBreachedRequiresObservedSignal(t *testing.T) {
 		t.Fatal("a fresh observed threshold breach should open the metric gate")
 	}
 }
+
+func TestPolicyStatusRequiresThreeObservationsAndGroupsImpactResource(t *testing.T) {
+	cfg := getIncidentGateConfig()
+	seen := time.Now().UTC()
+	svc := &Microservice{ObservedSignals: []string{"latency", "cpu"},
+		SignalLastSeen: map[string]time.Time{"latency": seen, "cpu": seen},
+		Latency:        cfg.LatencyThreshold + 1, CPU: cfg.CPUThreshold + 1,
+		BreachStreaks: map[string]int{"latency": 2, "cpu": 2}}
+	if got := policyStatus(svc, cfg); got != "healthy" {
+		t.Fatalf("two observations = %s, want healthy", got)
+	}
+	svc.BreachStreaks["latency"] = 3
+	svc.BreachStreaks["cpu"] = 3
+	if got := policyStatus(svc, cfg); got != "critical" {
+		t.Fatalf("sustained impact and resource = %s, want critical", got)
+	}
+	if svc.AlertReason == "" {
+		t.Fatal("critical status should name the triggering metric and limit")
+	}
+}

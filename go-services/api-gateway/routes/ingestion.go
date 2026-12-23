@@ -12,6 +12,65 @@ import (
 	"github.com/aegis/go-services/api-gateway/storage"
 )
 
+func policyStatus(svc *Microservice, cfg IncidentGateConfig) string {
+	if svc == nil {
+		return "unknown"
+	}
+	impact, resource, severe := false, false, false
+	freshSignals := 0
+	svc.AlertReason = ""
+	check := func(name, ruleName string, value, fallback float64, isImpact, isResource bool) {
+		lastSeen := svc.SignalLastSeen[name]
+		freshness := 2 * time.Duration(cfg.ScrapeIntervalSec) * time.Second
+		if freshness <= 0 {
+			freshness = 4 * time.Second
+		}
+		if lastSeen.IsZero() || time.Since(lastSeen) > freshness {
+			return
+		}
+		freshSignals++
+		if svc.BreachStreaks == nil {
+			svc.BreachStreaks = map[string]int{}
+		}
+		rule := detectionRule(svc.ID, ruleName, fallback)
+		limit := rule.Threshold
+		breached := value >= limit
+		if rule.Direction == "low" {
+			breached = value <= limit
+		}
+		if !breached {
+			svc.BreachStreaks[name] = 0
+			return
+		}
+		if svc.BreachStreaks[name] >= 3 {
+			impact = impact || isImpact
+			resource = resource || isResource
+			if isImpact && (rule.Direction == "high" && value >= 2*limit || rule.Direction == "low" && value <= limit/2) {
+				severe = true
+			}
+			if svc.AlertReason == "" {
+				svc.AlertReason = fmt.Sprintf("%s %.3g >= limit %.3g", name, value, limit)
+			}
+		}
+	}
+	check("latency", "latency_ms", svc.Latency, cfg.LatencyThreshold, true, false)
+	check("error_rate", "error_rate", svc.ErrorRate, cfg.ErrorThreshold, true, false)
+	check("cpu", "cpu_usage", svc.CPU, cfg.CPUThreshold, false, true)
+	check("memory", "memory_usage", svc.Memory, 90, false, true)
+	check("queue_depth", "queue_depth", float64(svc.QueueDepth), float64(cfg.QueueDepthThreshold), false, true)
+	check("db_wait", "db_connection_wait_ms", svc.DBWait, cfg.DBWaitThreshold, false, true)
+	if freshSignals == 0 {
+		return "unknown"
+	}
+	if severe || impact && resource {
+		return "critical"
+	}
+	if impact || resource {
+		return "degraded"
+	}
+	return "healthy"
+}
+
 type IngestSpanItem struct {
 	TraceID            string                 `json:"traceId"`
 	SpanID             string                 `json:"spanId"`
@@ -399,6 +458,37 @@ func IngestMetricsBatch(ctx context.Context, metrics []IngestMetricItem) int {
 			accepted[signal] = value
 			signalTimes[signal] = signalTime
 			svc.SignalLastSeen[signal] = signalTime
+			limit := 0.0
+			switch signal {
+			case "latency":
+				limit = detectionRule(svc.ID, "latency_ms", getIncidentGateConfig().LatencyThreshold).Threshold
+			case "error_rate":
+				limit = detectionRule(svc.ID, "error_rate", getIncidentGateConfig().ErrorThreshold).Threshold
+			case "cpu":
+				limit = detectionRule(svc.ID, "cpu_usage", getIncidentGateConfig().CPUThreshold).Threshold
+			case "memory":
+				limit = detectionRule(svc.ID, "memory_usage", 90).Threshold
+			case "queue_depth":
+				limit = detectionRule(svc.ID, "queue_depth", float64(getIncidentGateConfig().QueueDepthThreshold)).Threshold
+			case "db_wait":
+				limit = detectionRule(svc.ID, "db_connection_wait_ms", getIncidentGateConfig().DBWaitThreshold).Threshold
+			}
+			if limit > 0 {
+				if svc.BreachStreaks == nil {
+					svc.BreachStreaks = map[string]int{}
+				}
+				ruleName := map[string]string{"latency": "latency_ms", "error_rate": "error_rate", "cpu": "cpu_usage", "memory": "memory_usage", "queue_depth": "queue_depth", "db_wait": "db_connection_wait_ms"}[signal]
+				rule := detectionRule(svc.ID, ruleName, limit)
+				breached := value >= limit
+				if rule.Direction == "low" {
+					breached = value <= limit
+				}
+				if breached {
+					svc.BreachStreaks[signal]++
+				} else {
+					svc.BreachStreaks[signal] = 0
+				}
+			}
 		}
 		observed = accepted
 		if len(observed) == 0 {
@@ -475,6 +565,7 @@ func IngestMetricsBatch(ctx context.Context, metrics []IngestMetricItem) int {
 		if arrivalTime.Sub(svc.LastIngestTime) > freshnessWindow {
 			svc.DataStatus = "stale"
 			svc.Status = "unknown"
+			svc.BreachStreaks = map[string]int{}
 		}
 		if regSvc != nil && store != nil {
 			latestSignalTime := svc.LastIngestTime.UTC()
@@ -535,20 +626,15 @@ func IngestMetricsBatch(ctx context.Context, metrics []IngestMetricItem) int {
 			}
 			_ = store.UpsertService(ctx, regSvc)
 		}
-		if m.Status != "" && m.Status != "unknown" {
-			svc.Status = m.Status
+		// Source labels are advisory only; offline is an explicit reachability result.
+		if m.Status == "offline" {
+			svc.Status = "offline"
+		} else if m.Source == "prom" && m.Status == "unknown" {
+			svc.Status = "unknown"
+		} else if svc.DataStatus != "fresh" {
+			svc.Status = "unknown"
 		} else {
-			_, hasErrors := observed["error_rate"]
-			_, hasLatency := observed["latency"]
-			if !hasErrors && !hasLatency {
-				svc.Status = "unknown"
-			} else if (hasErrors && svc.ErrorRate > 0.10) || (hasLatency && svc.Latency > 800.0) {
-				svc.Status = "critical"
-			} else if (hasErrors && svc.ErrorRate > 0.02) || (hasLatency && svc.Latency > 200.0) {
-				svc.Status = "degraded"
-			} else {
-				svc.Status = "healthy"
-			}
+			svc.Status = policyStatus(svc, getIncidentGateConfig())
 		}
 
 		// Append metric history point

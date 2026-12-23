@@ -62,6 +62,8 @@ type Microservice struct {
 	DataStatus         string                   `json:"dataStatus,omitempty"` // fresh, stale, unknown
 	ObservedSignals    []string                 `json:"observedSignals,omitempty"`
 	SignalLastSeen     map[string]time.Time     `json:"signalLastSeen,omitempty"`
+	BreachStreaks      map[string]int           `json:"-"`
+	AlertReason        string                   `json:"-"`
 	BreachCount        int                      `json:"breachCount,omitempty"`
 	MonitoringMode     string                   `json:"monitoringMode,omitempty"`
 	RecoveryBinding    *storage.RecoveryBinding `json:"recoveryBinding,omitempty"`
@@ -484,18 +486,7 @@ func (s *ControlPlaneState) runTicker() {
 				faultID := id
 				delete(s.ActiveFaults, id)
 
-				// Restore service to healthy
-				if svc, ok := s.Services[targetID]; ok {
-					svc.Status = "healthy"
-					svc.CPU = 25.0
-					svc.Latency = 20.0
-					svc.ErrorRate = 0.001
-					svc.DBWait = 0.0
-					svc.CacheMiss = 0.0
-					svc.PacketLoss = 0.0
-					svc.QueueDepth = 1
-					svc.ActiveThreads = 10
-				}
+				// Fault completion is not recovery evidence; await fresh telemetry or probe.
 
 				s.Logs = append(s.Logs, LogEntry{
 					ID:          fmt.Sprintf("log-%d", time.Now().UnixNano()),
@@ -677,7 +668,7 @@ func (s *ControlPlaneState) runTicker() {
 					ServiceID:   svc.ID,
 					ServiceName: svc.Name,
 					Severity:    "critical",
-					Message:     fmt.Sprintf("Critical failure threshold reached on %s (Latency: %.0fms, CPU: %.1f%%)", svc.Name, svc.Latency, svc.CPU),
+					Message:     fmt.Sprintf("Critical failure on %s: %s", svc.Name, svc.AlertReason),
 					Resolved:    false,
 				})
 			} else if svc.Status == "degraded" {
@@ -687,7 +678,7 @@ func (s *ControlPlaneState) runTicker() {
 					ServiceID:   svc.ID,
 					ServiceName: svc.Name,
 					Severity:    "warning",
-					Message:     fmt.Sprintf("Performance degradation detected on %s (Latency: %.0fms)", svc.Name, svc.Latency),
+					Message:     fmt.Sprintf("Performance degradation on %s: %s", svc.Name, svc.AlertReason),
 					Resolved:    false,
 				})
 			}

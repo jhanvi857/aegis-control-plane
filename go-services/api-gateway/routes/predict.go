@@ -83,13 +83,13 @@ func isMetricBreached(svc *Microservice, cfg IncidentGateConfig) bool {
 		lastSeen, ok := svc.SignalLastSeen[signal]
 		return ok && !lastSeen.IsZero()
 	}
-	return (observed("cpu") && svc.CPU >= cfg.CPUThreshold) ||
-		(observed("latency") && svc.Latency >= cfg.LatencyThreshold) ||
-		(observed("error_rate") && svc.ErrorRate >= cfg.ErrorThreshold) ||
-		(observed("db_wait") && svc.DBWait >= cfg.DBWaitThreshold) ||
-		(observed("cache_miss_rate") && svc.CacheMiss >= cfg.CacheMissThreshold) ||
-		(observed("queue_depth") && svc.QueueDepth >= cfg.QueueDepthThreshold) ||
-		(observed("packet_loss") && svc.PacketLoss >= cfg.PacketLossThreshold) ||
+	return (observed("cpu") && signalBreached(svc.ID, "cpu_usage", svc.CPU, cfg.CPUThreshold)) ||
+		(observed("latency") && (signalBreached(svc.ID, "latency_ms", svc.Latency, cfg.LatencyThreshold) || signalBreached(svc.ID, "p95_latency_ms", svc.Latency, cfg.LatencyThreshold) || signalBreached(svc.ID, "p99_latency_ms", svc.Latency, cfg.LatencyThreshold))) ||
+		(observed("error_rate") && signalBreached(svc.ID, "error_rate", svc.ErrorRate, cfg.ErrorThreshold)) ||
+		(observed("db_wait") && signalBreached(svc.ID, "db_connection_wait_ms", svc.DBWait, cfg.DBWaitThreshold)) ||
+		(observed("cache_miss_rate") && signalBreached(svc.ID, "cache_miss_rate", svc.CacheMiss, cfg.CacheMissThreshold)) ||
+		(observed("queue_depth") && signalBreached(svc.ID, "queue_depth", float64(svc.QueueDepth), float64(cfg.QueueDepthThreshold))) ||
+		(observed("packet_loss") && signalBreached(svc.ID, "packet_loss_rate", svc.PacketLoss, cfg.PacketLossThreshold)) ||
 		(observed("active_threads") && svc.ActiveThreads >= cfg.ActiveThreadsThreshold)
 }
 
