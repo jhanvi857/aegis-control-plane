@@ -31,38 +31,38 @@ export const WizardStepReview: React.FC<WizardStepReviewProps> = ({
 }) => {
   return (
     <div className="space-y-3.5">
-      <div className="p-4 rounded bg-[#0B0E14] border border-[#1E2635] space-y-2 text-xs">
-        <h3 className="font-semibold text-[#E6EDF7] text-sm border-b border-[#1E2635] pb-2">
+      <div className="p-4 rounded bg-[#1D1D1F] border border-[#33353A] space-y-2 text-xs">
+        <h3 className="font-semibold text-[#E5E7EB] text-sm border-b border-[#33353A] pb-2">
           Service Configuration Review
         </h3>
         <div className="grid grid-cols-2 gap-2">
           <div>
-            <span className="text-[#8B97AB]">ID:</span>{' '}
-            <span className="font-mono text-[#E6EDF7]">{id}</span>
+            <span className="text-[#9CA3AF]">ID:</span>{' '}
+            <span className="font-mono text-[#E5E7EB]">{id}</span>
           </div>
           <div>
-            <span className="text-[#8B97AB]">Display Name:</span>{' '}
-            <span className="text-[#E6EDF7] font-medium">{name}</span>
+            <span className="text-[#9CA3AF]">Display Name:</span>{' '}
+            <span className="text-[#E5E7EB] font-medium">{name}</span>
           </div>
           <div>
-            <span className="text-[#8B97AB]">Namespace:</span>{' '}
-            <span className="font-mono text-[#E6EDF7]">{namespace}</span>
+            <span className="text-[#9CA3AF]">Namespace:</span>{' '}
+            <span className="font-mono text-[#E5E7EB]">{namespace}</span>
           </div>
           <div>
-            <span className="text-[#8B97AB]">Tier:</span>{' '}
-            <span className="font-mono uppercase text-[#E6EDF7]">{tier}</span>
+            <span className="text-[#9CA3AF]">Tier:</span>{' '}
+            <span className="font-mono uppercase text-[#E5E7EB]">{tier}</span>
           </div>
           <div>
-            <span className="text-[#8B97AB]">Telemetry Engine:</span>{' '}
-            <span className="font-semibold text-[#38BDF8]">{sourceType}</span>
+            <span className="text-[#9CA3AF]">Telemetry Engine:</span>{' '}
+            <span className="font-semibold text-[#3C8BCE]">{sourceType}</span>
           </div>
           <div>
-            <span className="text-[#8B97AB]">Monitoring Mode:</span>{' '}
-            <span className="font-semibold text-[#F59E0B] uppercase">{monitoringMode}</span>
+            <span className="text-[#9CA3AF]">Monitoring Mode:</span>{' '}
+            <span className="font-semibold text-[#FF9830] uppercase">{monitoringMode}</span>
           </div>
           <div>
-            <span className="text-[#8B97AB]">Recovery Status:</span>{' '}
-            <span className={hasRecovery ? 'text-[#22C55E] font-semibold' : 'text-[#8B97AB]'}>
+            <span className="text-[#9CA3AF]">Recovery Status:</span>{' '}
+            <span className={hasRecovery ? 'text-[#73BF69] font-semibold' : 'text-[#9CA3AF]'}>
               {hasRecovery ? `${recoveryRuntime} (${allowedActions.join(', ')})` : 'Observe-Only'}
             </span>
           </div>
@@ -70,7 +70,7 @@ export const WizardStepReview: React.FC<WizardStepReviewProps> = ({
       </div>
 
       {!testResult?.success && monitoringMode !== 'ignore' && (!isEditing || Boolean(testResult)) && (
-        <div className="p-3 bg-[#F59E0B]/10 border border-[#F59E0B]/40 rounded text-[#F59E0B] text-[11px] flex items-center space-x-2">
+        <div className="p-3 bg-[#232427] border border-[#FF9830]/40 rounded text-[#FF9830] text-[13px] flex items-center space-x-2">
           <AlertTriangle className="w-4 h-4 shrink-0" />
           <span>
             Warning: Telemetry source connection has not been verified yet. This service will show as &quot;Unconnected&quot; until telemetry samples arrive.

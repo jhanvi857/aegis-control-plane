@@ -215,7 +215,7 @@ const DependencyGraphContent: React.FC = () => {
         onAccept: handleAcceptSuggestion,
         onReject: handleRejectSuggestion,
       },
-      markerEnd: { type: MarkerType.ArrowClosed, color: '#38BDF8', width: 14, height: 14 },
+      markerEnd: { type: MarkerType.ArrowClosed, color: '#3C8BCE', width: 14, height: 14 },
     }));
 
     // Add suggestions
@@ -237,7 +237,7 @@ const DependencyGraphContent: React.FC = () => {
             onAccept: handleAcceptSuggestion,
             onReject: handleRejectSuggestion,
           },
-          markerEnd: { type: MarkerType.ArrowClosed, color: '#38BDF8', width: 14, height: 14 },
+          markerEnd: { type: MarkerType.ArrowClosed, color: '#3C8BCE', width: 14, height: 14 },
         });
       }
     });
@@ -364,22 +364,22 @@ const DependencyGraphContent: React.FC = () => {
   }, [services]);
 
   return (
-    <div className="flex h-[calc(100vh-4rem)] w-full overflow-hidden bg-[#0B0E14] font-sans">
+    <div className="flex h-[calc(100vh-4rem)] w-full overflow-hidden bg-[#1D1D1F] font-sans">
       {/* Left Palette & Workspace */}
       <div className="flex-1 flex flex-col relative h-full">
         {/* Top Workbench Toolbar */}
-        <div className="h-12 bg-[#121722] border-b border-[#1E2635] px-4 flex items-center justify-between z-10 select-none">
+        <div className="h-12 bg-[#232427] border-b border-[#33353A] px-4 flex items-center justify-between z-10 select-none">
           {/* Left tools: Title, Add, Auto Layout, Undo/Redo */}
           <div className="flex items-center space-x-2">
             <span className="font-semibold text-white text-xs flex items-center space-x-1.5 mr-2">
-              <span className="w-2 h-2 rounded-full bg-[#38BDF8]" />
+              <span className="w-2 h-2 rounded-full bg-[#3C8BCE]" />
               <span>Dependency Graph Builder</span>
             </span>
 
             {isOperator && (
               <button
                 onClick={() => setWizardOpen(true)}
-                className="px-2.5 py-1 rounded bg-[#38BDF8] hover:bg-[#0EA5E9] text-white flex items-center space-x-1 text-xs font-semibold shadow transition-colors"
+                className="px-2.5 py-1 rounded bg-[#3C8BCE] hover:bg-[#3C8BCE] text-white flex items-center space-x-1 text-xs font-semibold  transition-colors"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>Add Node</span>
@@ -388,14 +388,14 @@ const DependencyGraphContent: React.FC = () => {
 
             <button
               onClick={handleAutoLayout}
-              className="px-2.5 py-1 rounded bg-[#0B0E14] border border-[#1E2635] hover:bg-[#202024] text-gray-300 flex items-center space-x-1 text-xs transition-colors"
+              className="px-2.5 py-1 rounded bg-[#1D1D1F] border border-[#33353A] hover:bg-[#202024] text-gray-300 flex items-center space-x-1 text-xs transition-colors"
               title="Organize nodes into hierarchical DAG levels"
             >
-              <Layout className="w-3.5 h-3.5 text-[#38BDF8]" />
+              <Layout className="w-3.5 h-3.5 text-[#3C8BCE]" />
               <span>Auto Layout</span>
             </button>
 
-            <div className="flex items-center space-x-0.5 border-l border-[#1E2635] pl-2 ml-1">
+            <div className="flex items-center space-x-0.5 border-l border-[#33353A] pl-2 ml-1">
               <button
                 disabled={historyIndex <= 0}
                 onClick={handleUndo}
@@ -419,8 +419,8 @@ const DependencyGraphContent: React.FC = () => {
               onClick={() => setNeighborhoodFocus(!neighborhoodFocus)}
               className={`px-2.5 py-1 rounded text-xs flex items-center space-x-1 border transition-colors ${
                 neighborhoodFocus
-                  ? 'bg-amber-500/20 border-amber-500 text-amber-300 font-semibold'
-                  : 'bg-[#0B0E14] border-[#1E2635] text-gray-400 hover:text-gray-200'
+                  ? 'bg-[#232427] border-amber-500 text-amber-300 font-semibold'
+                  : 'bg-[#1D1D1F] border-[#33353A] text-gray-400 hover:text-gray-200'
               }`}
               title="Highlight 1 & 2 hop neighborhood of selected node, dimming others"
             >
@@ -434,11 +434,11 @@ const DependencyGraphContent: React.FC = () => {
             {/* Namespace Filter */}
             {namespaces.length > 1 && (
               <div className="flex items-center space-x-1 text-xs">
-                <span className="text-gray-400 text-[11px]">NS:</span>
+                <span className="text-gray-400 text-[13px]">NS:</span>
                 <select
                   value={selectedNamespace}
                   onChange={(e) => setSelectedNamespace(e.target.value)}
-                  className="bg-[#0B0E14] border border-[#1E2635] rounded px-2 py-0.5 text-xs text-gray-300 focus:outline-none"
+                  className="bg-[#1D1D1F] border border-[#33353A] rounded px-2 py-0.5 text-xs text-gray-300 focus:outline-none"
                 >
                   <option value="ALL">All Namespaces</option>
                   {namespaces.map((ns) => (
@@ -453,14 +453,14 @@ const DependencyGraphContent: React.FC = () => {
               onClick={() => setValidationOpen(!validationOpen)}
               className={`px-2.5 py-1 rounded text-xs font-semibold flex items-center space-x-1.5 border transition-colors ${
                 validation?.valid
-                  ? 'bg-emerald-950/20 border-emerald-800 text-emerald-300'
-                  : 'bg-[#EF4444]/15 border-[#EF4444]/50 text-[#EF4444]'
+                  ? 'bg-[#232427] border-emerald-800 text-emerald-300'
+                  : 'bg-[#232427] border-[#F2495C]/50 text-[#F2495C]'
               }`}
             >
               {validation?.valid ? (
                 <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
               ) : (
-                <AlertTriangle className="w-3.5 h-3.5 text-[#EF4444]" />
+                <AlertTriangle className="w-3.5 h-3.5 text-[#F2495C]" />
               )}
               <span>
                 {validation?.summary ? `${validation.summary.errorCount} Err, ${validation.summary.warningCount} Warn` : 'Validate'}
@@ -470,7 +470,7 @@ const DependencyGraphContent: React.FC = () => {
             {/* Import / Export */}
             <button
               onClick={() => setImportExportOpen(true)}
-              className="px-2.5 py-1 rounded bg-[#0B0E14] border border-[#1E2635] hover:bg-[#202024] text-gray-300 flex items-center space-x-1 text-xs transition-colors"
+              className="px-2.5 py-1 rounded bg-[#1D1D1F] border border-[#33353A] hover:bg-[#202024] text-gray-300 flex items-center space-x-1 text-xs transition-colors"
             >
               <Upload className="w-3.5 h-3.5 text-gray-400" />
               <span>Import / Export</span>
@@ -479,25 +479,25 @@ const DependencyGraphContent: React.FC = () => {
             {/* Refresh */}
             <button
               onClick={loadTopology}
-              className="p-1 rounded bg-[#0B0E14] border border-[#1E2635] text-gray-400 hover:text-white transition-colors"
+              className="p-1 rounded bg-[#1D1D1F] border border-[#33353A] text-gray-400 hover:text-white transition-colors"
               title="Refresh topology from backend"
             >
-              <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-[#38BDF8]' : ''}`} />
+              <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-[#3C8BCE]' : ''}`} />
             </button>
           </div>
         </div>
 
         {/* Pending Suggestions Notification Banner */}
         {suggestions.length > 0 && (
-          <div className="bg-[#38BDF8]/10 border-b border-[#38BDF8]/40 px-4 py-2 flex items-center justify-between text-xs text-[#38BDF8] z-10">
+          <div className="bg-[#232427] border-b border-[#3C8BCE]/40 px-4 py-2 flex items-center justify-between text-xs text-[#3C8BCE] z-10">
             <div className="flex items-center space-x-2">
-              <Sparkles className="w-4 h-4 text-[#38BDF8] shrink-0" />
+              <Sparkles className="w-4 h-4 text-[#3C8BCE] shrink-0" />
               <span>
                 <strong className="text-white">{suggestions.length} Suggested Dependencies</strong> discovered via trace telemetry.
                 Review and accept them directly on the canvas or reject to permanently dismiss.
               </span>
             </div>
-            <div className="text-[11px] text-[#38BDF8]/80 font-mono">
+            <div className="text-[13px] text-[#3C8BCE]/80 font-mono">
               Trace Auto-Discovery Active
             </div>
           </div>
@@ -518,15 +518,15 @@ const DependencyGraphContent: React.FC = () => {
             fitView
             minZoom={0.2}
             maxZoom={2.5}
-            className="bg-[#0B0E14]"
+            className="bg-[#1D1D1F]"
           >
-            <Background color="#181F2E" gap={24} size={1.5} />
-            <Controls className="!bg-[#121722] !border-[#1E2635] !text-gray-300" />
+            <Background color="#2A2B2F" gap={24} size={1.5} />
+            <Controls className="!bg-[#232427] !border-[#33353A] !text-gray-300" />
             <MiniMap
-              nodeStrokeColor="#38BDF8"
-              nodeColor="#121722"
+              nodeStrokeColor="#3C8BCE"
+              nodeColor="#232427"
               maskColor="rgba(11, 11, 12, 0.75)"
-              className="!bg-[#0B0E14] !border-[#1E2635] !rounded-lg"
+              className="!bg-[#1D1D1F] !border-[#33353A] !rounded"
             />
           </ReactFlow>
         </div>

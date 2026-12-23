@@ -1,17 +1,17 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import {
   Shield,
-  ShieldAlert,
   Clock,
   RotateCcw,
   FileText,
   Bell,
   LogOut,
-  CheckCircle2,
-  AlertTriangle,
+  ChevronDown,
+  MoreHorizontal,
 } from 'lucide-react';
 import { useTelemetryStore, calculateSystemRisk } from '../store/useTelemetryStore';
 import { useAuthStore } from '../store/useAuthStore';
+import { useDemoModeStore } from '../store/useDemoModeStore';
 import { IncidentReportModal } from './IncidentReportModal';
 
 export const Navbar: React.FC = () => {
@@ -22,10 +22,9 @@ export const Navbar: React.FC = () => {
     resetDemoState,
     isTimeTravelActive,
     setTimeTravelActive,
-    systemMode,
-    setSystemMode,
   } = useTelemetryStore();
   const { user, logout } = useAuthStore();
+  const { demoModeEnabled } = useDemoModeStore();
 
   const safeServices = services || [];
   const safeFaults = activeFaults || [];
@@ -33,183 +32,157 @@ export const Navbar: React.FC = () => {
 
   const [showReportModal, setShowReportModal] = useState(false);
   const [showAlertsDropdown, setShowAlertsDropdown] = useState(false);
+  const [showMoreMenu, setShowMoreMenu] = useState(false);
+  const moreRef = useRef<HTMLDivElement>(null);
 
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (moreRef.current && !moreRef.current.contains(e.target as Node)) {
+        setShowMoreMenu(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  const hasFreshData = safeServices.some((s) => s.dataStatus === 'fresh');
   const risk = calculateSystemRisk(safeServices, safeFaults);
-  const isCritical = risk >= 80;
-  const isDegraded = risk >= 40 && risk < 80;
+  const isCritical = hasFreshData && risk >= 80;
+  const isDegraded = hasFreshData && risk >= 40 && risk < 80;
+
+  const statusLabel = !hasFreshData
+    ? 'No data'
+    : isCritical
+      ? 'Critical'
+      : isDegraded
+        ? 'Degraded'
+        : 'Operational';
+
+  const statusDotClass = !hasFreshData
+    ? 'bg-[#9CA3AF]'
+    : isCritical
+      ? 'bg-[#F2495C]'
+      : isDegraded
+        ? 'bg-[#FF9830]'
+        : 'bg-[#73BF69]';
 
   const activeAlertsCount = safeAlerts.filter((a) => !a.resolved).length;
 
   return (
     <>
-      <header className="h-14 bg-[#121722] border-b border-[#1E2635] px-5 flex items-center justify-between sticky top-0 z-40">
-        {/* Brand & Logo */}
-        <a
-          href="#/overview"
-          className="flex items-center space-x-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8] rounded"
-        >
-          <div className="w-7 h-7 bg-[#181F2E] border border-[#1E2635] rounded flex items-center justify-center">
-            <Shield className="w-4 h-4 text-[#38BDF8]" />
-          </div>
-          <div className="flex items-baseline space-x-2">
-            <span className="font-sans font-bold text-[16px] tracking-[-0.02em] text-[#E6EDF7]">
-              AEGIS
+      <header className="h-14 bg-[#232427] border-b border-[#33353A] px-5 flex items-center justify-between sticky top-0 z-40">
+        {/* Left: Logo + Global Status + Optional Demo Pill */}
+        <div className="flex items-center gap-4">
+          <a
+            href="#/overview"
+            className="flex items-center gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE] rounded"
+          >
+            <div className="w-8 h-8 bg-[#1D1D1F] border border-[#33353A] rounded flex items-center justify-center">
+              <Shield className="w-4.5 h-4.5 text-[#3C8BCE]" />
+            </div>
+            <span className="font-inter font-semibold text-white tracking-tight text-[#E5E7EB] text-lg">
+              Aegis
             </span>
-            <span className="text-[10px] text-[#8B97AB] font-mono uppercase tracking-wider">
-              CONTROL PLANE
-            </span>
-          </div>
-        </a>
+          </a>
 
-        {/* System Health Status Indicator Bar */}
-        <div className="hidden md:flex items-center space-x-3 bg-[#0B0E14] border border-[#1E2635] px-3 py-1 rounded">
-          <div className="flex items-center space-x-2">
-            <span className="text-[10px] font-semibold tracking-[0.04em] uppercase text-[#8B97AB] font-sans">
-              SYSTEM
-            </span>
-            <span
-              className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[10px] font-semibold tracking-[0.04em] uppercase font-sans border ${
-                isCritical
-                  ? 'bg-[#EF4444]/15 text-[#EF4444] border-[#EF4444]/50'
-                  : isDegraded
-                  ? 'bg-[#F59E0B]/15 text-[#F59E0B] border-[#F59E0B]/50'
-                  : 'bg-[#22C55E]/15 text-[#22C55E] border-[#22C55E]/50'
-              }`}
-            >
-              {isCritical ? (
-                <ShieldAlert className="w-3 h-3" />
-              ) : isDegraded ? (
-                <AlertTriangle className="w-3 h-3" />
-              ) : (
-                <CheckCircle2 className="w-3 h-3" />
-              )}
-              {isCritical ? 'CRITICAL' : isDegraded ? 'WARNING' : 'OPERATIONAL'}
-            </span>
+          <div className="h-5 w-px bg-[#33353A]" />
+
+          {/* Single Global Status Pill */}
+          <div
+            className="inline-flex items-center gap-2 px-3 py-1 rounded bg-[#1D1D1F] border border-[#33353A] text-[13px] text-[#E5E7EB]"
+            title={`System status: ${statusLabel}`}
+          >
+            <span className={`w-2 h-2 rounded-full ${statusDotClass}`} />
+            <span>{statusLabel}</span>
           </div>
 
-          <div className="h-3.5 w-px bg-[#1E2635]" />
-
-          <div className="flex items-center space-x-1.5 text-[10px] font-sans">
-            <span className="font-semibold uppercase tracking-[0.04em] text-[#8B97AB]">RISK:</span>
-            <span
-              className={`font-mono text-xs font-semibold ${
-                risk > 70
-                  ? 'text-[#EF4444]'
-                  : risk > 30
-                  ? 'text-[#F59E0B]'
-                  : 'text-[#22C55E]'
-              }`}
-            >
-              {risk}%
+          {demoModeEnabled && (
+            <span className="px-2 py-0.5 rounded bg-[#1D1D1F] border border-[#33353A] text-[13px] font-medium text-[#FF9830]">
+              Demo
             </span>
-          </div>
-
-          {activeFaults.length > 0 && (
-            <>
-              <div className="h-3.5 w-px bg-[#1E2635]" />
-              <div className="flex items-center space-x-1.5 text-[10px] text-[#EF4444] font-sans font-semibold tracking-[0.04em] uppercase">
-                <ShieldAlert className="w-3.5 h-3.5" />
-                <span className="font-mono">FAULTS ({activeFaults.length})</span>
-              </div>
-            </>
-          )}
-
-          {/* Mode Indicator Pill (DEMO MODE vs LIVE CLUSTER) */}
-          {systemMode && (
-            <>
-              <div className="h-3.5 w-px bg-[#1E2635]" />
-              <div className="flex items-center space-x-1.5 text-[10px] font-sans">
-                {systemMode.demoMode ? (
-                  <div className="flex items-center space-x-1.5 bg-[#F59E0B]/15 border border-[#F59E0B]/50 px-2 py-0.5 rounded text-[#F59E0B]">
-                    <span className="w-1.5 h-1.5 rounded-full bg-[#F59E0B]" />
-                    <span className="font-semibold uppercase tracking-wider">DEMO SIMULATION</span>
-                    <button
-                      onClick={() => setSystemMode(false)}
-                      className="ml-1 text-[9px] uppercase px-1.5 py-0.5 bg-[#181F2E] hover:bg-[#1E2635] text-[#E6EDF7] rounded transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8]"
-                      title="Switch to Real Telemetry Mode"
-                    >
-                      Go Live
-                    </button>
-                  </div>
-                ) : (
-                  <div className="flex items-center space-x-1.5 bg-[#22C55E]/15 border border-[#22C55E]/50 px-2 py-0.5 rounded text-[#22C55E]">
-                    <span className="w-1.5 h-1.5 rounded-full bg-[#22C55E]" />
-                    <span className="font-semibold uppercase tracking-wider">
-                      LIVE ({systemMode.clusterId || 'primary'})
-                    </span>
-                    <button
-                      onClick={() => setSystemMode(true)}
-                      className="ml-1 text-[9px] uppercase px-1.5 py-0.5 bg-[#181F2E] hover:bg-[#1E2635] text-[#E6EDF7] rounded transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8]"
-                      title="Switch to Simulated Demo Mode"
-                    >
-                      Demo
-                    </button>
-                  </div>
-                )}
-              </div>
-            </>
           )}
         </div>
 
-        {/* Global Toolbar Quick Controls */}
-        <div className="flex items-center space-x-2 font-sans">
-          {/* Time Travel Replay Toggle Button */}
-          <button
-            onClick={() => setTimeTravelActive(!isTimeTravelActive)}
-            className={`flex items-center space-x-1.5 px-2.5 py-1.5 rounded text-xs font-semibold border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8] ${
-              isTimeTravelActive
-                ? 'bg-[#38BDF8]/15 text-[#38BDF8] border-[#38BDF8]/60'
-                : 'bg-[#0B0E14] text-[#8B97AB] border-[#1E2635] hover:bg-[#181F2E] hover:text-[#E6EDF7]'
-            }`}
-            title="Scrub back through telemetry history"
-          >
-            <Clock className={`w-3.5 h-3.5 ${isTimeTravelActive ? 'text-[#38BDF8]' : 'text-[#8B97AB]'}`} />
-            <span>{isTimeTravelActive ? 'REPLAY: ON' : 'REPLAY'}</span>
-          </button>
+        {/* Right: More Dropdown + Alerts + User Menu */}
+        <div className="flex items-center gap-2 font-sans">
 
-          {/* Incident Report Modal Button */}
-          <button
-            onClick={() => setShowReportModal(true)}
-            className="flex items-center space-x-1.5 bg-[#0B0E14] hover:bg-[#181F2E] text-[#E6EDF7] border border-[#1E2635] px-2.5 py-1.5 rounded text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8]"
-          >
-            <FileText className="w-3.5 h-3.5 text-[#8B97AB]" />
-            <span className="hidden sm:inline">REPORT</span>
-          </button>
+          {/* More Dropdown (Replay, Report, Reset) */}
+          <div className="relative" ref={moreRef}>
+            <button
+              type="button"
+              onClick={() => setShowMoreMenu((prev) => !prev)}
+              className="flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#1D1D1F] hover:bg-[#2A2B2F] border border-[#33353A] text-xs text-[#E5E7EB] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE]"
+            >
+              <MoreHorizontal className="w-3.5 h-3.5 text-[#9CA3AF]" />
+              <span>More</span>
+              <ChevronDown className="w-3 h-3 text-[#9CA3AF]" />
+            </button>
 
-          {/* Reset System State Button */}
-          <button
-            onClick={resetDemoState}
-            className="flex items-center space-x-1.5 bg-[#0B0E14] hover:bg-[#181F2E] text-[#E6EDF7] border border-[#1E2635] px-2.5 py-1.5 rounded text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8]"
-            title="Reset system to healthy baseline"
-          >
-            <RotateCcw className="w-3.5 h-3.5 text-[#8B97AB]" />
-            <span className="hidden lg:inline">RESET</span>
-          </button>
+            {showMoreMenu && (
+              <div className="absolute right-0 mt-1.5 w-44 bg-[#232427] border border-[#33353A] rounded py-1 z-50 text-xs">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setTimeTravelActive(!isTimeTravelActive);
+                    setShowMoreMenu(false);
+                  }}
+                  className="w-full px-3 py-1.5 text-left flex items-center gap-2 text-[#E5E7EB] hover:bg-[#2A2B2F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE]"
+                >
+                  <Clock className="w-3.5 h-3.5 text-[#9CA3AF]" />
+                  <span>{isTimeTravelActive ? 'Exit Replay' : 'Telemetry Replay'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowReportModal(true);
+                    setShowMoreMenu(false);
+                  }}
+                  className="w-full px-3 py-1.5 text-left flex items-center gap-2 text-[#E5E7EB] hover:bg-[#2A2B2F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE]"
+                >
+                  <FileText className="w-3.5 h-3.5 text-[#9CA3AF]" />
+                  <span>Incident Report</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    resetDemoState();
+                    setShowMoreMenu(false);
+                  }}
+                  className="w-full px-3 py-1.5 text-left flex items-center gap-2 text-[#E5E7EB] hover:bg-[#2A2B2F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE]"
+                >
+                  <RotateCcw className="w-3.5 h-3.5 text-[#9CA3AF]" />
+                  <span>Reset State</span>
+                </button>
+              </div>
+            )}
+          </div>
 
-          {/* Alert Bell Dropdown */}
+          {/* Alerts Dropdown */}
           <div className="relative">
             <button
+              type="button"
               onClick={() => setShowAlertsDropdown(!showAlertsDropdown)}
               aria-label="Toggle live alerts"
-              className="relative p-2 text-[#8B97AB] hover:text-[#E6EDF7] bg-[#0B0E14] border border-[#1E2635] hover:bg-[#181F2E] rounded transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8]"
+              className="relative p-1.5 text-[#9CA3AF] hover:text-[#E5E7EB] bg-[#1D1D1F] border border-[#33353A] hover:bg-[#2A2B2F] rounded transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE]"
             >
               <Bell className="w-4 h-4" />
               {activeAlertsCount > 0 && (
-                <span className="absolute -top-1 -right-1 bg-[#EF4444] text-white text-[10px] font-mono font-semibold w-4 h-4 rounded-full flex items-center justify-center border border-[#121722]">
+                <span className="absolute -top-1 -right-1 bg-[#F2495C] text-white text-xs font-mono font-semibold w-4 h-4 rounded-full flex items-center justify-center border border-[#232427]">
                   {activeAlertsCount}
                 </span>
               )}
             </button>
 
             {showAlertsDropdown && (
-              <div className="absolute right-0 mt-2 w-80 bg-[#121722] border border-[#1E2635] rounded z-50 p-4 font-sans text-xs">
-                <div className="flex items-center justify-between border-b border-[#1E2635] pb-2.5 mb-3">
-                  <span className="font-semibold text-[#E6EDF7] uppercase tracking-wide">
-                    Live Alerts ({activeAlertsCount} Active)
+              <div className="absolute right-0 mt-1.5 w-80 bg-[#232427] border border-[#33353A] rounded z-50 p-3 font-sans text-xs">
+                <div className="flex items-center justify-between border-b border-[#33353A] pb-2 mb-2.5">
+                  <span className="font-medium text-[#E5E7EB]">
+                    Alerts ({activeAlertsCount} active)
                   </span>
                   <button
+                    type="button"
                     onClick={() => setShowAlertsDropdown(false)}
-                    className="text-[#8B97AB] hover:text-[#E6EDF7] font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8] rounded px-1"
+                    className="text-[#9CA3AF] hover:text-[#E5E7EB] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE] rounded px-1"
                   >
                     Close
                   </button>
@@ -217,24 +190,28 @@ export const Navbar: React.FC = () => {
 
                 <div className="max-h-60 overflow-y-auto space-y-2">
                   {safeAlerts.length === 0 ? (
-                    <div className="text-[#8B97AB] text-center py-4">No active system alerts</div>
+                    <div className="text-[#9CA3AF] text-center py-4">No active alerts</div>
                   ) : (
                     safeAlerts.map((alert) => (
                       <div
                         key={alert.id}
-                        className={`p-2.5 rounded border ${
-                          alert.severity === 'critical'
-                            ? 'bg-[#EF4444]/10 border-[#EF4444]/50 text-[#EF4444]'
-                            : alert.severity === 'warning'
-                            ? 'bg-[#F59E0B]/10 border-[#F59E0B]/50 text-[#F59E0B]'
-                            : 'bg-[#22C55E]/10 border-[#22C55E]/50 text-[#22C55E]'
-                        }`}
+                        className="p-2.5 rounded bg-[#1D1D1F] border border-[#33353A]"
                       >
-                        <div className="flex justify-between items-center text-[10px] text-[#8B97AB] mb-1">
-                          <span className="font-semibold text-[#E6EDF7]">{alert.serviceName}</span>
+                        <div className="flex justify-between items-center text-[13px] text-[#9CA3AF] mb-1">
+                          <span className="font-medium text-[#E5E7EB] flex items-center gap-1.5">
+                            <span
+                              className={`w-1.5 h-1.5 rounded-full ${alert.severity === 'critical'
+                                ? 'bg-[#F2495C]'
+                                : alert.severity === 'warning'
+                                  ? 'bg-[#FF9830]'
+                                  : 'bg-[#73BF69]'
+                                }`}
+                            />
+                            {alert.serviceName}
+                          </span>
                           <span className="font-mono">{alert.timestamp}</span>
                         </div>
-                        <p className="text-[#E6EDF7]">{alert.message}</p>
+                        <p className="text-[#E5E7EB]">{alert.message}</p>
                       </div>
                     ))
                   )}
@@ -243,27 +220,21 @@ export const Navbar: React.FC = () => {
             )}
           </div>
 
-          <div className="h-4 w-px bg-[#1E2635]" />
-
-          {/* Authenticated Operator Profile Chip */}
+          {/* User Menu */}
           {user && (
-            <div className="flex items-center space-x-2 bg-[#0B0E14] border border-[#1E2635] pl-2.5 pr-1.5 py-1 rounded">
-              <div className="w-6 h-6 rounded bg-[#38BDF8]/15 border border-[#38BDF8]/40 flex items-center justify-center text-[#38BDF8] text-[10px] font-bold">
+            <div className="flex items-center gap-2 bg-[#1D1D1F] border border-[#33353A] pl-2 pr-1.5 py-1 rounded">
+              <div className="w-5 h-5 rounded bg-[#2A2B2F] border border-[#33353A] flex items-center justify-center text-[#E5E7EB] text-xs font-semibold">
                 {user.name.charAt(0).toUpperCase()}
               </div>
-              <div className="hidden lg:block text-left">
-                <div className="text-[11px] font-semibold text-[#E6EDF7] leading-tight">
-                  {user.name}
-                </div>
-                <div className="text-[9px] font-mono text-[#8B97AB] leading-tight uppercase">
-                  {user.role === 'viewer' ? 'operator' : user.role}
-                </div>
-              </div>
+              <span className="hidden lg:inline text-xs text-[#E5E7EB]">
+                {user.name}
+              </span>
               <button
+                type="button"
                 onClick={logout}
-                title="Sign Out of Operator Console"
+                title="Sign out"
                 aria-label="Sign out"
-                className="p-1 hover:bg-[#181F2E] text-[#8B97AB] hover:text-[#EF4444] rounded transition-colors ml-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8]"
+                className="p-1 hover:bg-[#2A2B2F] text-[#9CA3AF] hover:text-[#F2495C] rounded transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE]"
               >
                 <LogOut className="w-3.5 h-3.5" />
               </button>

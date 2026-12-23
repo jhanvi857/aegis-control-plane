@@ -53,18 +53,18 @@ export const RecoveryLog: React.FC<RecoveryLogProps> = ({
   const displayedHistory = recoveryHistory.slice(0, maxItems);
 
   return (
-    <div className={`bg-[#0B0E14] border border-[#1E2635] rounded-xl overflow-hidden flex flex-col font-sans ${className}`}>
+    <div className={`bg-[#1D1D1F] border border-[#33353A] rounded overflow-hidden flex flex-col font-sans ${className}`}>
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between px-4 py-2.5 bg-[#121722] border-b border-[#1E2635] gap-2">
+      <div className="flex flex-wrap items-center justify-between px-4 py-2.5 bg-[#232427] border-b border-[#33353A] gap-2">
         <div className="flex items-center space-x-2.5">
-          <div className="p-1.5 bg-[#22C55E]/20 border border-[#22C55E] rounded-md text-[#22C55E]">
+          <div className="p-1.5 bg-[#232427] border border-[#73BF69] rounded text-[#73BF69]">
             <History className="w-4 h-4" />
           </div>
           <div>
             <span className="text-xs font-semibold text-white tracking-wide">
               REMEDIAL ACTIONS & RECOVERY LOG
             </span>
-            <span className="text-[11px] text-gray-400 ml-2 font-mono">
+            <span className="text-[13px] text-gray-400 ml-2 font-mono">
               {recoveryHistory.length} total executions
             </span>
           </div>
@@ -72,7 +72,7 @@ export const RecoveryLog: React.FC<RecoveryLogProps> = ({
 
         {/* Autonomous Mode Toggle & Status */}
         <div className="flex items-center space-x-3">
-          <div className="flex items-center space-x-1.5 text-[11px]">
+          <div className="flex items-center space-x-1.5 text-[13px]">
             <span className={`w-2 h-2 rounded-full ${isAutonomousEnabled ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500'}`} />
             <span className={`font-semibold ${isAutonomousEnabled ? 'text-emerald-400' : 'text-amber-400'}`}>
               {isAutonomousEnabled ? 'AUTONOMOUS ACTIVE' : 'AUTONOMOUS PAUSED'}
@@ -81,10 +81,10 @@ export const RecoveryLog: React.FC<RecoveryLogProps> = ({
 
           <button
             onClick={handleToggleAutonomous}
-            className={`flex items-center space-x-1 px-2.5 py-1 rounded text-[10px] font-semibold border transition-colors ${
+            className={`flex items-center space-x-1 px-2.5 py-1 rounded text-xs font-semibold border transition-colors ${
               isAutonomousEnabled
-                ? 'bg-[#121722] hover:bg-[#202024] text-gray-300 border-[#1E2635]'
-                : 'bg-emerald-950/60 hover:bg-emerald-900/80 text-emerald-300 border-emerald-700'
+                ? 'bg-[#232427] hover:bg-[#202024] text-gray-300 border-[#33353A]'
+                : 'bg-[#232427] hover:bg-[#232427] text-emerald-300 border-emerald-700'
             }`}
           >
             {isAutonomousEnabled ? (
@@ -103,7 +103,7 @@ export const RecoveryLog: React.FC<RecoveryLogProps> = ({
       </div>
 
       {feedback && (
-        <div className="px-4 py-2 bg-[#121722] border-b border-[#1E2635] text-xs font-mono text-emerald-400">
+        <div className="px-4 py-2 bg-[#232427] border-b border-[#33353A] text-xs font-mono text-emerald-400">
           {feedback}
         </div>
       )}
@@ -114,7 +114,7 @@ export const RecoveryLog: React.FC<RecoveryLogProps> = ({
           <div className="text-center py-8 text-gray-400 space-y-2">
             <ShieldCheck className="w-8 h-8 text-gray-400 mx-auto" />
             <div className="text-xs font-medium text-gray-300">No remediations recorded yet</div>
-            <div className="text-[11px] text-gray-400">
+            <div className="text-[13px] text-gray-400">
               Inject a fault or trigger autonomous recovery to observe real-time remediation
             </div>
           </div>
@@ -128,12 +128,12 @@ export const RecoveryLog: React.FC<RecoveryLogProps> = ({
             return (
               <div
                 key={item.id}
-                className="p-3 bg-[#121722] border border-[#1E2635] hover:border-[#2C374D] rounded-lg transition-all space-y-2"
+                className="p-3 bg-[#232427] border border-[#33353A] hover:border-[#44474E] rounded transition-all space-y-2"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center space-x-2">
                     <span className="font-semibold text-white text-xs">{item.actionTitle}</span>
-                    <span className="text-[10px] font-mono bg-[#0B0E14] text-gray-300 px-2 py-0.5 rounded border border-[#1E2635]">
+                    <span className="text-xs font-mono bg-[#1D1D1F] text-gray-300 px-2 py-0.5 rounded border border-[#33353A]">
                       {item.targetService}
                     </span>
                   </div>
@@ -141,14 +141,14 @@ export const RecoveryLog: React.FC<RecoveryLogProps> = ({
                   {/* Status Badge */}
                   <div className="flex items-center space-x-2">
                     <span
-                      className={`text-[10px] font-mono px-2 py-0.5 rounded font-semibold uppercase flex items-center space-x-1 ${
+                      className={`text-xs font-mono px-2 py-0.5 rounded font-semibold uppercase flex items-center space-x-1 ${
                         isVerified
-                          ? 'bg-emerald-950/60 text-emerald-400 border border-emerald-800'
+                          ? 'bg-[#232427] text-emerald-400 border border-emerald-800'
                           : isIneffective
-                          ? 'bg-red-950/60 text-red-400 border border-red-800'
+                          ? 'bg-[#232427] text-red-400 border border-red-800'
                           : isRolledBack
-                          ? 'bg-[#38BDF8]/15/60 text-[#38BDF8] border border-[#38BDF8]/50'
-                          : 'bg-amber-950/60 text-amber-400 border border-amber-800'
+                          ? 'bg-[#232427] text-[#E5E7EB] border border-[#33353A]'
+                          : 'bg-[#232427] text-amber-400 border border-amber-800'
                       }`}
                     >
                       {isVerifying && <Loader2 className="w-2.5 h-2.5 animate-spin mr-1" />}
@@ -160,9 +160,9 @@ export const RecoveryLog: React.FC<RecoveryLogProps> = ({
                       <button
                         onClick={() => handleRollback(item.id)}
                         disabled={rollingBackId === item.id}
-                        className="flex items-center space-x-1 px-2 py-0.5 bg-[#0B0E14] hover:bg-[#181F2E] text-[#E6EDF7] border border-[#1E2635] hover:border-[#38BDF8] rounded text-[10px] font-semibold transition-colors"
+                        className="flex items-center space-x-1 px-2 py-0.5 bg-[#1D1D1F] hover:bg-[#2A2B2F] text-[#E5E7EB] border border-[#33353A] hover:border-[#3C8BCE] rounded text-xs font-semibold transition-colors"
                       >
-                        <RotateCcw className="w-2.5 h-2.5 text-[#38BDF8]" />
+                        <RotateCcw className="w-2.5 h-2.5 text-[#3C8BCE]" />
                         <span>{rollingBackId === item.id ? 'Reverting...' : 'Rollback'}</span>
                       </button>
                     )}
@@ -170,7 +170,7 @@ export const RecoveryLog: React.FC<RecoveryLogProps> = ({
                 </div>
 
                 {/* Telemetry Impact & Duration Metrics */}
-                <div className="flex items-center justify-between text-[11px] text-gray-400 pt-1 border-t border-[#1E2635]/80 font-mono">
+                <div className="flex items-center justify-between text-[13px] text-gray-400 pt-1 border-t border-[#33353A]/80 font-mono">
                   <div className="flex items-center space-x-3">
                     <span>
                       Risk Delta: <span className="text-red-400 font-semibold">{item.riskBefore}%</span> →{' '}

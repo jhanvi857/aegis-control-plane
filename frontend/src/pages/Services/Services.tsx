@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import {
-  Server,
   Plus,
   RefreshCw,
   AlertTriangle,
@@ -156,38 +155,31 @@ export const Services: React.FC = () => {
   }, [filteredServices, currentPage, pageSize]);
 
   return (
-    <div className="p-6 space-y-6 font-sans">
+    <div className="p-6 space-y-5 font-sans">
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#1E2635] pb-4">
-        <div className="flex items-center space-x-2.5">
-          <div className="p-2 rounded bg-[#121722] text-[#38BDF8] border border-[#1E2635]">
-            <Server className="w-5 h-5" />
-          </div>
-          <div>
-            <h1 className="text-[22px] font-semibold text-[#E6EDF7] tracking-[-0.02em]">
-              Service Catalog &amp; Registry
-            </h1>
-            <p className="text-xs text-[#8B97AB]">
-              Registered services, adapters, declared recovery capabilities, and telemetry freshness
-            </p>
-          </div>
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#33353A] pb-4">
+        <div>
+          <h1 className="text-2xl font-semibold text-[#E5E7EB]">Services</h1>
+          <p className="text-sm text-[#9CA3AF] mt-0.5">
+            Registered services, adapters, declared recovery capabilities, and telemetry freshness
+          </p>
         </div>
 
         <div className="flex items-center space-x-2.5">
           <button
             onClick={() => setImportExportOpen(true)}
-            className="px-3 py-1.5 rounded bg-[#121722] hover:bg-[#181F2E] border border-[#1E2635] text-[#E6EDF7] flex items-center space-x-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8]"
+            className="px-3 py-1.5 rounded bg-[#232427] hover:bg-[#2A2B2F] border border-[#33353A] text-[#E5E7EB] flex items-center space-x-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE]"
           >
-            <Upload className="w-3.5 h-3.5 text-[#8B97AB]" />
+            <Upload className="w-3.5 h-3.5 text-[#9CA3AF]" />
             <span>Import / Export</span>
           </button>
 
           <button
             onClick={loadServices}
-            className="p-2 rounded bg-[#121722] hover:bg-[#181F2E] border border-[#1E2635] text-[#8B97AB] hover:text-[#E6EDF7] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8]"
+            className="p-2 rounded bg-[#232427] hover:bg-[#2A2B2F] border border-[#33353A] text-[#9CA3AF] hover:text-[#E5E7EB] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE]"
             title="Refresh services"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-[#38BDF8]' : ''}`} />
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-[#3C8BCE]' : ''}`} />
           </button>
 
           {isOperator && (
@@ -196,7 +188,7 @@ export const Services: React.FC = () => {
                 setEditingService(null);
                 setWizardOpen(true);
               }}
-              className="px-4 py-1.5 rounded bg-[#38BDF8] hover:bg-[#7DD3FC] text-[#0B0E14] flex items-center space-x-1.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8]"
+              className="px-4 py-1.5 rounded bg-[#3C8BCE] hover:bg-[#4E99D9] text-[#1D1D1F] flex items-center space-x-1.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE]"
             >
               <Plus className="w-4 h-4" />
               <span>Add Service</span>
@@ -220,7 +212,7 @@ export const Services: React.FC = () => {
 
       {/* Error State */}
       {error && (
-        <div className="p-3 rounded border border-[#EF4444]/50 bg-[#EF4444]/10 text-xs text-[#EF4444] flex items-center gap-2">
+        <div className="p-3 rounded border border-[#F2495C]/50 bg-[#232427] text-xs text-[#F2495C] flex items-center gap-2">
           <AlertTriangle className="w-4 h-4 shrink-0" />
           <span>{error}</span>
         </div>
@@ -231,8 +223,8 @@ export const Services: React.FC = () => {
         <div
           className={`p-3 rounded text-xs flex items-center space-x-2 border ${
             testNotice.success
-              ? 'bg-[#22C55E]/10 border-[#22C55E]/40 text-[#22C55E]'
-              : 'bg-[#EF4444]/10 border-[#EF4444]/40 text-[#EF4444]'
+              ? 'bg-[#232427] border-[#73BF69]/40 text-[#73BF69]'
+              : 'bg-[#232427] border-[#F2495C]/40 text-[#F2495C]'
           }`}
         >
           {testNotice.success ? (
@@ -247,7 +239,7 @@ export const Services: React.FC = () => {
 
       {/* Loading State */}
       {loading && services.length === 0 && (
-        <div className="p-6 rounded bg-[#121722] border border-[#1E2635] text-xs text-[#8B97AB]">
+        <div className="p-6 rounded bg-[#232427] border border-[#33353A] text-xs text-[#9CA3AF]">
           Loading registered services...
         </div>
       )}

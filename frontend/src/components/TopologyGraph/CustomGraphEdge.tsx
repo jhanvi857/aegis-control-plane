@@ -49,10 +49,10 @@ export const CustomGraphEdge = memo(({
   let strokeDasharray = undefined;
 
   if (isSuggested) {
-    strokeColor = '#38BDF8'; // purple for suggestions
+    strokeColor = '#3C8BCE'; // purple for suggestions
     strokeDasharray = '5 5';
   } else if (edgeType === 'db') {
-    strokeColor = '#38BDF8'; // cyan for DB
+    strokeColor = '#3C8BCE'; // cyan for DB
   } else if (edgeType === 'cache') {
     strokeColor = '#34D399'; // green for cache
   } else if (edgeType === 'async') {
@@ -87,7 +87,7 @@ export const CustomGraphEdge = memo(({
             transform: `translate(-50%, -50%) translate(${labelX}px,${labelY}px)`,
             pointerEvents: 'all',
           }}
-          className="nodrag nopan flex items-center space-x-1 bg-[#121722]/95 border border-[#2E2E35] rounded-full px-2 py-0.5  text-[10px] select-none hover:border-[#38BDF8]"
+          className="nodrag nopan flex items-center space-x-1 bg-[#232427] border border-[#2E2E35] rounded-full px-2 py-0.5  text-xs select-none hover:border-[#3C8BCE]"
         >
           {/* Edge Type Icon */}
           <TypeIcon className="w-2.5 h-2.5 text-gray-400" />
@@ -97,11 +97,11 @@ export const CustomGraphEdge = memo(({
 
           {/* Source badge */}
           {isSuggested ? (
-            <span className="bg-[#38BDF8]/15 text-[#38BDF8] border border-[#38BDF8]/40 px-1.5 py-0.2 rounded text-[8px] font-bold uppercase tracking-wider">
+            <span className="bg-[#232427] text-[#3C8BCE] border border-[#3C8BCE]/40 px-1.5 py-0.2 rounded text-[8px] font-bold uppercase tracking-wider">
               SUGGESTED {confidence !== null && `${confidence}%`}
             </span>
           ) : edgeData.sourceType === 'discovered' ? (
-            <span className="bg-cyan-950/70 text-cyan-300 border border-cyan-800/60 px-1 py-0.2 rounded text-[8px] font-mono">
+            <span className="bg-[#232427] text-[#3C8BCE] border /60 px-1 py-0.2 rounded text-[8px] font-mono">
               TRACE {confidence !== null && `${confidence}%`}
             </span>
           ) : (
@@ -120,7 +120,7 @@ export const CustomGraphEdge = memo(({
                   edgeData.onAccept?.(edgeData.edgeId!);
                 }}
                 title="Accept suggested dependency"
-                className="p-0.5 rounded bg-emerald-600/30 hover:bg-emerald-600 text-emerald-300 hover:text-white transition-colors"
+                className="p-0.5 rounded bg-[#232427] hover:bg-emerald-600 text-emerald-300 hover:text-white transition-colors"
               >
                 <Check className="w-3 h-3" />
               </button>
@@ -131,7 +131,7 @@ export const CustomGraphEdge = memo(({
                   edgeData.onReject?.(edgeData.edgeId!);
                 }}
                 title="Reject suggested dependency (will not reappear)"
-                className="p-0.5 rounded bg-[#EF4444]/20 hover:bg-[#EF4444] text-[#EF4444] hover:text-white transition-colors"
+                className="p-0.5 rounded bg-[#232427] hover:bg-[#F2495C] text-[#F2495C] hover:text-white transition-colors"
               >
                 <X className="w-3 h-3" />
               </button>

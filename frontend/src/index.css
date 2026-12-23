@@ -1,108 +1,102 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --font-sans: 'inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --font-mono: 'noto sans', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
-  --color-bg: #0B0E14;
-  --color-base: #0B0E14;
-  --color-surface: #121722;
-  --color-surface-hover: #181F2E;
-  --color-border: #1E2635;
-  --color-surface-border: #1E2635;
-  --color-surface-subtle: #0F141E;
+  --color-bg: #1D1D1F;
+  --color-base: #1D1D1F;
+  --color-surface: #232427;
+  --color-surface-hover: #2A2B2F;
+  --color-border: #33353A;
+  --color-surface-border: #33353A;
+  --color-surface-subtle: #232427;
 
-  --color-text: #E6EDF7;
-  --color-text-muted: #8B97AB;
-  --color-accent: #38BDF8;
+  --color-text: #E5E7EB;
+  --color-text-muted: #9CA3AF;
+  --color-accent: #3C8BCE;
 
-  --color-healthy: #22C55E;
-  --color-warning: #F59E0B;
-  --color-critical: #EF4444;
-  --color-failure: #EF4444;
-  --color-recovered: #22C55E;
+  --color-healthy: #73BF69;
+  --color-warning: #FF9830;
+  --color-critical: #F2495C;
+  --color-failure: #F2495C;
+  --color-recovered: #73BF69;
 }
 
 :root {
-  --bg-base: #0B0E14;
-  --bg-surface: #121722;
-  --bg-surface-hover: #181F2E;
-  --border-surface: #1E2635;
-  --text-primary: #E6EDF7;
-  --text-muted: #8B97AB;
-  --color-accent: #38BDF8;
-  --color-healthy: #22C55E;
-  --color-warning: #F59E0B;
-  --color-critical: #EF4444;
-  --color-recovered: #22C55E;
+  --bg-base: #1D1D1F;
+  --bg-surface: #232427;
+  --bg-surface-hover: #2A2B2F;
+  --border-surface: #33353A;
+  --text-primary: #E5E7EB;
+  --text-muted: #9CA3AF;
+  --color-accent: #3C8BCE;
+  --color-healthy: #73BF69;
+  --color-warning: #FF9830;
+  --color-critical: #F2495C;
+  --color-recovered: #73BF69;
 }
 
 @layer base {
+
+  html,
   body {
-    background-color: #0B0E14;
-    color: #E6EDF7;
-    font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    letter-spacing: -0.01em;
+    background-color: #1D1D1F;
+    color: #E5E7EB;
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
     overflow-x: hidden;
+  }
+
+  .font-mono {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
   }
 }
 
-/* Custom scrollbars for telemetry panels and log streamer */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #0B0E14;
+  background: #1D1D1F;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #1E2635;
+  background: #33353A;
   border-radius: 3px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #2C374D;
+  background: #44474E;
 }
 
-/* React Flow flat dark theme overrides */
 .react-flow__node {
-  border-radius: 8px;
+  border-radius: 4px;
 }
 
 .react-flow__controls {
-  background: #121722 !important;
-  border: 1px solid #1E2635 !important;
-  border-radius: 6px !important;
+  background: #232427 !important;
+  border: 1px solid #33353A !important;
+  border-radius: 4px !important;
   box-shadow: none !important;
 }
 
 .react-flow__controls-button {
-  background: #121722 !important;
-  border-bottom: 1px solid #1E2635 !important;
-  color: #8B97AB !important;
+  background: #232427 !important;
+  border-bottom: 1px solid #33353A !important;
+  color: #9CA3AF !important;
 }
 
 .react-flow__controls-button:hover {
-  background: #181F2E !important;
-  color: #E6EDF7 !important;
+  background: #2A2B2F !important;
+  color: #E5E7EB !important;
 }
 
 .react-flow__attribution {
   display: none;
-}
-
-/* Animations for status indicators */
-@keyframes pulse-subtle {
-  0%, 100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.4;
-  }
-}
-
-.animate-pulse-subtle {
-  animation: pulse-subtle 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
 }

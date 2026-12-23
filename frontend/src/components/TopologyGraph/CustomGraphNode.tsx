@@ -53,52 +53,52 @@ export const CustomGraphNode = memo(({ data, selected }: { data: CustomNodeData;
   const Icon = typeIconMap[data.type] || Server;
 
   const modeIconMap: Record<string, { icon: any; color: string; bg: string; label: string }> = {
-    observe: { icon: Eye, color: 'text-blue-400', bg: 'bg-blue-500/15 border-blue-500/40', label: 'Observe' },
-    recommend: { icon: Sparkles, color: 'text-amber-400', bg: 'bg-amber-500/15 border-amber-500/40', label: 'Recommend' },
-    auto_remediate: { icon: Zap, color: 'text-emerald-400', bg: 'bg-emerald-500/15 border-emerald-500/40', label: 'Auto-Remediate' },
-    ignore: { icon: EyeOff, color: 'text-gray-400', bg: 'bg-gray-500/15 border-gray-500/40', label: 'Ignore' },
+    observe: { icon: Eye, color: 'text-blue-400', bg: 'bg-[#232427] border-blue-500/40', label: 'Observe' },
+    recommend: { icon: Sparkles, color: 'text-amber-400', bg: 'bg-[#232427] border-amber-500/40', label: 'Recommend' },
+    auto_remediate: { icon: Zap, color: 'text-emerald-400', bg: 'bg-[#232427] border-emerald-500/40', label: 'Auto-Remediate' },
+    ignore: { icon: EyeOff, color: 'text-gray-400', bg: 'bg-[#232427] border-gray-500/40', label: 'Ignore' },
   };
   const modeConfig = modeIconMap[data.monitoringMode || 'observe'] || modeIconMap.observe;
   const ModeIcon = modeConfig.icon;
 
   return (
     <div
-      className={`relative px-3.5 py-3 rounded-lg min-w-52  transition-all duration-150 select-none ${
+      className={`relative px-3.5 py-3 rounded min-w-52  transition-all duration-150 select-none ${
         data.isDimmed ? 'opacity-25 grayscale' : 'opacity-100'
       } ${
         isUnmonitored
-          ? 'bg-[#121722]/90 border-2 border-dashed border-gray-600 bg-[repeating-linear-gradient(45deg,#1f1f23,#1f1f23_10px,#121722_10px,#121722_20px)]'
+          ? 'bg-[#232427] border-2 border-dashed border-[#9CA3AF]'
           : isUnconnected
           ? 'bg-[#18181b] border-2 border-dashed border-amber-500/60'
           : isRemediating
-          ? 'bg-[#121722] border-2 border-cyan-500 ring-2 ring-cyan-500/50 animate-pulse'
+          ? 'bg-[#232427] border-2 border-[#3C8BCE] ring-2 ring-[#3C8BCE] animate-pulse'
           : isCritical
-          ? 'bg-[#121722] border-2 border-[#EF4444] ring-2 ring-[#EF4444]/50'
+          ? 'bg-[#232427] border-2 border-[#F2495C] ring-2 ring-[#F2495C]/50'
           : isWarning
-          ? 'bg-[#121722] border-2 border-[#F59E0B] ring-1 ring-[#F59E0B]/40'
-          : 'bg-[#121722] border border-[#2E2E35] hover:border-[#38BDF8]/80'
-      } ${selected ? '!border-[#38BDF8] !ring-2 !ring-[#38BDF8]' : ''}`}
+          ? 'bg-[#232427] border-2 border-[#FF9830] ring-1 ring-[#FF9830]/40'
+          : 'bg-[#232427] border border-[#2E2E35] hover:border-[#3C8BCE]/80'
+      } ${selected ? '!border-[#3C8BCE] !ring-2 !ring-[#3C8BCE]' : ''}`}
     >
       {/* Target input handles on all sides for flexible routing */}
-      <Handle type="target" position={Position.Top} id="top" className="w-2.5 h-2.5 bg-[#38BDF8] border-2 border-[#121722] !top-[-6px]" />
-      <Handle type="target" position={Position.Left} id="left" className="w-2.5 h-2.5 bg-[#38BDF8] border-2 border-[#121722] !left-[-6px]" />
+      <Handle type="target" position={Position.Top} id="top" className="w-2.5 h-2.5 bg-[#3C8BCE] border-2 border-[#232427] !top-[-6px]" />
+      <Handle type="target" position={Position.Left} id="left" className="w-2.5 h-2.5 bg-[#3C8BCE] border-2 border-[#232427] !left-[-6px]" />
 
       {/* Header bar: Icon, Label, Mode badge */}
       <div className="flex items-center justify-between gap-2 mb-2">
         <div className="flex items-center space-x-2 min-w-0">
           <div
-            className={`p-1.5 rounded-md border shrink-0 ${
+            className={`p-1.5 rounded border shrink-0 ${
               isUnconnected
-                ? 'bg-amber-950/40 text-amber-400 border-amber-700/50'
+                ? 'bg-[#232427] text-amber-400 border-amber-700/50'
                 : isUnmonitored
                 ? 'bg-gray-800 text-gray-400 border-gray-700'
                 : isRemediating
-                ? 'bg-cyan-500/20 text-cyan-400 border-cyan-500/60'
+                ? 'bg-[#232427] text-[#3C8BCE] border-[#3C8BCE]/60'
                 : isCritical
-                ? 'bg-[#EF4444]/20 text-[#EF4444] border-[#EF4444]/60'
+                ? 'bg-[#232427] text-[#F2495C] border-[#F2495C]/60'
                 : isWarning
-                ? 'bg-[#F59E0B]/15 text-[#F59E0B] border-[#F59E0B]/60'
-                : 'bg-[#0B0E14] text-gray-300 border-[#1E2635]'
+                ? 'bg-[#232427] text-[#FF9830] border-[#FF9830]/60'
+                : 'bg-[#1D1D1F] text-gray-300 border-[#33353A]'
             }`}
           >
             {isUnconnected ? <AlertTriangle className="w-3.5 h-3.5" /> : <Icon className="w-3.5 h-3.5" />}
@@ -107,7 +107,7 @@ export const CustomGraphNode = memo(({ data, selected }: { data: CustomNodeData;
             <div className="font-mono text-[12px] font-semibold leading-tight text-white truncate max-w-28" title={data.label || data.serviceId}>
               {data.label || data.serviceId}
             </div>
-            <div className="text-[10px] text-gray-400 font-mono leading-tight truncate">
+            <div className="text-xs text-gray-400 font-mono leading-tight truncate">
               {data.namespace || 'default'}
             </div>
           </div>
@@ -122,27 +122,27 @@ export const CustomGraphNode = memo(({ data, selected }: { data: CustomNodeData;
 
       {/* Status banner if unconnected or unmonitored */}
       {isUnconnected ? (
-        <div className="mb-2 px-2 py-1 bg-amber-500/10 border border-amber-500/30 rounded text-[10px] text-amber-300 flex items-center space-x-1">
+        <div className="mb-2 px-2 py-1 bg-[#232427] border border-amber-500/30 rounded text-xs text-amber-300 flex items-center space-x-1">
           <AlertTriangle className="w-3 h-3 shrink-0" />
           <span className="font-medium">Topology-only — No Telemetry</span>
         </div>
       ) : isUnmonitored ? (
-        <div className="mb-2 px-2 py-1 bg-gray-800/80 border border-gray-700 rounded text-[10px] text-gray-300 flex items-center space-x-1">
+        <div className="mb-2 px-2 py-1 bg-[#232427] border border-gray-700 rounded text-xs text-gray-300 flex items-center space-x-1">
           <EyeOff className="w-3 h-3 shrink-0" />
           <span className="font-medium">Unmonitored Dependency</span>
         </div>
       ) : (
         /* Real-time Telemetry Metrics */
-        <div className="grid grid-cols-2 gap-1 text-[10px] text-gray-200 bg-[#0B0E14] p-1.5 rounded-md border border-[#1E2635] mb-1.5">
+        <div className="grid grid-cols-2 gap-1 text-xs text-gray-200 bg-[#1D1D1F] p-1.5 rounded border border-[#33353A] mb-1.5">
           <div className="flex items-center justify-between min-w-0 px-1">
-            <span className="font-sans text-[10px] text-gray-400">CPU</span>
-            <span className={`font-mono text-[10px] ${data.cpu && data.cpu > 80 ? 'text-[#EF4444] font-semibold' : 'text-gray-300'}`}>
+            <span className="font-sans text-xs text-gray-400">CPU</span>
+            <span className={`font-mono text-xs ${data.cpu && data.cpu > 80 ? 'text-[#F2495C] font-semibold' : 'text-gray-300'}`}>
               {data.cpu !== undefined ? `${Number(data.cpu).toFixed(0)}%` : '--'}
             </span>
           </div>
           <div className="flex items-center justify-between min-w-0 px-1">
-            <span className="font-sans text-[10px] text-gray-400">Lat</span>
-            <span className={`font-mono text-[10px] ${data.latency && data.latency > 150 ? 'text-[#EF4444] font-semibold' : 'text-gray-300'}`}>
+            <span className="font-sans text-xs text-gray-400">Lat</span>
+            <span className={`font-mono text-xs ${data.latency && data.latency > 150 ? 'text-[#F2495C] font-semibold' : 'text-gray-300'}`}>
               {data.latency !== undefined ? `${Number(data.latency).toFixed(0)}ms` : '--'}
             </span>
           </div>
@@ -150,7 +150,7 @@ export const CustomGraphNode = memo(({ data, selected }: { data: CustomNodeData;
       )}
 
       {/* Footer tags: Tier & Recovery Binding Indicator */}
-      <div className="flex items-center justify-between text-[9px] text-gray-400 pt-1 border-t border-[#1E2635]">
+      <div className="flex items-center justify-between text-[9px] text-gray-400 pt-1 border-t border-[#33353A]">
         <span className="font-mono uppercase tracking-wider text-gray-400">{data.tier || 'tier-2'}</span>
         {data.hasRecoveryBinding ? (
           <span className="flex items-center space-x-1 text-emerald-400 font-medium" title="Recovery binding active">
@@ -165,14 +165,14 @@ export const CustomGraphNode = memo(({ data, selected }: { data: CustomNodeData;
       </div>
 
       {data.isRootCause && (
-        <div className="mt-2 text-[10px] font-sans font-semibold tracking-[0.04em] uppercase bg-[#38BDF8] text-white border border-[#0EA5E9] px-2 py-0.5 rounded text-center shadow">
+        <div className="mt-2 text-xs font-sans font-semibold tracking-[0.04em] uppercase bg-[#3C8BCE] text-white border border-[#3C8BCE] px-2 py-0.5 rounded text-center ">
           ROOT CAUSE
         </div>
       )}
 
       {/* Source output handles */}
-      <Handle type="source" position={Position.Bottom} id="bottom" className="w-2.5 h-2.5 bg-[#38BDF8] border-2 border-[#121722] !bottom-[-6px]" />
-      <Handle type="source" position={Position.Right} id="right" className="w-2.5 h-2.5 bg-[#38BDF8] border-2 border-[#121722] !right-[-6px]" />
+      <Handle type="source" position={Position.Bottom} id="bottom" className="w-2.5 h-2.5 bg-[#3C8BCE] border-2 border-[#232427] !bottom-[-6px]" />
+      <Handle type="source" position={Position.Right} id="right" className="w-2.5 h-2.5 bg-[#3C8BCE] border-2 border-[#232427] !right-[-6px]" />
     </div>
   );
 });

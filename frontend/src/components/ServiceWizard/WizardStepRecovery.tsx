@@ -50,9 +50,9 @@ export const WizardStepRecovery: React.FC<WizardStepRecoveryProps> = ({
 }) => {
   return (
     <div className="space-y-4">
-      <div className="p-3 bg-[#0B0E14] border border-[#1E2635] rounded text-[#8B97AB]">
-        <span className="font-semibold text-[#E6EDF7]">Optional Recovery Binding:</span> Configure a public customer webhook. Aegis calls it server-side only after the approval gate. Services without a recovery binding remain strictly{' '}
-        <span className="text-[#F59E0B] font-medium">Observe-Only</span>.
+      <div className="p-3 bg-[#1D1D1F] border border-[#33353A] rounded text-[#9CA3AF]">
+        <span className="font-semibold text-[#E5E7EB]">Optional Recovery Binding:</span> Configure a public customer webhook. Aegis calls it server-side only after the approval gate. Services without a recovery binding remain strictly{' '}
+        <span className="text-[#FF9830] font-medium">Observe-Only</span>.
       </div>
 
       <label className="flex items-center space-x-2 cursor-pointer">
@@ -60,33 +60,33 @@ export const WizardStepRecovery: React.FC<WizardStepRecoveryProps> = ({
           type="checkbox"
           checked={hasRecovery}
           onChange={(e) => setHasRecovery(e.target.checked)}
-          className="rounded border-[#1E2635] accent-[#38BDF8]"
+          className="rounded border-[#33353A] accent-[#3C8BCE]"
         />
-        <span className="text-[#E6EDF7] font-semibold">Enable Orchestrator Recovery Binding</span>
+        <span className="text-[#E5E7EB] font-semibold">Enable Orchestrator Recovery Binding</span>
       </label>
 
       {hasRecovery && (
-        <div className="p-4 rounded bg-[#0B0E14] border border-[#1E2635] space-y-3.5">
+        <div className="p-4 rounded bg-[#1D1D1F] border border-[#33353A] space-y-3.5">
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-[#E6EDF7] font-semibold mb-1">Target Runtime</label>
+              <label className="block text-[#E5E7EB] font-semibold mb-1">Target Runtime</label>
               <select
                 value={recoveryExecutor}
                 onChange={(e) => setRecoveryExecutor(e.target.value as 'webhook' | 'docker')}
-                className="w-full bg-[#121722] border border-[#1E2635] rounded px-3 py-1.5 text-xs text-[#E6EDF7] focus:outline-none focus:border-[#38BDF8]"
+                className="w-full bg-[#232427] border border-[#33353A] rounded px-3 py-1.5 text-xs text-[#E5E7EB] focus:outline-none focus:border-[#3C8BCE]"
               >
                 <option value="webhook">Customer Webhook</option>
                 <option value="docker">Docker (explicit opt-in)</option>
               </select>
             </div>
             <div>
-              <label className="block text-[#E6EDF7] font-semibold mb-1">Target Workload Identifier</label>
+              <label className="block text-[#E5E7EB] font-semibold mb-1">Target Workload Identifier</label>
               <input
                 type="text"
                 value={recoveryTarget}
                 onChange={(e) => setRecoveryTarget(e.target.value)}
                 placeholder="optional workload label"
-                className="w-full bg-[#121722] border border-[#1E2635] rounded px-3 py-1.5 text-xs text-[#E6EDF7] font-mono focus:outline-none focus:border-[#38BDF8]"
+                className="w-full bg-[#232427] border border-[#33353A] rounded px-3 py-1.5 text-xs text-[#E5E7EB] font-mono focus:outline-none focus:border-[#3C8BCE]"
               />
             </div>
           </div>
@@ -95,23 +95,23 @@ export const WizardStepRecovery: React.FC<WizardStepRecoveryProps> = ({
             <>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[#E6EDF7] font-semibold mb-1">Public service URL *</label>
+                  <label className="block text-[#E5E7EB] font-semibold mb-1">Public service URL *</label>
                   <input
                     type="url"
                     value={recoveryBaseUrl}
                     onChange={(e) => setRecoveryBaseUrl(e.target.value)}
                     placeholder="https://service.example.com"
-                    className="w-full bg-[#121722] border border-[#1E2635] rounded px-3 py-1.5 text-xs text-[#E6EDF7] font-mono focus:outline-none focus:border-[#38BDF8]"
+                    className="w-full bg-[#232427] border border-[#33353A] rounded px-3 py-1.5 text-xs text-[#E5E7EB] font-mono focus:outline-none focus:border-[#3C8BCE]"
                   />
                 </div>
                 <div>
-                  <label className="block text-[#E6EDF7] font-semibold mb-1">Admin token (stored server-side)</label>
+                  <label className="block text-[#E5E7EB] font-semibold mb-1">Admin token (stored server-side)</label>
                   <input
                     type="password"
                     value={recoveryAuthToken}
                     onChange={(e) => setRecoveryAuthToken(e.target.value)}
                     placeholder="X-Admin-Token"
-                    className="w-full bg-[#121722] border border-[#1E2635] rounded px-3 py-1.5 text-xs text-[#E6EDF7] font-mono focus:outline-none focus:border-[#38BDF8]"
+                    className="w-full bg-[#232427] border border-[#33353A] rounded px-3 py-1.5 text-xs text-[#E5E7EB] font-mono focus:outline-none focus:border-[#3C8BCE]"
                   />
                 </div>
               </div>
@@ -137,7 +137,7 @@ export const WizardStepRecovery: React.FC<WizardStepRecoveryProps> = ({
                     setTesting(false);
                   }
                 }}
-                className="px-3 py-1.5 rounded bg-[#181F2E] hover:bg-[#1E2635] border border-[#1E2635] disabled:opacity-50 text-[#E6EDF7] font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8]"
+                className="px-3 py-1.5 rounded bg-[#2A2B2F] hover:bg-[#33353A] border border-[#33353A] disabled:opacity-50 text-[#E5E7EB] font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE]"
               >
                 {testing ? 'Testing…' : 'Test connection'}
               </button>
@@ -145,26 +145,26 @@ export const WizardStepRecovery: React.FC<WizardStepRecoveryProps> = ({
           )}
 
           <div>
-            <label className="block text-[#E6EDF7] font-semibold mb-1.5">Permitted Recovery Actions</label>
+            <label className="block text-[#E5E7EB] font-semibold mb-1.5">Permitted Recovery Actions</label>
             <div className="grid grid-cols-2 gap-2">
               {RECOVERY_ACTION_OPTIONS.map((act) => (
                 <label
                   key={act.id}
                   className={`p-2.5 rounded border flex items-start space-x-2 cursor-pointer transition-colors ${
                     allowedActions.includes(act.id)
-                      ? 'bg-[#38BDF8]/15 border-[#38BDF8] text-[#E6EDF7]'
-                      : 'bg-[#121722] border-[#1E2635] text-[#8B97AB]'
+                      ? 'bg-[#232427] border-[#3C8BCE] text-[#E5E7EB]'
+                      : 'bg-[#232427] border-[#33353A] text-[#9CA3AF]'
                   }`}
                 >
                   <input
                     type="checkbox"
                     checked={allowedActions.includes(act.id)}
                     onChange={() => onToggleAction(act.id)}
-                    className="mt-0.5 rounded border-[#1E2635] accent-[#38BDF8]"
+                    className="mt-0.5 rounded border-[#33353A] accent-[#3C8BCE]"
                   />
                   <div>
-                    <div className="font-semibold text-xs text-[#E6EDF7]">{act.label}</div>
-                    <div className="text-[10px] text-[#8B97AB]">{act.desc}</div>
+                    <div className="font-semibold text-xs text-[#E5E7EB]">{act.label}</div>
+                    <div className="text-xs text-[#9CA3AF]">{act.desc}</div>
                   </div>
                 </label>
               ))}

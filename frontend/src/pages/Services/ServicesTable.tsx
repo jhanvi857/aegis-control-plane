@@ -1,8 +1,6 @@
 import React from 'react';
 import {
   Activity,
-  AlertTriangle,
-  CheckCircle2,
   ChevronLeft,
   ChevronRight,
   Database,
@@ -31,13 +29,13 @@ interface ServicesTableProps {
 function getTypeIcon(type?: string) {
   switch (type) {
     case 'database':
-      return <Database className="w-3.5 h-3.5 text-[#38BDF8]" />;
+      return <Database className="w-3.5 h-3.5 text-[#3C8BCE]" />;
     case 'cache':
-      return <HardDrive className="w-3.5 h-3.5 text-[#22C55E]" />;
+      return <HardDrive className="w-3.5 h-3.5 text-[#73BF69]" />;
     case 'queue':
-      return <Layers className="w-3.5 h-3.5 text-[#F59E0B]" />;
+      return <Layers className="w-3.5 h-3.5 text-[#FF9830]" />;
     default:
-      return <Server className="w-3.5 h-3.5 text-[#38BDF8]" />;
+      return <Server className="w-3.5 h-3.5 text-[#3C8BCE]" />;
   }
 }
 
@@ -73,25 +71,25 @@ export const ServicesTable: React.FC<ServicesTableProps> = ({
   onDelete,
 }) => {
   return (
-    <div className="bg-[#121722] border border-[#1E2635] rounded overflow-hidden">
+    <div className="bg-[#232427] border border-[#33353A] rounded overflow-hidden">
       <div className="overflow-x-auto">
-        <table className="w-full text-left text-xs text-[#E6EDF7] divide-y divide-[#1E2635]">
-          <thead className="bg-[#0B0E14] text-[11px] font-semibold text-[#8B97AB] uppercase tracking-wider select-none">
+        <table className="w-full text-left text-xs text-[#E5E7EB] divide-y divide-[#33353A]">
+          <thead className="bg-[#1D1D1F] text-xs font-medium text-[#9CA3AF] select-none">
             <tr>
-              <th className="px-4 py-3">Workload Name &amp; ID</th>
-              <th className="px-3 py-3">Namespace</th>
-              <th className="px-3 py-3">Tier</th>
-              <th className="px-3 py-3">Adapter</th>
-              <th className="px-3 py-3">Capabilities</th>
-              <th className="px-3 py-3">Last Seen</th>
-              <th className="px-3 py-3">Freshness</th>
-              <th className="px-3 py-3">Monitoring Mode</th>
-              <th className="px-3 py-3">Health &amp; Status</th>
-              <th className="px-3 py-3">Recovery Binding</th>
-              <th className="px-4 py-3 text-right">Actions</th>
+              <th className="px-4 py-2.5 font-medium">Service</th>
+              <th className="px-3 py-2.5 font-medium">Namespace</th>
+              <th className="px-3 py-2.5 font-medium">Tier</th>
+              <th className="px-3 py-2.5 font-medium">Adapter</th>
+              <th className="px-3 py-2.5 font-medium">Capabilities</th>
+              <th className="px-3 py-2.5 font-medium">Last seen</th>
+              <th className="px-3 py-2.5 font-medium">Freshness</th>
+              <th className="px-3 py-2.5 font-medium">Mode</th>
+              <th className="px-3 py-2.5 font-medium">Status</th>
+              <th className="px-3 py-2.5 font-medium">Recovery binding</th>
+              <th className="px-4 py-2.5 font-medium text-right">Actions</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#1E2635]">
+          <tbody className="divide-y divide-[#33353A]">
             {services.map((svc) => {
               const isAuto = svc.monitoringMode === 'auto_remediate';
               const isRec = svc.monitoringMode === 'recommend';
@@ -100,44 +98,44 @@ export const ServicesTable: React.FC<ServicesTableProps> = ({
               const caps = getCapabilities(svc);
 
               return (
-                <tr key={svc.id} className="hover:bg-[#181F2E] transition-colors">
+                <tr key={svc.id} className="hover:bg-[#2A2B2F] transition-colors">
                   <td className="px-4 py-3">
                     <div className="flex items-center space-x-2.5">
-                      <div className="p-1.5 rounded bg-[#0B0E14] border border-[#1E2635] shrink-0">
+                      <div className="p-1.5 rounded bg-[#1D1D1F] border border-[#33353A] shrink-0">
                         {getTypeIcon(svc.type)}
                       </div>
                       <div className="min-w-0">
-                        <div className="font-semibold text-[#E6EDF7] truncate">{svc.name}</div>
-                        <div className="font-mono text-[10px] text-[#8B97AB] truncate">{svc.id}</div>
+                        <div className="font-semibold text-[#E5E7EB] truncate">{svc.name}</div>
+                        <div className="font-mono text-xs text-[#9CA3AF] truncate">{svc.id}</div>
                       </div>
                     </div>
                   </td>
 
-                  <td className="px-3 py-3 font-mono text-[11px] text-[#8B97AB]">
+                  <td className="px-3 py-3 font-mono text-[13px] text-[#9CA3AF]">
                     {svc.namespace || 'default'}
                   </td>
 
                   <td className="px-3 py-3">
-                    <span className="font-mono uppercase text-[10px] px-1.5 py-0.5 rounded bg-[#0B0E14] border border-[#1E2635] text-[#E6EDF7]">
+                    <span className="font-mono uppercase text-xs px-1.5 py-0.5 rounded bg-[#1D1D1F] border border-[#33353A] text-[#E5E7EB]">
                       {svc.tier || 'tier-2'}
                     </span>
                   </td>
 
                   <td className="px-3 py-3">
-                    <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-[#0B0E14] border border-[#1E2635] text-[#E6EDF7]">
+                    <span className="font-mono text-xs px-1.5 py-0.5 rounded bg-[#1D1D1F] border border-[#33353A] text-[#E5E7EB]">
                       {adapter}
                     </span>
                   </td>
 
                   <td className="px-3 py-3">
                     {caps.length === 0 ? (
-                      <span className="font-mono text-[10px] text-[#8B97AB]">unknown</span>
+                      <span className="font-mono text-xs text-[#9CA3AF]">unknown</span>
                     ) : (
                       <div className="flex flex-wrap gap-1 max-w-[180px]">
                         {caps.map((cap) => (
                           <span
                             key={cap}
-                            className="font-mono text-[9px] px-1.5 py-0.5 rounded bg-[#0B0E14] border border-[#1E2635] text-[#8B97AB]"
+                            className="font-mono text-[9px] px-1.5 py-0.5 rounded bg-[#1D1D1F] border border-[#33353A] text-[#9CA3AF]"
                           >
                             {cap}
                           </span>
@@ -146,7 +144,7 @@ export const ServicesTable: React.FC<ServicesTableProps> = ({
                     )}
                   </td>
 
-                  <td className="px-3 py-3 font-mono text-[11px] text-[#8B97AB]">
+                  <td className="px-3 py-3 font-mono text-[13px] text-[#9CA3AF]">
                     {svc.lastSeen || svc.lastTelemetryTime
                       ? new Date(svc.lastSeen || svc.lastTelemetryTime || '').toLocaleString()
                       : 'unknown'}
@@ -154,12 +152,12 @@ export const ServicesTable: React.FC<ServicesTableProps> = ({
 
                   <td className="px-3 py-3">
                     <span
-                      className={`text-[10px] font-semibold font-mono ${
+                      className={`text-xs font-semibold font-mono ${
                         svc.dataStatus === 'fresh'
-                          ? 'text-[#22C55E]'
+                          ? 'text-[#73BF69]'
                           : svc.dataStatus === 'stale'
-                          ? 'text-[#F59E0B]'
-                          : 'text-[#8B97AB]'
+                          ? 'text-[#FF9830]'
+                          : 'text-[#9CA3AF]'
                       }`}
                     >
                       {svc.dataStatus || 'unknown'}
@@ -171,14 +169,14 @@ export const ServicesTable: React.FC<ServicesTableProps> = ({
                       disabled={!isOperator}
                       value={svc.monitoringMode || 'observe'}
                       onChange={(e) => onQuickModeChange(svc, e.target.value as MonitoringMode)}
-                      className={`rounded px-2 py-1 text-[11px] font-semibold border bg-[#0B0E14] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8] ${
+                      className={`rounded px-2 py-1 text-[13px] font-semibold border bg-[#1D1D1F] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE] ${
                         isAuto
-                          ? 'border-[#22C55E]/60 text-[#22C55E]'
+                          ? 'border-[#73BF69]/60 text-[#73BF69]'
                           : isRec
-                          ? 'border-[#F59E0B]/60 text-[#F59E0B]'
+                          ? 'border-[#FF9830]/60 text-[#FF9830]'
                           : isIgn
-                          ? 'border-[#1E2635] text-[#8B97AB]'
-                          : 'border-[#38BDF8]/60 text-[#38BDF8]'
+                          ? 'border-[#33353A] text-[#9CA3AF]'
+                          : 'border-[#3C8BCE]/60 text-[#3C8BCE]'
                       }`}
                     >
                       <option value="observe">Observe</option>
@@ -190,37 +188,48 @@ export const ServicesTable: React.FC<ServicesTableProps> = ({
                     </select>
                   </td>
 
-                  <td className="px-3 py-3">
+                  <td className="px-3 py-2.5">
                     {svc.status === 'unknown' || svc.status === 'no_data' || svc.status === 'unconnected' ? (
-                      <span className="inline-flex items-center space-x-1 px-2 py-0.5 rounded text-[10px] font-semibold bg-[#F59E0B]/10 border border-[#F59E0B]/40 text-[#F59E0B]">
-                        <AlertTriangle className="w-3 h-3" />
+                      <span className="inline-flex items-center gap-1.5 text-xs text-[#9CA3AF]">
+                        <span className="w-2 h-2 rounded-full bg-[#9CA3AF]" />
                         <span>{svc.status === 'unknown' ? 'Unknown' : 'No data'}</span>
                       </span>
                     ) : svc.status === 'offline' ? (
-                      <span className="inline-flex items-center space-x-1 px-2 py-0.5 rounded text-[10px] font-semibold bg-[#181F2E] border border-[#1E2635] text-[#8B97AB]">
+                      <span className="inline-flex items-center gap-1.5 text-xs text-[#9CA3AF]">
+                        <span className="w-2 h-2 rounded-full bg-[#9CA3AF]" />
                         <span>Offline</span>
                       </span>
+                    ) : svc.status === 'critical' ? (
+                      <span className="inline-flex items-center gap-1.5 text-xs text-[#E5E7EB]">
+                        <span className="w-2 h-2 rounded-full bg-[#F2495C]" />
+                        <span>Critical</span>
+                      </span>
+                    ) : svc.status === 'degraded' ? (
+                      <span className="inline-flex items-center gap-1.5 text-xs text-[#E5E7EB]">
+                        <span className="w-2 h-2 rounded-full bg-[#FF9830]" />
+                        <span>Degraded</span>
+                      </span>
                     ) : (
-                      <span className="inline-flex items-center space-x-1 px-2 py-0.5 rounded text-[10px] font-semibold bg-[#22C55E]/10 border border-[#22C55E]/40 text-[#22C55E]">
-                        <CheckCircle2 className="w-3 h-3" />
-                        <span>Healthy Data</span>
+                      <span className="inline-flex items-center gap-1.5 text-xs text-[#E5E7EB]">
+                        <span className="w-2 h-2 rounded-full bg-[#73BF69]" />
+                        <span>Healthy</span>
                       </span>
                     )}
                   </td>
 
                   <td className="px-3 py-3">
                     {svc.recoveryBinding ? (
-                      <div className="flex items-center space-x-1 text-[#22C55E] text-[11px]">
+                      <div className="flex items-center space-x-1 text-[#73BF69] text-[13px]">
                         <Shield className="w-3.5 h-3.5 shrink-0" />
                         <span
-                          className="font-mono text-[10px] truncate max-w-28"
+                          className="font-mono text-xs truncate max-w-28"
                           title={`${svc.recoveryBinding.runtime}: ${svc.recoveryBinding.target}`}
                         >
                           {svc.recoveryBinding.target}
                         </span>
                       </div>
                     ) : (
-                      <span className="text-[#8B97AB] text-[10px]">Observe-only</span>
+                      <span className="text-[#9CA3AF] text-xs">Observe-only</span>
                     )}
                   </td>
 
@@ -230,11 +239,11 @@ export const ServicesTable: React.FC<ServicesTableProps> = ({
                         type="button"
                         onClick={() => onTestConnection(svc)}
                         disabled={testingId === svc.id}
-                        className="p-1.5 rounded hover:bg-[#1E2635] text-[#8B97AB] hover:text-[#E6EDF7] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8]"
+                        className="p-1.5 rounded hover:bg-[#33353A] text-[#9CA3AF] hover:text-[#E5E7EB] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE]"
                         title="Test telemetry source connection"
                       >
                         <Activity
-                          className={`w-3.5 h-3.5 ${testingId === svc.id ? 'animate-spin text-[#38BDF8]' : ''}`}
+                          className={`w-3.5 h-3.5 ${testingId === svc.id ? 'animate-spin text-[#3C8BCE]' : ''}`}
                         />
                       </button>
 
@@ -242,7 +251,7 @@ export const ServicesTable: React.FC<ServicesTableProps> = ({
                         <button
                           type="button"
                           onClick={() => onEdit(svc)}
-                          className="p-1.5 rounded hover:bg-[#1E2635] text-[#8B97AB] hover:text-[#E6EDF7] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8]"
+                          className="p-1.5 rounded hover:bg-[#33353A] text-[#9CA3AF] hover:text-[#E5E7EB] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE]"
                           title="Edit service details"
                         >
                           <Edit3 className="w-3.5 h-3.5" />
@@ -253,7 +262,7 @@ export const ServicesTable: React.FC<ServicesTableProps> = ({
                         <button
                           type="button"
                           onClick={() => onDelete(svc.id, svc.name)}
-                          className="p-1.5 rounded hover:bg-[#EF4444]/10 text-[#8B97AB] hover:text-[#EF4444] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8]"
+                          className="p-1.5 rounded hover:bg-[#232427] text-[#9CA3AF] hover:text-[#F2495C] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE]"
                           title="Remove service"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
@@ -269,23 +278,23 @@ export const ServicesTable: React.FC<ServicesTableProps> = ({
       </div>
 
       {totalPages > 1 && (
-        <div className="px-4 py-3 bg-[#0B0E14] border-t border-[#1E2635] flex items-center justify-between text-xs text-[#8B97AB]">
+        <div className="px-4 py-3 bg-[#1D1D1F] border-t border-[#33353A] flex items-center justify-between text-xs text-[#9CA3AF]">
           <div>
-            Page <span className="font-mono font-semibold text-[#E6EDF7]">{currentPage}</span> of{' '}
-            <span className="font-mono font-semibold text-[#E6EDF7]">{totalPages}</span>
+            Page <span className="font-mono font-semibold text-[#E5E7EB]">{currentPage}</span> of{' '}
+            <span className="font-mono font-semibold text-[#E5E7EB]">{totalPages}</span>
           </div>
           <div className="flex items-center space-x-1.5">
             <button
               disabled={currentPage <= 1}
               onClick={() => onPageChange(Math.max(1, currentPage - 1))}
-              className="p-1 rounded bg-[#121722] border border-[#1E2635] disabled:opacity-40 hover:text-[#E6EDF7] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8]"
+              className="p-1 rounded bg-[#232427] border border-[#33353A] disabled:opacity-40 hover:text-[#E5E7EB] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE]"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
             <button
               disabled={currentPage >= totalPages}
               onClick={() => onPageChange(Math.min(totalPages, currentPage + 1))}
-              className="p-1 rounded bg-[#121722] border border-[#1E2635] disabled:opacity-40 hover:text-[#E6EDF7] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8]"
+              className="p-1 rounded bg-[#232427] border border-[#33353A] disabled:opacity-40 hover:text-[#E5E7EB] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE]"
             >
               <ChevronRight className="w-4 h-4" />
             </button>

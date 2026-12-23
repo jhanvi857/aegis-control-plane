@@ -12,7 +12,7 @@ import '@xyflow/react/dist/style.css';
 import { useTelemetryStore, getMLPrediction } from '../../store/useTelemetryStore';
 import { registryApi, type TopologyInfo } from '../../api/registry';
 import { apiFetch } from '../../api/client';
-import { TopologyNode } from '../TopologyNode';
+import { EntityRingNode } from '../../pages/Topology/EntityRingNode';
 import { ImportExportModal } from '../GraphBuilder/ImportExportModal';
 import { GitFork, Layers, ShieldAlert, Upload } from 'lucide-react';
 
@@ -80,7 +80,7 @@ export const TopologyGraph: React.FC<TopologyGraphProps> = ({
     }
   };
 
-  const nodeTypes = useMemo(() => ({ topologyNode: TopologyNode }), []);
+  const nodeTypes = useMemo(() => ({ topologyNode: EntityRingNode }), []);
 
   // Compute hierarchical layout based on DAG levels
   const nodePositions = useMemo(() => {
@@ -216,13 +216,11 @@ export const TopologyGraph: React.FC<TopologyGraphProps> = ({
         const isBlastEdge = blastRadiusSet.has(src.id) || blastRadiusSet.has(targetId);
         const isRootEdge = rootCauseId === src.id || rootCauseId === targetId;
 
-        const strokeColor = isRootEdge
-          ? '#EF4444'
-          : isBlastEdge
-          ? '#9333EA'
+        const strokeColor = isRootEdge || isBlastEdge
+          ? '#3C8BCE'
           : isDegradedOrCritical
-          ? '#F59E0B'
-          : '#3B4252';
+          ? '#FF9830'
+          : '#44474E';
 
         edgeList.push({
           id: `edge-${src.id}-${targetId}`,
@@ -231,7 +229,7 @@ export const TopologyGraph: React.FC<TopologyGraphProps> = ({
           animated: isDegradedOrCritical || isBlastEdge,
           style: {
             stroke: strokeColor,
-            strokeWidth: isRootEdge || isBlastEdge ? 2.5 : 1.5,
+            strokeWidth: isRootEdge || isBlastEdge ? 2 : 1.5,
             strokeDasharray: isBlastEdge ? '5,5' : undefined,
           },
           markerEnd: {
@@ -257,61 +255,59 @@ export const TopologyGraph: React.FC<TopologyGraphProps> = ({
   );
 
   return (
-    <div className={`relative bg-[#0B0E14] border border-[#1E2635] rounded-xl overflow-hidden flex flex-col ${className}`} style={{ height }}>
+    <div className={`relative bg-[#1D1D1F] border border-[#33353A] rounded overflow-hidden flex flex-col ${className}`} style={{ height }}>
       {/* Top Toolbar */}
-      <div className="flex flex-wrap items-center justify-between px-4 py-2.5 bg-[#121722] border-b border-[#1E2635] gap-3 z-10">
-        <div className="flex items-center space-x-3">
-          <div className="p-1.5 bg-[#38BDF8]/20 border border-[#38BDF8] rounded-md text-[#38BDF8]">
-            <GitFork className="w-4 h-4" />
-          </div>
-          <div>
-            <span className="text-xs font-semibold text-white tracking-wide">
-              LIVE TOPOLOGY GRAPH
-            </span>
-            <span className="text-[11px] text-gray-400 ml-2 font-mono">
-              {services.length} nodes · {edges.length} directed edges
-            </span>
-          </div>
+      <div className="flex flex-wrap items-center justify-between px-3.5 py-2.5 bg-[#232427] border-b border-[#33353A] gap-3 z-10">
+        <div className="flex items-center space-x-2.5">
+          <GitFork className="w-4 h-4 text-[#9CA3AF]" />
+          <span className="text-[13px] font-medium text-[#E5E7EB]">
+            Topology
+          </span>
+          <span className="text-xs text-[#9CA3AF] font-mono">
+            {services.length} nodes · {edges.length} edges
+          </span>
         </div>
 
         {/* Legend & Controls */}
-        <div className="flex items-center space-x-4 text-[10px] font-sans font-medium text-gray-400">
+        <div className="flex items-center space-x-4 text-[13px] font-sans text-[#9CA3AF]">
           <div className="hidden sm:flex items-center space-x-3">
-            <span className="flex items-center space-x-1">
-              <span className="w-2 h-2 rounded-full bg-[#22C55E]" />
+            <span className="flex items-center space-x-1.5">
+              <span className="w-2 h-2 rounded-full bg-[#73BF69]" />
               <span>Healthy</span>
             </span>
-            <span className="flex items-center space-x-1">
-              <span className="w-2 h-2 rounded-full bg-[#F59E0B]" />
+            <span className="flex items-center space-x-1.5">
+              <span className="w-2 h-2 rounded-full bg-[#FF9830]" />
               <span>Warning</span>
             </span>
-            <span className="flex items-center space-x-1">
-              <span className="w-2 h-2 rounded-full bg-[#EF4444]" />
+            <span className="flex items-center space-x-1.5">
+              <span className="w-2 h-2 rounded-full bg-[#F2495C]" />
               <span>Critical</span>
             </span>
+            <span className="flex items-center space-x-1.5">
+              <span className="w-2 h-2 rounded-full bg-[#9CA3AF]" />
+              <span>Unknown</span>
+            </span>
             {rootCauseId && (
-              <span className="flex items-center space-x-1 text-[#EF4444] font-semibold">
-                <span className="w-2 h-2 rounded-full bg-[#EF4444] animate-ping" />
-                <span>Root Cause ({rootCauseId})</span>
+              <span className="flex items-center space-x-1.5 text-[#F2495C]">
+                <span>Root: {rootCauseId}</span>
               </span>
             )}
             {blastRadiusSet.size > 0 && (
-              <span className="flex items-center space-x-1 text-[#38BDF8]">
-                <span className="w-2 h-2 rounded-full bg-[#38BDF8]" />
-                <span>Blast Radius ({blastRadiusSet.size})</span>
+              <span className="flex items-center space-x-1.5 text-[#3C8BCE]">
+                <span>Highlighted ({blastRadiusSet.size})</span>
               </span>
             )}
           </div>
 
           {showTopologySelector && (
-            <div className="flex items-center space-x-2 pl-3 border-l border-[#1E2635]">
+            <div className="flex items-center space-x-2 pl-3 border-l border-[#33353A]">
               <div className="flex items-center space-x-1.5">
-                <Layers className="w-3.5 h-3.5 text-gray-400" />
+                <Layers className="w-3.5 h-3.5 text-[#9CA3AF]" />
                 <select
                   value={selectedTopo}
                   onChange={(e) => handleSelectTopology(e.target.value)}
                   disabled={switchingTopo}
-                  className="bg-[#0B0E14] text-gray-200 border border-[#1E2635] rounded px-2 py-0.5 text-[11px] focus:outline-none focus:border-[#38BDF8]"
+                  className="bg-[#1D1D1F] text-[#E5E7EB] border border-[#33353A] rounded px-2 py-1 text-xs focus:outline-none focus:border-[#3C8BCE]"
                 >
                   {topologies.length === 0 && (
                     <option value="">No preset topologies</option>
@@ -327,11 +323,11 @@ export const TopologyGraph: React.FC<TopologyGraphProps> = ({
               <button
                 type="button"
                 onClick={() => setImportModalOpen(true)}
-                className="flex items-center space-x-1 px-2.5 py-0.5 rounded text-[11px] bg-[#1e1e24] hover:bg-[#282830] text-emerald-400 border border-emerald-900/50 transition-colors cursor-pointer font-medium"
+                className="flex items-center space-x-1 px-2.5 py-1 rounded text-xs bg-[#1D1D1F] hover:bg-[#2A2B2F] text-[#E5E7EB] border border-[#33353A] transition-colors cursor-pointer font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE]"
                 title="Insert or upload YAML/JSON to define service dependencies"
               >
-                <Upload className="w-3 h-3" />
-                <span>Import YAML/JSON</span>
+                <Upload className="w-3 h-3 text-[#9CA3AF]" />
+                <span>Import</span>
               </button>
             </div>
           )}
@@ -348,20 +344,23 @@ export const TopologyGraph: React.FC<TopologyGraphProps> = ({
           fitView
           fitViewOptions={{ padding: 0.2 }}
           attributionPosition="bottom-left"
-          className="bg-[#0B0E14]"
+          className="bg-[#1D1D1F]"
         >
-          <Background color="#1F1F24" gap={20} size={1} />
-          {showControls && <Controls className="!bg-[#121722] !border-[#1E2635] !rounded-lg fill-gray-300" />}
+          <Background color="#33353A" gap={20} size={1} />
+          {showControls && <Controls className="!bg-[#232427] !border-[#33353A] !rounded fill-[#9CA3AF]" />}
           {showMiniMap && (
             <MiniMap
-              className="!bg-[#121722] !border !border-[#1E2635] !rounded-lg"
+              bgColor="#1D1D1F"
+              maskColor="rgba(29, 29, 31, 0.85)"
+              nodeStrokeColor="#33353A"
+              className="!bg-[#1D1D1F] !border !border-[#33353A] !rounded"
               nodeColor={(n) => {
                 const s = (n.data as any)?.status;
                 const dataStatus = (n.data as any)?.dataStatus;
-                if (s === 'offline' || s === 'failed' || s === 'unknown' || s === 'stale' || dataStatus === 'stale' || dataStatus === 'unknown') return '#6B7280';
-                if (s === 'critical') return '#EF4444';
-                if (s === 'degraded') return '#F59E0B';
-                return '#22C55E';
+                if (s === 'offline' || s === 'failed' || s === 'unknown' || s === 'stale' || dataStatus === 'stale' || dataStatus === 'unknown') return '#9CA3AF';
+                if (s === 'critical') return '#F2495C';
+                if (s === 'degraded') return '#FF9830';
+                return '#73BF69';
               }}
             />
           )}
@@ -369,27 +368,26 @@ export const TopologyGraph: React.FC<TopologyGraphProps> = ({
 
         {/* Informative notice when services exist but no directed edges have been discovered yet */}
         {services.length > 0 && edges.length === 0 && (
-          <div className="absolute top-3 left-1/2 -translate-x-1/2 z-10 bg-[#121722]/95 border border-[#1E2635] text-gray-300 text-xs px-3.5 py-2 rounded-md  flex items-center gap-3 backdrop-blur-md">
-            <span className="w-2 h-2 rounded-full bg-amber-400 shrink-0" />
+          <div className="absolute top-3 left-1/2 -translate-x-1/2 z-10 bg-[#232427] border border-[#33353A] border-l-2 border-l-[#FF9830] text-[#9CA3AF] text-xs px-3 py-1.5 rounded flex items-center gap-3">
             <span>0 directed edges recorded.</span>
             <button
               type="button"
               onClick={() => setImportModalOpen(true)}
-              className="text-xs font-semibold text-emerald-400 hover:text-emerald-300 underline flex items-center gap-1 cursor-pointer"
+              className="text-xs font-medium text-[#3C8BCE] hover:underline flex items-center gap-1 cursor-pointer"
             >
               <Upload className="w-3 h-3" />
-              <span>Insert YAML / JSON Topology</span>
+              <span>Import YAML / JSON</span>
             </button>
           </div>
         )}
 
         {/* Floating Root Cause Badge Banner if active fault */}
         {rootCauseId && (
-          <div className="absolute bottom-4 left-4 z-10 bg-[#EF4444]/90 backdrop-blur-md text-white px-3 py-1.5 rounded-lg border border-red-500/50  flex items-center space-x-2 text-xs">
-            <ShieldAlert className="w-4 h-4 text-white animate-pulse" />
+          <div className="absolute bottom-4 left-4 z-10 bg-[#232427] text-[#E5E7EB] px-3 py-1.5 rounded border border-[#33353A] border-l-2 border-l-[#F2495C] flex items-center space-x-2 text-xs">
+            <ShieldAlert className="w-4 h-4 text-[#F2495C]" />
             <div>
-              <span className="font-semibold">ANOMALY PROPAGATING:</span> Root cause isolated to{' '}
-              <span className="font-mono font-bold underline">{rootCauseId}</span>
+              <span>Root cause: </span>
+              <span className="font-mono font-medium">{rootCauseId}</span>
             </div>
           </div>
         )}

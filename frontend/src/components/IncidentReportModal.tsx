@@ -56,12 +56,12 @@ ${lastRecovery ? `- Action Taken: ${lastRecovery.actionTitle}\n- Target: ${lastR
   };
 
   return (
-    <div className="fixed inset-0 bg-black/85 backdrop-blur-sm z-50 flex items-center justify-center p-4 font-sans">
-      <div className="bg-[#121722] border border-[#1E2635] rounded-[10px] max-w-2xl w-full overflow-hidden  flex flex-col max-h-[85vh]">
+    <div className="fixed inset-0 bg-[#232427]  z-50 flex items-center justify-center p-4 font-sans">
+      <div className="bg-[#232427] border border-[#33353A] rounded-[10px] max-w-2xl w-full overflow-hidden  flex flex-col max-h-[85vh]">
         {/* Header */}
-        <div className="bg-[#0B0E14] px-5 py-3.5 border-b border-[#1E2635] flex items-center justify-between">
+        <div className="bg-[#1D1D1F] px-5 py-3.5 border-b border-[#33353A] flex items-center justify-between">
           <div className="flex items-center space-x-2">
-            <FileText className="w-4 h-4 text-[#38BDF8]" />
+            <FileText className="w-4 h-4 text-[#3C8BCE]" />
             <h2 className="font-semibold text-white text-[14px] uppercase tracking-wide">
               Incident Post-Mortem Report
             </h2>
@@ -73,25 +73,25 @@ ${lastRecovery ? `- Action Taken: ${lastRecovery.actionTitle}\n- Target: ${lastR
 
         {/* Content */}
         <div className="p-4 overflow-y-auto space-y-3 text-xs">
-          <div className="bg-[#0B0E14] border border-[#1E2635] p-3.5 rounded-lg text-gray-200 whitespace-pre-wrap font-mono text-[11px] leading-relaxed max-h-96 overflow-y-auto">
+          <div className="bg-[#1D1D1F] border border-[#33353A] p-3.5 rounded text-gray-200 whitespace-pre-wrap font-mono text-[13px] leading-relaxed max-h-96 overflow-y-auto">
             {reportMarkdown}
           </div>
         </div>
 
         {/* Footer */}
-        <div className="bg-[#0B0E14] px-5 py-3 border-t border-[#1E2635] flex items-center justify-between">
-          <span className="text-[11px] text-gray-400 font-normal">
+        <div className="bg-[#1D1D1F] px-5 py-3 border-t border-[#33353A] flex items-center justify-between">
+          <span className="text-[13px] text-gray-400 font-normal">
             Aegis Incident Standard Format
           </span>
 
           <div className="flex items-center space-x-3">
             <button
               onClick={handleCopy}
-              className="flex items-center space-x-1.5 px-3.5 py-1.5 bg-[#38BDF8] hover:bg-[#0EA5E9] text-white rounded-md text-xs font-semibold border border-[#38BDF8] transition-colors shadow-sm"
+              className="flex items-center space-x-1.5 px-3.5 py-1.5 bg-[#3C8BCE] hover:bg-[#3C8BCE] text-white rounded text-xs font-semibold border border-[#3C8BCE] transition-colors "
             >
               {copied ? (
                 <>
-                  <CheckCircle2 className="w-3.5 h-3.5 text-[#22C55E]" />
+                  <CheckCircle2 className="w-3.5 h-3.5 text-[#73BF69]" />
                   <span>COPIED</span>
                 </>
               ) : (

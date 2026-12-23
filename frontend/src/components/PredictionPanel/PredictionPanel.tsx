@@ -80,18 +80,18 @@ export const PredictionPanel: React.FC<PredictionPanelProps> = ({
   };
 
   return (
-    <div className={`bg-[#0B0E14] border border-surface-border rounded-xl overflow-hidden flex flex-col font-sans ${className}`}>
+    <div className={`bg-[#1D1D1F] border border-surface-border rounded overflow-hidden flex flex-col font-sans ${className}`}>
       {/* Header */}
-      <div className="flex items-center justify-between px-4 py-2.5 bg-surface border-b border-[#1E2635]">
+      <div className="flex items-center justify-between px-4 py-2.5 bg-surface border-b border-[#33353A]">
         <div className="flex items-center space-x-2.5">
-          <div className="p-1.5 bg-[#38BDF8]/20 border border-[#38BDF8] rounded-md text-[#38BDF8]">
+          <div className="p-1.5 bg-[#232427] border border-[#3C8BCE] rounded text-[#3C8BCE]">
             <BrainCircuit className="w-4 h-4" />
           </div>
           <div>
             <span className="text-xs font-semibold text-white tracking-wide">
               SERVICE DETECTION & RCA
             </span>
-            <span className="text-[11px] text-gray-400 ml-2 font-mono">
+            <span className="text-[13px] text-gray-400 ml-2 font-mono">
               Horizon: {prediction.estimatedFailureSec >= 0 ? `fails in ~${prediction.estimatedFailureSec}s` : 'n/a'}
             </span>
           </div>
@@ -101,15 +101,15 @@ export const PredictionPanel: React.FC<PredictionPanelProps> = ({
           {/* Engine Badge */}
           {prediction.engine === 'evidence_only_advisory' ? (
             <span
-              className="text-[10px] font-mono font-semibold px-2 py-0.5 rounded border uppercase bg-[#EF4444]/20 text-[#EF4444] border-[#EF4444]/60 flex items-center gap-1"
+              className="text-xs font-mono font-semibold px-2 py-0.5 rounded border uppercase bg-[#232427] text-[#F2495C] border-[#F2495C]/60 flex items-center gap-1"
               title="Python assessment unavailable; showing local advisory evidence"
             >
-              <span className="w-1.5 h-1.5 rounded-full bg-[#EF4444] animate-pulse"></span>
+              <span className="w-1.5 h-1.5 rounded-full bg-[#F2495C] animate-pulse"></span>
               Evidence only
             </span>
           ) : (
             <span
-              className="text-[10px] font-mono font-semibold px-2 py-0.5 rounded border uppercase bg-[#3B82F6]/20 text-[#60a5fa] border-[#3B82F6]/50 flex items-center gap-1"
+              className="text-xs font-mono font-semibold px-2 py-0.5 rounded border uppercase bg-[#232427] text-[#60a5fa] border-[#3B82F6]/50 flex items-center gap-1"
               title={`Engine: ${prediction.engine || 'waiting for assessment'}`}
             >
               <span className="w-1.5 h-1.5 rounded-full bg-[#60a5fa]"></span>
@@ -118,12 +118,12 @@ export const PredictionPanel: React.FC<PredictionPanelProps> = ({
           )}
 
           <span
-            className={`text-[10px] font-mono font-semibold px-2 py-0.5 rounded border uppercase ${
+            className={`text-xs font-mono font-semibold px-2 py-0.5 rounded border uppercase ${
               isCriticalProb
-                ? 'bg-[#EF4444]/20 text-[#EF4444] border-[#EF4444]/60'
+                ? 'bg-[#232427] text-[#F2495C] border-[#F2495C]/60'
                 : isDegradedProb
-                ? 'bg-[#F59E0B]/20 text-[#F59E0B] border-[#F59E0B]/60'
-                : 'bg-[#22C55E]/20 text-[#22C55E] border-[#22C55E]/60'
+                ? 'bg-[#232427] text-[#FF9830] border-[#FF9830]/60'
+                : 'bg-[#232427] text-[#73BF69] border-[#73BF69]/60'
             }`}
           >
             {!hasFreshData ? 'WAITING FOR TELEMETRY' : isCriticalProb ? 'CONFIRMED INCIDENT' : 'NO INCIDENT'}
@@ -135,18 +135,18 @@ export const PredictionPanel: React.FC<PredictionPanelProps> = ({
         {/* Top 3 Metric Gauges */}
         <div className="grid grid-cols-3 gap-2">
           {/* Failure Prob */}
-          <div className="p-3 bg-[#121722] border border-[#1E2635] rounded-lg">
-            <div className="text-[10px] font-medium text-gray-400 uppercase tracking-wider mb-1">
+          <div className="p-3 bg-[#232427] border border-[#33353A] rounded">
+            <div className="text-xs font-medium text-gray-400 uppercase tracking-wider mb-1">
               Anomaly Score
             </div>
             <div className="flex items-baseline space-x-1.5">
               <span
                 className={`text-2xl font-bold font-mono ${
                   isCriticalProb
-                    ? 'text-[#EF4444]'
+                    ? 'text-[#F2495C]'
                     : isDegradedProb
-                    ? 'text-[#F59E0B]'
-                    : 'text-[#22C55E]'
+                    ? 'text-[#FF9830]'
+                    : 'text-[#73BF69]'
                 }`}
               >
                 {hasConfirmedIncident ? `${prediction.failureProbability}%` : '—'}
@@ -155,11 +155,11 @@ export const PredictionPanel: React.FC<PredictionPanelProps> = ({
           </div>
 
           {/* Model Confidence */}
-          <div className="p-3 bg-[#121722] border border-[#1E2635] rounded-lg">
-            <div className="text-[10px] font-medium text-gray-400 uppercase tracking-wider mb-1">
+          <div className="p-3 bg-[#232427] border border-[#33353A] rounded">
+            <div className="text-xs font-medium text-gray-400 uppercase tracking-wider mb-1">
               {prediction.calibratedConfidence ? 'Calibrated Conf' : 'Confidence'}
             </div>
-            <div className="text-2xl font-bold font-mono text-[#22C55E]">
+            <div className="text-2xl font-bold font-mono text-[#73BF69]">
               {prediction.calibratedConfidence
                 ? `${(prediction.calibratedConfidence <= 1 ? prediction.calibratedConfidence * 100 : prediction.calibratedConfidence).toFixed(1)}%`
                 : prediction.confidence > 0 ? `${prediction.confidence}% (uncalibrated)` : 'Not calibrated'}
@@ -167,28 +167,28 @@ export const PredictionPanel: React.FC<PredictionPanelProps> = ({
           </div>
 
           {/* Time to Failure */}
-          <div className="p-3 bg-[#121722] border border-[#1E2635] rounded-lg">
-            <div className="text-[10px] font-medium text-gray-400 uppercase tracking-wider mb-1">
+          <div className="p-3 bg-[#232427] border border-[#33353A] rounded">
+            <div className="text-xs font-medium text-gray-400 uppercase tracking-wider mb-1">
               Horizon
             </div>
-            <div className="text-2xl font-bold font-mono text-[#F59E0B]">
+            <div className="text-2xl font-bold font-mono text-[#FF9830]">
               {prediction.estimatedFailureSec >= 0 ? `~${prediction.estimatedFailureSec}s` : 'n/a'}
             </div>
           </div>
         </div>
 
         {/* Root Cause Entity Details */}
-        {hasConfirmedIncident && <div className="p-3 bg-[#121722] border border-[#1E2635] rounded-lg space-y-2">
+        {hasConfirmedIncident && <div className="p-3 bg-[#232427] border border-[#33353A] rounded space-y-2">
           <div className="flex items-center justify-between">
-            <span className="text-[10px] font-semibold tracking-wider text-gray-400 uppercase">
+            <span className="text-xs font-semibold tracking-wider text-gray-400 uppercase">
               RCA CANDIDATE Â· UNCERTAINTY RETAINED
             </span>
             {rootService && (
               <span
-                className={`text-[10px] font-mono px-2 py-0.5 rounded uppercase font-semibold ${
+                className={`text-xs font-mono px-2 py-0.5 rounded uppercase font-semibold ${
                   rootService.status === 'critical'
-                    ? 'bg-[#EF4444]/20 text-[#EF4444] border border-[#EF4444]'
-                    : 'bg-[#F59E0B]/20 text-[#F59E0B] border border-[#F59E0B]'
+                    ? 'bg-[#232427] text-[#F2495C] border border-[#F2495C]'
+                    : 'bg-[#232427] text-[#FF9830] border border-[#FF9830]'
                 }`}
               >
                 {rootService.status}
@@ -213,7 +213,7 @@ export const PredictionPanel: React.FC<PredictionPanelProps> = ({
 
           {prediction.blastRadius?.length ? (
             <div className="flex flex-wrap items-center gap-1.5 pt-1">
-              <span className="text-[10px] font-semibold uppercase tracking-wider text-gray-400 mr-1">
+              <span className="text-xs font-semibold uppercase tracking-wider text-gray-400 mr-1">
                 Affected:
               </span>
               {prediction.blastRadius.map((srvId, idx) => {
@@ -222,7 +222,7 @@ export const PredictionPanel: React.FC<PredictionPanelProps> = ({
                 return (
                   <span
                     key={srvId}
-                    className="rounded border border-[#1E2635] bg-[#0B0E14] px-1.5 py-0.5 font-mono text-[10px] text-gray-200"
+                    className="rounded border border-[#33353A] bg-[#1D1D1F] px-1.5 py-0.5 font-mono text-xs text-gray-200"
                   >
                     {srvId}
                     {eta >= 0 ? ` · fails in ~${eta}s` : ''}
@@ -233,26 +233,26 @@ export const PredictionPanel: React.FC<PredictionPanelProps> = ({
           ) : null}
 
           {prediction.rootCauseCandidates?.length ? (
-            <div className="space-y-2 border-t border-[#1E2635] pt-2">
-              <div className="text-[10px] font-semibold uppercase tracking-wider text-gray-400">Candidate evidence and alternatives</div>
+            <div className="space-y-2 border-t border-[#33353A] pt-2">
+              <div className="text-xs font-semibold uppercase tracking-wider text-gray-400">Candidate evidence and alternatives</div>
               {prediction.rootCauseCandidates.slice(0, 4).map((candidate) => (
-                <div key={`${candidate.serviceId}-${candidate.faultFamily}`} className="rounded border border-[#1E2635] bg-[#0B0E14] p-2">
-                  <div className="flex items-center justify-between gap-2 text-[11px]">
+                <div key={`${candidate.serviceId}-${candidate.faultFamily}`} className="rounded border border-[#33353A] bg-[#1D1D1F] p-2">
+                  <div className="flex items-center justify-between gap-2 text-[13px]">
                     <span className="font-mono text-gray-200">{candidate.serviceId} Â· {candidate.faultFamily}</span>
                     <span className="text-gray-500">ranking {Number(candidate.rankingScore).toFixed(2)} Â· uncalibrated</span>
                   </div>
-                  <p className="mt-1 text-[11px] text-gray-400">{candidate.uncertainty || candidate.explanation}</p>
+                  <p className="mt-1 text-[13px] text-gray-400">{candidate.uncertainty || candidate.explanation}</p>
                   {candidate.evidence?.length ? (
                     <div className="mt-1 flex flex-wrap gap-1">
                       {candidate.evidence.map((item, index) => (
-                        <span key={`${item.metric}-${index}`} className="rounded bg-[#121722] px-1.5 py-0.5 font-mono text-[10px] text-gray-300">
+                        <span key={`${item.metric}-${index}`} className="rounded bg-[#232427] px-1.5 py-0.5 font-mono text-xs text-gray-300">
                           {item.metric}: {Number(item.value).toPrecision(3)}{item.unit ? ` ${item.unit}` : ''}
                         </span>
                       ))}
                     </div>
                   ) : null}
                   {(candidate.traceRefs?.length || candidate.logRefs?.length) ? (
-                    <div className="mt-1 text-[10px] text-gray-500">
+                    <div className="mt-1 text-xs text-gray-500">
                       {candidate.traceRefs?.length ? `${candidate.traceRefs.length} trace reference(s)` : ''}
                       {candidate.traceRefs?.length && candidate.logRefs?.length ? ' Â· ' : ''}
                       {candidate.logRefs?.length ? `${candidate.logRefs.length} log reference(s)` : ''}
@@ -265,31 +265,31 @@ export const PredictionPanel: React.FC<PredictionPanelProps> = ({
 
           {/* Root Node Telemetry Evidence */}
           {rootService && (
-            <div className="grid grid-cols-4 gap-1.5 pt-2 border-t border-[#1E2635] text-[11px]">
-              <div className="p-1.5 bg-[#0B0E14] rounded border border-[#1E2635]">
-                <div className="text-gray-400 text-[10px]">CPU</div>
-                <div className={`font-mono font-semibold ${rootService.cpu > 80 ? 'text-[#EF4444]' : 'text-gray-200'}`}>
+            <div className="grid grid-cols-4 gap-1.5 pt-2 border-t border-[#33353A] text-[13px]">
+              <div className="p-1.5 bg-[#1D1D1F] rounded border border-[#33353A]">
+                <div className="text-gray-400 text-xs">CPU</div>
+                <div className={`font-mono font-semibold ${rootService.cpu > 80 ? 'text-[#F2495C]' : 'text-gray-200'}`}>
                   {rootService.observedSignals?.includes('cpu') ? `${Number(rootService.cpu).toFixed(0)}%` : 'â€”'}
                 </div>
               </div>
 
-              <div className="p-1.5 bg-[#0B0E14] rounded border border-[#1E2635]">
-                <div className="text-gray-400 text-[10px]">Memory</div>
-                <div className={`font-mono font-semibold ${rootService.memory > 80 ? 'text-[#EF4444]' : 'text-gray-200'}`}>
+              <div className="p-1.5 bg-[#1D1D1F] rounded border border-[#33353A]">
+                <div className="text-gray-400 text-xs">Memory</div>
+                <div className={`font-mono font-semibold ${rootService.memory > 80 ? 'text-[#F2495C]' : 'text-gray-200'}`}>
                   {rootService.observedSignals?.includes('memory') ? `${Number(rootService.memory).toFixed(0)}%` : 'â€”'}
                 </div>
               </div>
 
-              <div className="p-1.5 bg-[#0B0E14] rounded border border-[#1E2635]">
-                <div className="text-gray-400 text-[10px]">Latency</div>
-                <div className={`font-mono font-semibold ${rootService.latency > 150 ? 'text-[#EF4444]' : 'text-gray-200'}`}>
+              <div className="p-1.5 bg-[#1D1D1F] rounded border border-[#33353A]">
+                <div className="text-gray-400 text-xs">Latency</div>
+                <div className={`font-mono font-semibold ${rootService.latency > 150 ? 'text-[#F2495C]' : 'text-gray-200'}`}>
                   {rootService.observedSignals?.includes('latency') ? `${Number(rootService.latency).toFixed(0)}ms` : 'â€”'}
                 </div>
               </div>
 
-              <div className="p-1.5 bg-[#0B0E14] rounded border border-[#1E2635]">
-                <div className="text-gray-400 text-[10px]">Error Rate</div>
-                <div className={`font-mono font-semibold ${rootService.errorRate > 0.05 ? 'text-[#EF4444]' : 'text-gray-200'}`}>
+              <div className="p-1.5 bg-[#1D1D1F] rounded border border-[#33353A]">
+                <div className="text-gray-400 text-xs">Error Rate</div>
+                <div className={`font-mono font-semibold ${rootService.errorRate > 0.05 ? 'text-[#F2495C]' : 'text-gray-200'}`}>
                   {rootService.observedSignals?.includes('error_rate') ? `${(Number(rootService.errorRate) * 100).toFixed(1)}%` : 'â€”'}
                 </div>
               </div>
@@ -299,18 +299,18 @@ export const PredictionPanel: React.FC<PredictionPanelProps> = ({
 
         {/* Cascade Propagation Breadcrumbs */}
         {hasConfirmedIncident && prediction.blastRadius && prediction.blastRadius.length > 0 && (
-          <div className="p-3 bg-[#121722] border border-[#1E2635] rounded-lg space-y-2">
-            <span className="text-[10px] font-semibold tracking-wider text-gray-400 uppercase">
+          <div className="p-3 bg-[#232427] border border-[#33353A] rounded space-y-2">
+            <span className="text-xs font-semibold tracking-wider text-gray-400 uppercase">
               PROPAGATION CASCADE PATH ({prediction.blastRadius.length} AFFECTED NODES)
             </span>
             <div className="flex flex-wrap items-center gap-1.5 pt-1">
               {prediction.blastRadius.map((nodeId, idx) => (
                 <React.Fragment key={nodeId}>
-                  <span className="px-2 py-0.5 bg-[#38BDF8]/15/60 border border-[#38BDF8]/50 text-[#38BDF8] rounded font-mono text-[11px] font-semibold">
+                  <span className="px-2 py-0.5 bg-[#232427] border border-[#33353A] text-[#E5E7EB] rounded font-mono text-[13px] font-medium">
                     {nodeId}
                   </span>
                   {idx < prediction.blastRadius.length - 1 && (
-                    <ArrowRight className="w-3 h-3 text-[#38BDF8] shrink-0" />
+                    <ArrowRight className="w-3 h-3 text-[#3C8BCE] shrink-0" />
                   )}
                 </React.Fragment>
               ))}
@@ -319,12 +319,12 @@ export const PredictionPanel: React.FC<PredictionPanelProps> = ({
         )}
 
         {/* Decision Engine Recommended Remediation */}
-        {hasConfirmedIncident && <div className="p-3 bg-[#38BDF8]/10 border border-[#38BDF8]/50 rounded-lg space-y-2">
+        {hasConfirmedIncident && <div className="p-3 bg-[#232427] border border-[#3C8BCE]/50 rounded space-y-2">
           <div className="flex items-center justify-between">
-            <span className="text-[10px] font-semibold tracking-wider text-[#38BDF8] uppercase">
+            <span className="text-xs font-semibold tracking-wider text-[#3C8BCE] uppercase">
               DECISION ENGINE REMEDIATION
             </span>
-            <span className="text-[10px] font-mono bg-[#38BDF8] text-white px-2 py-0.5 rounded font-semibold">
+            <span className="text-xs font-mono bg-[#3C8BCE] text-white px-2 py-0.5 rounded font-semibold">
               POLICY CHECK REQUIRED
             </span>
           </div>
@@ -334,7 +334,7 @@ export const PredictionPanel: React.FC<PredictionPanelProps> = ({
           </div>
 
           {feedback && (
-            <div className="text-[11px] text-emerald-400 font-mono bg-emerald-950/40 border border-emerald-800/60 p-2 rounded">
+            <div className="text-[13px] text-emerald-400 font-mono bg-[#232427] border border-emerald-800/60 p-2 rounded">
               {feedback}
             </div>
           )}
@@ -344,7 +344,7 @@ export const PredictionPanel: React.FC<PredictionPanelProps> = ({
               <button
                 onClick={handleRemediate}
                 disabled={isExecuting}
-                className="w-full flex items-center justify-center space-x-2 py-2 px-4 bg-[#38BDF8] hover:bg-[#0EA5E9] text-white rounded-md text-xs font-semibold border border-[#38BDF8] transition-colors shadow-sm"
+                className="w-full flex items-center justify-center space-x-2 py-2 px-4 bg-[#3C8BCE] hover:bg-[#3C8BCE] text-white rounded text-xs font-semibold border border-[#3C8BCE] transition-colors "
               >
                 <Zap className="w-3.5 h-3.5 fill-white" />
                 <span>{isExecuting ? 'DISPATCHING REMEDIATION...' : 'EXECUTE RECOMMENDED REMEDIATION'}</span>

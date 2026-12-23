@@ -18,34 +18,26 @@ export const PendingApprovalsSection: React.FC<PendingApprovalsSectionProps> = (
   onReject,
 }) => {
   return (
-    <div className="p-4 bg-[#121722] border border-[#F59E0B]/50 rounded space-y-3">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center space-x-3">
-          <div className="p-2 bg-[#F59E0B]/15 text-[#F59E0B] border border-[#F59E0B]/40 rounded">
-            <Lock className="w-4 h-4" />
-          </div>
-          <div>
-            <div className="flex items-center space-x-2">
-              <span className="font-semibold text-[11px] uppercase tracking-[0.07em] text-[#F59E0B]">
-                AUTHORITY BOUNDARY GATE
-              </span>
-              <span className="text-[10px] bg-[#F59E0B]/15 text-[#F59E0B] border border-[#F59E0B]/40 px-1.5 py-0.5 rounded font-semibold uppercase">
-                POLICY: MEDIUM &amp; HIGH RISK REQUIRE APPROVAL
-              </span>
-            </div>
-            <p className="text-[12px] text-[#8B97AB] mt-0.5">
-              Destructive or topology-altering actions require operator sign-off before orchestrator dispatch.
-            </p>
-          </div>
+    <div className="p-4 bg-[#232427] border border-[#33353A] rounded space-y-3">
+      <div className="flex items-center justify-between border-b border-[#33353A] pb-2.5">
+        <div className="flex items-center gap-2">
+          <span
+            className={`w-2 h-2 rounded-full ${
+              pendingApprovals.length > 0 ? 'bg-[#FF9830]' : 'bg-[#73BF69]'
+            }`}
+          />
+          <h2 className="text-[13px] font-medium text-[#9CA3AF]">
+            Approval gate ({pendingApprovals.length} pending)
+          </h2>
         </div>
+        <span className="text-[13px] text-[#9CA3AF]">
+          Medium and high-risk actions require operator sign-off
+        </span>
       </div>
 
       {pendingApprovals.length === 0 ? (
-        <div className="p-3 bg-[#0B0E14] border border-[#1E2635] rounded text-xs text-[#8B97AB] flex items-center justify-between">
-          <span>
-            No pending high-risk plans waiting for operator approval. Low-risk remediations execute autonomously.
-          </span>
-          <span className="text-[10px] font-mono text-[#22C55E]">GATE CLEAR</span>
+        <div className="text-xs text-[#9CA3AF] py-1">
+          No pending plans waiting for operator approval.
         </div>
       ) : (
         <div className="space-y-2">
@@ -54,45 +46,45 @@ export const PendingApprovalsSection: React.FC<PendingApprovalsSectionProps> = (
             return (
               <div
                 key={plan.id}
-                className="p-3 bg-[#0B0E14] border border-[#F59E0B]/40 rounded flex flex-wrap items-center justify-between gap-3 text-xs"
+                className="p-3 bg-[#1D1D1F] border border-[#33353A] rounded flex flex-wrap items-center justify-between gap-3 text-xs"
               >
                 <div className="space-y-0.5">
                   <div className="flex items-center space-x-2">
-                    <span className="font-semibold text-[#E6EDF7]">{plan.title}</span>
-                    <span className="text-[10px] font-mono bg-[#F59E0B]/15 text-[#F59E0B] px-1.5 py-0.5 rounded border border-[#F59E0B]/40 uppercase">
-                      {plan.riskLevel || 'HIGH'} RISK
+                    <span className="font-medium text-[#E5E7EB]">{plan.title}</span>
+                    <span className="text-[13px] font-mono text-[#FF9830]">
+                      {plan.riskLevel || 'HIGH'}
                     </span>
                   </div>
-                  <p className="text-[11px] text-[#8B97AB]">{plan.description}</p>
+                  <p className="text-[13px] text-[#9CA3AF]">{plan.description}</p>
                 </div>
 
                 <div className="flex items-center space-x-2">
                   {isApproved ? (
-                    <span className="flex items-center space-x-1 text-[#22C55E] text-xs font-semibold">
+                    <span className="flex items-center space-x-1 text-[#73BF69] text-xs font-medium">
                       <CheckCircle2 className="w-3.5 h-3.5" />
-                      <span>APPROVAL RECORDED</span>
+                      <span>Approved</span>
                     </span>
                   ) : (
                     <>
                       <button
                         onClick={() => onReject(plan.id, plan.targetServiceId)}
                         disabled={loadingApprovalId === plan.id}
-                        className="px-2.5 py-1 rounded text-xs font-semibold border border-[#1E2635] hover:border-[#8B97AB] text-[#E6EDF7] transition-colors flex items-center space-x-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8]"
+                        className="px-2.5 py-1 rounded text-xs font-medium border border-[#33353A] hover:bg-[#2A2B2F] text-[#E5E7EB] transition-colors flex items-center space-x-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE]"
                       >
                         <XCircle className="w-3.5 h-3.5" />
-                        <span>REJECT</span>
+                        <span>Reject</span>
                       </button>
                       <button
                         onClick={() => onApprove(plan.id, plan.targetServiceId, plan.actionType)}
                         disabled={loadingApprovalId === plan.id}
-                        className="px-3 py-1 rounded text-xs font-semibold bg-[#F59E0B]/20 hover:bg-[#F59E0B]/30 text-[#F59E0B] border border-[#F59E0B]/60 transition-colors flex items-center space-x-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8]"
+                        className="px-3 py-1 rounded text-xs font-semibold bg-[#3C8BCE] hover:bg-[#4E99D9] text-[#1D1D1F] transition-colors flex items-center space-x-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE]"
                       >
                         {loadingApprovalId === plan.id ? (
                           <Loader2 className="w-3.5 h-3.5 animate-spin" />
                         ) : (
                           <Lock className="w-3.5 h-3.5" />
                         )}
-                        <span>GRANT OPERATOR APPROVAL</span>
+                        <span>Approve</span>
                       </button>
                     </>
                   )}

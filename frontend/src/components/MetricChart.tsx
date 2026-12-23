@@ -28,67 +28,74 @@ export const MetricChart: React.FC<MetricChartProps> = ({
   title,
   data,
   dataKey,
-  lineColor = '#22C55E',
+  lineColor = '#73BF69',
   unit = '',
-  height = 180,
+  height = 210,
 }) => {
   const latestPoint = data.length > 0 ? data[data.length - 1] : undefined;
-  const hasLatestValue = latestPoint?.[dataKey] !== undefined && latestPoint?.[dataKey] !== null
-    && (!latestPoint.observedSignals || latestPoint.observedSignals.includes(dataKey));
+  const hasLatestValue =
+    latestPoint?.[dataKey] !== undefined &&
+    latestPoint?.[dataKey] !== null &&
+    (!latestPoint.observedSignals || latestPoint.observedSignals.includes(dataKey));
   const latestValue = hasLatestValue ? latestPoint?.[dataKey] : '—';
 
   return (
-    <div className="p-4 bg-[#121722] border border-[#1E2635] rounded-lg shadow-sm font-sans">
+    <div className="p-4 bg-[#232427] border border-[#33353A] rounded font-sans">
       <div className="flex items-center justify-between mb-3">
-        <div className="flex items-center space-x-2">
-          <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: lineColor }} />
-          <h4 className="text-[11px] font-semibold text-gray-300 uppercase tracking-[0.07em] leading-[16px]">
-            {title}
-          </h4>
+        <div className="flex items-center gap-2 min-w-0">
+          <span
+            className="w-2.5 h-2.5 rounded-full shrink-0"
+            style={{ backgroundColor: hasLatestValue ? lineColor : '#9CA3AF' }}
+          />
+          <h4 className="text-sm font-medium text-[#E5E7EB] truncate">{title}</h4>
         </div>
-        <div className="font-mono text-[14px] font-semibold text-white">
-              {latestValue}
-          <span className="font-sans text-[11px] text-gray-400 font-normal ml-1">{unit}</span>
+        <div className="font-mono text-base font-semibold text-[#E5E7EB] shrink-0">
+          {latestValue}
+          {hasLatestValue && unit && (
+            <span className="font-sans text-[13px] text-[#9CA3AF] font-normal ml-1">{unit}</span>
+          )}
         </div>
       </div>
 
-      <div style={{ width: '100%', height: height }}>
+      <div style={{ width: '100%', height }}>
         <ResponsiveContainer width="100%" height="100%">
-          <LineChart data={data} margin={{ top: 5, right: 10, left: -20, bottom: 0 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="#1E2635" vertical={false} />
+          <LineChart data={data} margin={{ top: 6, right: 12, left: -18, bottom: 0 }}>
+            <CartesianGrid strokeDasharray="3 3" stroke="#33353A" vertical={false} />
             <XAxis
               dataKey="timestamp"
-              stroke="#6B7280"
-              fontSize={10}
+              stroke="#9CA3AF"
+              fontSize={11}
               tickLine={false}
               axisLine={false}
-              fontFamily="JetBrains Mono"
+              minTickGap={36}
+              interval="preserveStartEnd"
+              fontFamily="noto sans"
             />
             <YAxis
-              stroke="#6B7280"
-              fontSize={10}
+              stroke="#9CA3AF"
+              fontSize={11}
               tickLine={false}
               axisLine={false}
-              fontFamily="JetBrains Mono"
+              fontFamily="noto sans"
             />
             <Tooltip
               contentStyle={{
-                backgroundColor: '#0B0E14',
-                borderColor: '#1E2635',
-                borderRadius: '8px',
+                backgroundColor: '#1D1D1F',
+                borderColor: '#33353A',
+                borderRadius: '4px',
                 fontSize: '11px',
-                fontFamily: 'JetBrains Mono',
-                color: '#EDEDED',
-                boxShadow: '0 8px 16px -2px rgba(0, 0, 0, 0.7)',
+                fontFamily: 'noto sans',
+                color: '#E5E7EB',
+                boxShadow: 'none',
               }}
               itemStyle={{ color: lineColor }}
-              formatter={(val: any) => [`${val} ${unit}`, title]}
+              formatter={(val: any) => [`${val}${unit ? ` ${unit}` : ''}`, title]}
             />
             <Line
               type="monotone"
               dataKey={dataKey}
               stroke={lineColor}
-              strokeWidth={2}
+              strokeWidth={1.75}
               dot={false}
               isAnimationActive={false}
             />

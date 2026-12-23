@@ -69,15 +69,15 @@ export const Chaos: React.FC = () => {
   return (
     <div className="p-6 space-y-6 font-sans">
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#1E2635] pb-4">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#33353A] pb-4">
         <div>
           <div className="flex items-center space-x-2">
-            <Flame className="w-5 h-5 text-[#EF4444]" />
+            <Flame className="w-5 h-5 text-[#F2495C]" />
             <h1 className="text-[24px] font-semibold text-white tracking-[-0.025em] leading-[32px]">
               Chaos Engineering & Fault Injection
             </h1>
           </div>
-          <p className="text-[12px] text-gray-400 font-normal leading-[18px]">
+          <p className="text-[12px] text-gray-400 font-normal leading-[16px]">
             Trigger faults against connected services and inspect observed telemetry, topology impact, and policy-approved recovery
           </p>
         </div>
@@ -85,7 +85,7 @@ export const Chaos: React.FC = () => {
         {activeFaults.length > 0 && (
           <button
             onClick={clearAllChaosFaults}
-            className="flex items-center space-x-1.5 px-3.5 py-1.5 bg-[#EF4444]/20 hover:bg-[#EF4444]/30 text-[#EF4444] border border-[#EF4444] rounded-md text-xs font-semibold transition-colors"
+            className="flex items-center space-x-1.5 px-3.5 py-1.5 bg-[#232427] hover:bg-[#232427] text-[#F2495C] border border-[#F2495C] rounded text-xs font-semibold transition-colors"
           >
             <Square className="w-3.5 h-3.5" />
             <span>TERMINATE ALL ACTIVE FAULTS ({activeFaults.length})</span>
@@ -94,9 +94,9 @@ export const Chaos: React.FC = () => {
       </div>
 
       {/* Target Node Selection Bar */}
-      <div className="p-4 bg-[#121722] border border-[#1E2635] rounded-lg flex flex-wrap items-center justify-between gap-4">
+      <div className="p-4 bg-[#232427] border border-[#33353A] rounded flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center space-x-3">
-          <div className="p-2 bg-[#38BDF8]/20 border border-[#38BDF8] rounded-md text-white">
+          <div className="p-2 bg-[#232427] border border-[#3C8BCE] rounded text-white">
             <Server className="w-4 h-4" />
           </div>
           <div>
@@ -110,7 +110,7 @@ export const Chaos: React.FC = () => {
           <select
             value={effectiveTargetId}
             onChange={(e) => setSelectedTargetId(e.target.value)}
-            className="bg-[#0B0E14] text-white border border-[#1E2635] rounded px-3 py-1.5 text-xs font-mono focus:border-[#38BDF8] focus:outline-none"
+            className="bg-[#1D1D1F] text-white border border-[#33353A] rounded px-3 py-1.5 text-xs font-mono focus:border-[#3C8BCE] focus:outline-none"
           >
             {services.map((s) => (
               <option key={s.id} value={s.id}>
@@ -123,8 +123,8 @@ export const Chaos: React.FC = () => {
 
       {/* Active Fault Status Badges Banner */}
       {activeFaults.length > 0 && (
-        <div className="p-4 bg-[#EF4444]/15 border border-[#EF4444]/60 rounded-lg space-y-3">
-          <div className="flex items-center space-x-2 text-[11px] font-semibold text-[#EF4444] uppercase tracking-[0.07em]">
+        <div className="p-4 bg-[#232427] border border-[#F2495C]/60 rounded space-y-3">
+          <div className="flex items-center space-x-2 text-[13px] font-semibold text-[#F2495C] uppercase tracking-[0.07em]">
             <ShieldAlert className="w-4 h-4" />
             <span>ACTIVE FAULTS ({activeFaults.length})</span>
           </div>
@@ -133,24 +133,24 @@ export const Chaos: React.FC = () => {
             {activeFaults.map((fault) => (
               <div
                 key={fault.id}
-                className="p-3 bg-[#0B0E14] border border-[#EF4444]/60 rounded-md flex items-center justify-between text-xs"
+                className="p-3 bg-[#1D1D1F] border border-[#F2495C]/60 rounded flex items-center justify-between text-xs"
               >
                 <div>
                   <div className="flex items-center space-x-2">
                     <span className="font-semibold text-[#fca5a5]">{fault.title}</span>
-                    <span className="text-[10px] bg-[#EF4444] text-white px-1.5 py-0.5 rounded font-sans font-semibold tracking-[0.04em] uppercase">
+                    <span className="text-xs bg-[#F2495C] text-white px-1.5 py-0.5 rounded font-sans font-semibold tracking-[0.04em] uppercase">
                       ACTIVE
                     </span>
                   </div>
-                  <p className="text-[11px] text-gray-400 mt-0.5">
+                  <p className="text-[13px] text-gray-400 mt-0.5">
                     Target: <span className="font-mono text-white font-medium">{fault.targetServiceName}</span> | Remaining:{' '}
-                    <span className="font-mono text-[#F59E0B] font-semibold">{fault.remainingSeconds}s</span>
+                    <span className="font-mono text-[#FF9830] font-semibold">{fault.remainingSeconds}s</span>
                   </p>
                 </div>
 
                 <button
                   onClick={() => stopChaosFault(fault.id)}
-                  className="px-2.5 py-1 bg-[#EF4444] hover:bg-[#901e25] text-white rounded text-[10px] font-semibold tracking-[0.04em] uppercase border border-[#EF4444]"
+                  className="px-2.5 py-1 bg-[#F2495C] hover:bg-[#901e25] text-white rounded text-xs font-semibold tracking-[0.04em] uppercase border border-[#F2495C]"
                 >
                   STOP
                 </button>
@@ -163,12 +163,12 @@ export const Chaos: React.FC = () => {
       {/* Fault Injection Catalog Grid */}
       <div className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-[11px] font-semibold text-gray-300 uppercase tracking-[0.07em] leading-[16px]">
+          <h3 className="text-[13px] font-semibold text-gray-300 uppercase tracking-[0.07em] leading-[16px]">
             REAL BACKEND FAULT SCENARIO CATALOG — TARGET:{' '}
-            <span className="text-[#38BDF8] font-mono">{targetLabel}</span>
+            <span className="text-[#3C8BCE] font-mono">{targetLabel}</span>
           </h3>
           {isNodeBusy && (
-            <span className="text-[10px] font-semibold text-[#EF4444] bg-[#EF4444]/20 border border-[#EF4444]/50 px-2 py-0.5 rounded tracking-[0.04em] uppercase">
+            <span className="text-xs font-semibold text-[#F2495C] bg-[#232427] border border-[#F2495C]/50 px-2 py-0.5 rounded tracking-[0.04em] uppercase">
               NODE BUSY · FAULT IN PROGRESS
             </span>
           )}
@@ -183,34 +183,32 @@ export const Chaos: React.FC = () => {
             return (
               <div
                 key={item.type}
-                className={`p-4 bg-[#121722] border rounded-lg flex flex-col justify-between transition-all ${
-                  isThisRunning
-                    ? 'border-[#EF4444] ring-1 ring-[#EF4444] bg-[#EF4444]/10'
+                className={`p-4 bg-[#232427] border rounded flex flex-col justify-between transition-all ${isThisRunning
+                    ? 'border-[#F2495C] ring-1 ring-[#F2495C] bg-[#232427]'
                     : isNodeBusy
-                    ? 'border-[#1E2635] opacity-75'
-                    : 'border-[#1E2635] hover:border-[#2C374D]'
-                }`}
+                      ? 'border-[#33353A] opacity-75'
+                      : 'border-[#33353A] hover:border-[#44474E]'
+                  }`}
               >
                 <div>
                   <div className="flex items-center justify-between mb-2">
                     <h4 className="font-semibold text-[14px] text-gray-100">{item.label}</h4>
-                    <span className="text-[10px] font-mono bg-[#0B0E14] text-gray-400 border border-[#1E2635] px-1.5 py-0.5 rounded uppercase">
+                    <span className="text-xs font-mono bg-[#1D1D1F] text-gray-400 border border-[#33353A] px-1.5 py-0.5 rounded uppercase">
                       {item.type}
                     </span>
                   </div>
-                  <p className="text-[12px] font-normal leading-[18px] text-gray-400 mb-4">{item.description}</p>
+                  <p className="text-[12px] font-normal leading-[16px] text-gray-400 mb-4">{item.description}</p>
                 </div>
 
                 <button
                   onClick={() => injectChaosFault(item.type, effectiveTargetId, 60)}
                   disabled={isNodeBusy}
-                  className={`w-full py-2 px-3 rounded-md text-xs font-semibold border transition-all flex items-center justify-center space-x-2 ${
-                    isThisRunning
-                      ? 'bg-[#EF4444]/20 text-[#EF4444] border-[#EF4444] cursor-not-allowed'
+                  className={`w-full py-2 px-3 rounded text-xs font-semibold border transition-all flex items-center justify-center space-x-2 ${isThisRunning
+                      ? 'bg-[#232427] text-[#F2495C] border-[#F2495C] cursor-not-allowed'
                       : isNodeBusy
-                      ? 'bg-[#1E2635]/60 text-gray-500 border-[#1E2635] cursor-not-allowed'
-                      : 'bg-[#38BDF8] hover:bg-[#0EA5E9] text-white border-[#38BDF8]'
-                  }`}
+                        ? 'bg-[#232427] text-gray-500 border-[#33353A] cursor-not-allowed'
+                        : 'bg-[#3C8BCE] hover:bg-[#3C8BCE] text-white border-[#3C8BCE]'
+                    }`}
                 >
                   <Play className="w-3.5 h-3.5" />
                   <span>{isThisRunning ? 'FAULT RUNNING' : isNodeBusy ? 'NODE BUSY' : 'INJECT'}</span>

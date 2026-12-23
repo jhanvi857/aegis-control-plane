@@ -1,126 +1,96 @@
 import React from 'react';
-import type { LucideIcon } from 'lucide-react';
+
+export type DotStatus = 'healthy' | 'warning' | 'critical' | 'unknown';
 
 interface StatusCardProps {
   title: string;
-  value: string | number;
-  subValue?: string;
-  icon: LucideIcon;
-  statusColor?: 'emerald' | 'amber' | 'red' | 'sky' | 'purple' | 'healthy' | 'warning' | 'critical' | 'intervention' | 'execution';
-  trend?: string;
-  badgeText?: string;
+  value?: string | number;
+  subText?: string;
+  hasData?: boolean;
+  status?: DotStatus;
+  tooltip?: string;
+  sparkline?: number[];
 }
 
 export const StatusCard: React.FC<StatusCardProps> = ({
   title,
   value,
-  subValue,
-  icon: Icon,
-  statusColor = 'healthy',
-  trend,
-  badgeText,
+  subText,
+  hasData = true,
+  status = 'unknown',
+  tooltip,
+  sparkline,
 }) => {
-  const colorMap = {
-    healthy: {
-      text: 'text-[#22C55E]',
-      border: 'border-[#22C55E]/40',
-      bg: 'bg-[#22C55E]/10',
-      iconBg: 'bg-[#22C55E]/15 text-[#22C55E] border border-[#22C55E]/40',
-    },
-    emerald: {
-      text: 'text-[#22C55E]',
-      border: 'border-[#22C55E]/40',
-      bg: 'bg-[#22C55E]/10',
-      iconBg: 'bg-[#22C55E]/15 text-[#22C55E] border border-[#22C55E]/40',
-    },
-    warning: {
-      text: 'text-[#F59E0B]',
-      border: 'border-[#F59E0B]/40',
-      bg: 'bg-[#F59E0B]/10',
-      iconBg: 'bg-[#F59E0B]/15 text-[#F59E0B] border border-[#F59E0B]/40',
-    },
-    amber: {
-      text: 'text-[#F59E0B]',
-      border: 'border-[#F59E0B]/40',
-      bg: 'bg-[#F59E0B]/10',
-      iconBg: 'bg-[#F59E0B]/15 text-[#F59E0B] border border-[#F59E0B]/40',
-    },
-    critical: {
-      text: 'text-[#EF4444]',
-      border: 'border-[#EF4444]/40',
-      bg: 'bg-[#EF4444]/10',
-      iconBg: 'bg-[#EF4444]/15 text-[#EF4444] border border-[#EF4444]/40',
-    },
-    red: {
-      text: 'text-[#EF4444]',
-      border: 'border-[#EF4444]/40',
-      bg: 'bg-[#EF4444]/10',
-      iconBg: 'bg-[#EF4444]/15 text-[#EF4444] border border-[#EF4444]/40',
-    },
-    intervention: {
-      text: 'text-[#E6EDF7]',
-      border: 'border-[#1E2635]',
-      bg: 'bg-[#181F2E]',
-      iconBg: 'bg-[#0B0E14] text-[#38BDF8] border border-[#1E2635]',
-    },
-    execution: {
-      text: 'text-[#E6EDF7]',
-      border: 'border-[#1E2635]',
-      bg: 'bg-[#181F2E]',
-      iconBg: 'bg-[#0B0E14] text-[#38BDF8] border border-[#1E2635]',
-    },
-    sky: {
-      text: 'text-[#E6EDF7]',
-      border: 'border-[#1E2635]',
-      bg: 'bg-[#181F2E]',
-      iconBg: 'bg-[#0B0E14] text-[#8B97AB] border border-[#1E2635]',
-    },
-    purple: {
-      text: 'text-[#E6EDF7]',
-      border: 'border-[#1E2635]',
-      bg: 'bg-[#181F2E]',
-      iconBg: 'bg-[#0B0E14] text-[#38BDF8] border border-[#1E2635]',
-    },
+  const dotColor =
+    status === 'healthy'
+      ? 'bg-[#73BF69]'
+      : status === 'warning'
+      ? 'bg-[#FF9830]'
+      : status === 'critical'
+      ? 'bg-[#F2495C]'
+      : 'bg-[#9CA3AF]';
+
+  const renderSparkline = (data: number[]) => {
+    if (data.length < 2) return null;
+    const width = 64;
+    const height = 20;
+    const min = Math.min(...data);
+    const max = Math.max(...data);
+    const range = max - min || 1;
+    const points = data
+      .map((v, i) => {
+        const x = (i / (data.length - 1)) * width;
+        const y = height - ((v - min) / range) * (height - 4) - 2;
+        return `${x.toFixed(1)},${y.toFixed(1)}`;
+      })
+      .join(' ');
+
+    return (
+      <svg width={width} height={height} className="shrink-0 overflow-visible" aria-hidden="true">
+        <polyline
+          fill="none"
+          stroke="#3C8BCE"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          points={points}
+        />
+      </svg>
+    );
   };
 
-  const theme = colorMap[statusColor] || colorMap.healthy;
-
   return (
-    <div className="p-4 bg-[#121722] border border-[#1E2635] hover:border-[#2C374D] rounded font-sans transition-colors">
-      <div className="flex items-center justify-between mb-2">
-        <span className="text-[10px] font-semibold text-[#8B97AB] uppercase tracking-[0.06em]">
+    <div className="p-4 bg-[#232427] border border-[#33353A] rounded font-sans flex flex-col justify-between gap-2">
+      <div className="flex items-center gap-2 min-w-0">
+        <span
+          className={`w-2.5 h-2.5 rounded-full shrink-0 ${dotColor}`}
+          title={tooltip || title}
+          aria-label={tooltip || status}
+        />
+        <span className="text-sm font-medium text-[#9CA3AF] truncate" title={tooltip}>
           {title}
         </span>
-        <div className={`p-1.5 rounded ${theme.iconBg}`}>
-          <Icon className="w-3.5 h-3.5" />
-        </div>
       </div>
 
-      <div className="flex items-baseline justify-between">
-        <div className="flex items-baseline space-x-2">
-          <span className={`text-[26px] font-semibold tracking-[-0.03em] leading-[30px] font-mono ${theme.text}`}>
-            {value}
-          </span>
-          {subValue && (
-            <span className="text-[11px] text-[#8B97AB] font-normal">
-              {subValue}
-            </span>
-          )}
-        </div>
-
-        {badgeText && (
-          <span className={`text-[10px] px-2 py-0.5 rounded font-semibold tracking-[0.04em] border uppercase font-sans ${theme.bg} ${theme.text} ${theme.border}`}>
-            {badgeText}
-          </span>
+      <div className="flex items-end justify-between gap-2">
+        {hasData && value !== undefined && value !== null && value !== '' ? (
+          <div>
+            <div className="text-2xl leading-7 font-mono font-semibold text-[#E5E7EB]">
+              {value}
+            </div>
+            {subText && (
+              <div className="text-[13px] text-[#9CA3AF] mt-1">{subText}</div>
+            )}
+          </div>
+        ) : (
+          <div>
+            <div className="text-xl leading-6 font-mono text-[#9CA3AF]">—</div>
+            <div className="text-[13px] text-[#9CA3AF] mt-1">No data</div>
+          </div>
         )}
-      </div>
 
-      {trend && (
-        <div className="mt-2.5 text-[11px] text-[#8B97AB] flex items-center justify-between border-t border-[#1E2635] pt-2">
-          <span>{trend}</span>
-          <span className="text-[#8B97AB] font-mono text-[10px]">1s tick</span>
-        </div>
-      )}
+        {hasData && sparkline && sparkline.length >= 2 && renderSparkline(sparkline)}
+      </div>
     </div>
   );
 };

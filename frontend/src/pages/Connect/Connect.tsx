@@ -23,8 +23,8 @@ export const Connect: React.FC = () => {
 
   return (
     <div className="p-6 space-y-6 max-w-5xl">
-      <div className="flex items-center gap-3 border-b border-[#1E2635] pb-4">
-        <PlugZap className="w-6 h-6 text-[#38BDF8]" />
+      <div className="flex items-center gap-3 border-b border-[#33353A] pb-4">
+        <PlugZap className="w-6 h-6 text-[#3C8BCE]" />
         <div><h1 className="text-xl font-bold text-white">Connect your app</h1>
           <p className="text-xs text-gray-400">No registration is required. Push OTLP or expose Prometheus metrics.</p></div>
       </div>
@@ -40,7 +40,7 @@ export const Connect: React.FC = () => {
 };
 
 const Snippet: React.FC<{ title: string; value: string; onCopy: (value: string) => void }> = ({ title, value, onCopy }) => (
-  <section className="bg-[#121722] border border-[#1E2635] rounded-lg p-4">
+  <section className="bg-[#232427] border border-[#33353A] rounded p-4">
     <div className="flex justify-between items-center mb-2"><h2 className="text-sm font-semibold text-white">{title}</h2>
       <button onClick={() => onCopy(value)} className="text-gray-400 hover:text-white" title="Copy"><Copy className="w-4 h-4" /></button>
     </div>
