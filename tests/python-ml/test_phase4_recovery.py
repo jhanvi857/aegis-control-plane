@@ -185,8 +185,8 @@ class TestPhase4RecoveryPlanner(unittest.TestCase):
         self.assertEqual(plan["cyclic_dependency_groups"], [["database", "worker"]])
         self.assertTrue(plan["risk"]["requires_approval"])
 
-    def test_live_prediction_engine_action_selection(self):
-        """The shared baseline emits evidence-linked recovery recommendations."""
+    def test_live_prediction_engine_requires_saturation_signals_before_action(self):
+        """Incomplete legacy metrics cannot create an incident or recovery plan."""
         from serving.baseline_engine import PredictionEngine
 
         graph_representation = {
@@ -202,13 +202,9 @@ class TestPhase4RecoveryPlanner(unittest.TestCase):
         engine.incident_models = None
         prediction = engine.predict(graph_representation, target_node_id="worker")
         self.assertEqual(prediction["engine"], "baseline")
-        self.assertTrue(prediction["root_causes"])
-        self.assertIn("inconclusive", prediction["root_causes"][0]["uncertainty"])
-        plan = prediction["recovery_plan"]
-        self.assertIsNotNone(plan)
-        self.assertGreater(len(plan["actions"]), 0)
-        self.assertEqual(plan["actions"][0]["target_node_id"], "worker")
-        self.assertTrue(plan["actions"][0]["requires_approval"])
+        self.assertEqual(prediction["root_causes"], [])
+        self.assertIsNone(prediction["recovery_plan"])
+        self.assertEqual(prediction["detections"]["worker"]["status"], "UNKNOWN")
 
     def test_undeclared_action_is_never_planned(self):
         planner = RecoveryPlanBuilder()
