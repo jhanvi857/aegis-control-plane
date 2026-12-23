@@ -568,12 +568,13 @@ func (p *PostgresStore) UpdateRecoveryExecution(ctx context.Context, exec *Recov
 	query := `
 		UPDATE recovery_executions SET
 			status = $1, duration_ms = $2, duration_str = $3, metrics_after = $4,
-			risk_after = $5, escalated_action = $6, error_message = $7, completed_at = $8
-		WHERE id = $9
+			risk_after = $5, escalated_action = $6, error_message = $7, completed_at = $8,
+			approver = COALESCE(NULLIF($9, ''), approver)
+		WHERE id = $10
 	`
 	res, err := p.db.ExecContext(ctx, query,
 		exec.Status, exec.DurationMs, exec.DurationStr, string(afterJSON),
-		exec.RiskAfter, exec.EscalatedAction, exec.ErrorMessage, exec.CompletedAt, exec.ID,
+		exec.RiskAfter, exec.EscalatedAction, exec.ErrorMessage, exec.CompletedAt, exec.Approver, exec.ID,
 	)
 	if err != nil {
 		return err

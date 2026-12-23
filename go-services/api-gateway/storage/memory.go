@@ -425,6 +425,9 @@ func (m *MemoryStore) UpdateRecoveryExecution(ctx context.Context, exec *Recover
 	if exec.ErrorMessage != "" {
 		existing.ErrorMessage = exec.ErrorMessage
 	}
+	if exec.Approver != "" {
+		existing.Approver = exec.Approver
+	}
 	if exec.CompletedAt != nil {
 		existing.CompletedAt = exec.CompletedAt
 	}

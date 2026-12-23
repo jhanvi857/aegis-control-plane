@@ -175,6 +175,7 @@ func TestExecuteRecovery_CannotBypassWithClientFlags(t *testing.T) {
 
 func TestApproveRecoveryUsesAuthenticatedApproverIdentity(t *testing.T) {
 	setupTestState()
+	store := GetAuthStore()
 
 	// The identity comes from the authenticated request, not a client supplied email.
 	payload, _ := json.Marshal(map[string]interface{}{
@@ -196,6 +197,9 @@ func TestApproveRecoveryUsesAuthenticatedApproverIdentity(t *testing.T) {
 	}
 	if got := State.ApprovedRecords["rec-scale-node-a"].Approver; got != "admin@aegis" {
 		t.Fatalf("approval should be attributed to authenticated operator, got %q", got)
+	}
+	if persisted, err := store.GetRecoveryExecution(context.Background(), "rec-scale-node-a"); err != nil || persisted.Status != "Approved" || persisted.Approver != "admin@aegis" {
+		t.Fatalf("approval state should persist with authenticated operator, record=%+v err=%v", persisted, err)
 	}
 
 	spoofedPayload, _ := json.Marshal(map[string]interface{}{
@@ -321,6 +325,18 @@ func TestExecuteRecovery_NewActionsDryRunApprovalAndUnsupported(t *testing.T) {
 		if execRr.Code != http.StatusOK {
 			t.Fatalf("%s approved execution expected 200, got %d: %s", action, execRr.Code, execRr.Body.String())
 		}
+		// Isolate each action policy case from the persistent service cooldown.
+		if action != "CIRCUIT_BREAK" {
+			store = storage.NewMemoryStore()
+			SetAuthStore(store)
+			if err := store.UpsertService(context.Background(), &storage.TopologyService{
+				ID: "node-b", Name: "Node B", MonitoringMode: "auto_remediate",
+				RecoveryBinding: &storage.RecoveryBinding{Executor: "webhook", Target: "node-b", BaseURL: server.URL,
+					AllowedActions: []string{"KILL_BLOCKING_QUERY", "FAILOVER", "CIRCUIT_BREAK"}},
+			}); err != nil {
+				t.Fatal(err)
+			}
+		}
 	}
 	WaitForRecoveryVerifications()
 	if webhookCalls != 3 {
@@ -328,6 +344,15 @@ func TestExecuteRecovery_NewActionsDryRunApprovalAndUnsupported(t *testing.T) {
 	}
 
 	// 4. Unsupported response from adapter/webhook returns 501, never success
+	store = storage.NewMemoryStore()
+	SetAuthStore(store)
+	if err := store.UpsertService(context.Background(), &storage.TopologyService{
+		ID: "node-b", Name: "Node B", MonitoringMode: "auto_remediate",
+		RecoveryBinding: &storage.RecoveryBinding{Executor: "webhook", Target: "node-b", BaseURL: server.URL,
+			AllowedActions: []string{"KILL_BLOCKING_QUERY", "FAILOVER", "CIRCUIT_BREAK"}},
+	}); err != nil {
+		t.Fatal(err)
+	}
 	Safety.Reset()
 	unsupBody, _ := json.Marshal(map[string]interface{}{
 		"actionId":        "rec-kill_blocking_query-node-b",
@@ -349,6 +374,7 @@ func TestExecuteRecovery_NewActionsDryRunApprovalAndUnsupported(t *testing.T) {
 func TestContractCircuitBreakEndToEnd(t *testing.T) {
 	InitState()
 	Safety.Reset()
+	Safety.SetVerificationWindow(500 * time.Millisecond)
 	store := storage.NewMemoryStore()
 	SetAuthStore(store)
 
@@ -440,19 +466,22 @@ func TestContractCircuitBreakEndToEnd(t *testing.T) {
 		t.Fatal("expected payments circuit breaker to be open after CIRCUIT_BREAK execution")
 	}
 
-	// 3. Simulate fresh post-action telemetry confirming recovery after breaker tripped
-	time.Sleep(15 * time.Millisecond)
-	now := time.Now()
-	State.mu.Lock()
-	svc := State.Services["payments"]
-	svc.Status = "healthy"
-	svc.DataStatus = "fresh"
-	svc.ErrorRate = 0.01
-	svc.Latency = 25.0
-	svc.LastIngestTime = now
-	svc.ObservedSignals = []string{"error_rate", "latency"}
-	svc.SignalLastSeen = map[string]time.Time{"error_rate": now, "latency": now}
-	State.mu.Unlock()
+	// 3. Supply three distinct post-action telemetry windows.
+	base := time.Now().Add(10 * time.Second)
+	for i := 0; i < 3; i++ {
+		now := base.Add(time.Duration(i*10) * time.Second)
+		State.mu.Lock()
+		svc := State.Services["payments"]
+		svc.Status = "healthy"
+		svc.DataStatus = "fresh"
+		svc.ErrorRate = 0.01
+		svc.Latency = 25.0
+		svc.LastIngestTime = now
+		svc.ObservedSignals = []string{"error_rate", "latency"}
+		svc.SignalLastSeen = map[string]time.Time{"error_rate": now, "latency": now}
+		State.mu.Unlock()
+		time.Sleep(120 * time.Millisecond)
+	}
 
 	WaitForRecoveryVerifications()
 
@@ -462,6 +491,35 @@ func TestContractCircuitBreakEndToEnd(t *testing.T) {
 	}
 	if execs[0].Status != "Verified" {
 		t.Fatalf("expected Verified status after fresh post-action telemetry, got %q", execs[0].Status)
+	}
+}
+
+func TestVerificationRequiresThreeConsecutiveHealthyWindows(t *testing.T) {
+	if !hasThreeHealthyVerificationWindows(map[int64]bool{10: true, 11: true, 12: true}) {
+		t.Fatal("three consecutive healthy windows should verify recovery")
+	}
+	if hasThreeHealthyVerificationWindows(map[int64]bool{10: true, 11: false, 12: true, 13: true}) {
+		t.Fatal("an unhealthy window must prevent verification")
+	}
+	if hasThreeHealthyVerificationWindows(map[int64]bool{10: true, 12: true, 14: true}) {
+		t.Fatal("non-consecutive windows must not verify recovery")
+	}
+}
+
+func TestPersistedRecoveryCooldownBlocksRecentAttempt(t *testing.T) {
+	store := storage.NewMemoryStore()
+	started := time.Now().Add(-time.Minute)
+	if err := store.CreateRecoveryExecution(context.Background(), &storage.RecoveryExecution{
+		ID: "recent-plan", PlanID: "recent-plan", ActionID: "recent-action", TargetServiceID: "node-a",
+		Status: "Verified", StartedAt: started,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if !persistedRecoveryCooldown(context.Background(), store, "node-a", time.Now(), 5*time.Minute) {
+		t.Fatal("recent persisted attempt should remain in cooldown")
+	}
+	if persistedRecoveryCooldown(context.Background(), store, "node-b", time.Now(), 5*time.Minute) {
+		t.Fatal("cooldown must be scoped to the affected service")
 	}
 }
 

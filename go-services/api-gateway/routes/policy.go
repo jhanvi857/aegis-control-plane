@@ -289,7 +289,7 @@ type SafetyLimitsManager struct {
 }
 
 var Safety = &SafetyLimitsManager{
-	ServiceCooldown:    30 * time.Second,
+	ServiceCooldown:    5 * time.Minute,
 	MaxConcurrent:      2,
 	BlastRadiusBudget:  5,
 	LastActionTimes:    make(map[string]time.Time),
@@ -302,7 +302,7 @@ func (s *SafetyLimitsManager) Reset() {
 	defer s.mu.Unlock()
 	s.LastActionTimes = make(map[string]time.Time)
 	s.InFlightActions = make(map[string]*InFlightAction)
-	s.ServiceCooldown = 30 * time.Second
+	s.ServiceCooldown = 5 * time.Minute
 	s.MaxConcurrent = 2
 	s.BlastRadiusBudget = 5
 	if flag.Lookup("test.v") != nil {
