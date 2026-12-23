@@ -5,6 +5,23 @@ min_baseline_samples: 8
 history_limit: 120
 robust_z_threshold: 4.0
 
+# Deterministic incident gate. All five signals must be fresh for each window.
+saturation:
+  windows: 3
+  max_age_seconds: 30
+  defaults:
+    slo_ms: 500
+    cpu_limit: 85
+    error_limit: 0.05
+    queue_limit: 10
+# Optional overrides keyed by exact OpenTelemetry service.name.
+#  services:
+#    checkout:
+#      slo_ms: 400
+#      cpu_limit: 80
+#      error_limit: 0.02
+#      queue_limit: 25
+
 signals:
   cpu_usage:
     threshold: 85.0

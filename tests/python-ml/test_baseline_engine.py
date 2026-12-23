@@ -55,7 +55,7 @@ class TestBaselineEngine(unittest.TestCase):
         self.assertIsNone(result["recovery_plan"])
         self.assertTrue(len(result["fallback_reason"]) > 0)
 
-    def test_detected_symptom_has_evidence_and_rca_stays_uncertain(self):
+    def test_single_metric_symptom_is_unknown_without_required_signals(self):
         engine = PredictionEngine()
         engine.incident_models = None
         engine.incident_models_load_error = "forced baseline for test"
@@ -70,23 +70,15 @@ class TestBaselineEngine(unittest.TestCase):
             },
         })
         self.assertEqual(result["engine"], "baseline")
-        self.assertEqual(len(result["root_causes"]), 1)
-        candidate = result["root_causes"][0]
-        self.assertEqual(candidate["node_id"], "dependency")
-        self.assertIn("error_rate", candidate["contributing_metrics"])
-        self.assertGreater(candidate["ranking_score"], 0)
-        self.assertEqual(candidate["probability"], 0.0)
-        self.assertIn("does not establish causality", candidate["explanation"])
-        self.assertIn("inconclusive", candidate["uncertainty"])
-        plan = result["recovery_plan"]
-        if plan:
-            self.assertTrue(all(action["target_node_id"] == "dependency" for action in plan["actions"]))
+        self.assertEqual(result["root_causes"], [])
+        self.assertEqual(result["recovery_plan"], None)
+        self.assertEqual(result["detections"]["dependency"]["status"], "UNKNOWN")
 
-    def test_trained_model_inference_path(self):
+    def test_trained_model_is_excluded_from_live_decision_path(self):
         with tempfile.TemporaryDirectory() as tmpdir:
             model_path = os.path.join(tmpdir, "incident_models.joblib")
             _write_synthetic_model_artifact(model_path)
-            with patch.dict(os.environ, {"AEGIS_MODEL_PATH": model_path}):
+            with patch.dict(os.environ, {"AEGIS_MODEL_PATH": model_path, "AEGIS_ENGINE": "trained"}):
                 engine = PredictionEngine()
                 result = engine.predict({
                     "node_ids": ["worker"],
@@ -103,10 +95,9 @@ class TestBaselineEngine(unittest.TestCase):
                         "edges": [],
                     },
                 })
-                self.assertTrue(result["engine"].startswith("trained:"))
-                self.assertEqual(result["fallback_reason"], "")
-                self.assertTrue(len(result["failure_predictions"]) > 0)
-                self.assertTrue(len(result["root_causes"]) > 0)
+                self.assertEqual(result["engine"], "baseline")
+                self.assertIn("disabled in the deterministic decision path", result["fallback_reason"])
+                self.assertEqual(result["root_causes"], [])
 
     def test_configured_engine_baseline_fallback(self):
         with patch.dict(os.environ, {"AEGIS_ENGINE": "baseline"}):
@@ -129,7 +120,7 @@ class TestBaselineEngine(unittest.TestCase):
             self.assertIn("AEGIS_ENGINE=baseline", result["fallback_reason"])
 
     def test_fallback_when_artifact_missing(self):
-        with patch.dict(os.environ, {"AEGIS_MODEL_PATH": "non_existent_model.joblib"}):
+        with patch.dict(os.environ, {"AEGIS_MODEL_PATH": "non_existent_model.joblib", "AEGIS_ENGINE": "trained"}):
             engine = PredictionEngine()
             result = engine.predict({
                 "node_ids": ["worker"],
@@ -139,13 +130,13 @@ class TestBaselineEngine(unittest.TestCase):
                 },
             })
             self.assertEqual(result["engine"], "baseline")
-            self.assertIn("artifact file not found", result["fallback_reason"])
+            self.assertIn("disabled in the deterministic decision path", result["fallback_reason"])
 
     def test_fallback_when_coverage_below_minimum(self):
         with tempfile.TemporaryDirectory() as tmpdir:
             model_path = os.path.join(tmpdir, "incident_models.joblib")
             _write_synthetic_model_artifact(model_path)
-            with patch.dict(os.environ, {"AEGIS_MODEL_PATH": model_path}):
+            with patch.dict(os.environ, {"AEGIS_MODEL_PATH": model_path, "AEGIS_ENGINE": "trained"}):
                 engine = PredictionEngine()
                 result = engine.predict({
                     "node_ids": ["worker"],
@@ -155,7 +146,7 @@ class TestBaselineEngine(unittest.TestCase):
                     },
                 })
                 self.assertEqual(result["engine"], "baseline")
-                self.assertIn("coverage", result["fallback_reason"])
+                self.assertIn("disabled in the deterministic decision path", result["fallback_reason"])
 
     def test_fallback_when_artifact_corrupt(self):
         import tempfile
@@ -163,7 +154,7 @@ class TestBaselineEngine(unittest.TestCase):
             f.write(b"not a valid joblib file content")
             corrupt_path = f.name
         try:
-            with patch.dict(os.environ, {"AEGIS_MODEL_PATH": corrupt_path}):
+            with patch.dict(os.environ, {"AEGIS_MODEL_PATH": corrupt_path, "AEGIS_ENGINE": "trained"}):
                 engine = PredictionEngine()
                 self.assertIsNone(engine.incident_models)
                 self.assertIn("corrupt or invalid artifact", engine.incident_models_load_error)
