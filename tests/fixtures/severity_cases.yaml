@@ -1,0 +1,51 @@
+rules:
+  latency_ms: {threshold: 100, direction: high, unit: ms}
+  cpu_usage: {threshold: 80, direction: high, unit: percent}
+  error_rate: {threshold: 0.1, direction: high, unit: ratio}
+services:
+  override-service:
+    signals:
+      latency_ms: {threshold: 120, direction: high, unit: ms}
+cases:
+  - name: 99-to-123-ms-single-spike
+    service: latency-service
+    observations: [{latency_ms: 99}, {latency_ms: 123}]
+    expected: info
+  - name: one-spike
+    service: latency-service
+    observations: [{latency_ms: 123}]
+    expected: info
+  - name: sustained-slow-dependency
+    service: dependency-service
+    observations: [{latency_ms: 123}, {latency_ms: 123}, {latency_ms: 123}]
+    expected: warning
+  - name: overload
+    service: overloaded-service
+    observations: [{latency_ms: 250, cpu_usage: 90}, {latency_ms: 250, cpu_usage: 90}, {latency_ms: 250, cpu_usage: 90}]
+    expected: critical
+  - name: all-errors-normal-cpu
+    service: error-service
+    observations: [{error_rate: 1, cpu_usage: 40}, {error_rate: 1, cpu_usage: 40}, {error_rate: 1, cpu_usage: 40}]
+    expected: critical
+  - name: one-failure-out-of-three
+    service: low-volume-service
+    request_count: 3
+    observations: [{error_rate: 0.333}]
+    expected: unknown
+  - name: stale-data
+    service: stale-service
+    stale: true
+    observations: [{latency_ms: 250}]
+    expected: unknown
+  - name: missing-metrics
+    service: empty-service
+    observations: [{}]
+    expected: unknown
+  - name: recovery-to-healthy
+    service: recovery-service
+    observations: [{latency_ms: 150}, {latency_ms: 150}, {latency_ms: 150}, {latency_ms: 50}]
+    expected: healthy
+  - name: per-service-override
+    service: override-service
+    observations: [{latency_ms: 121}, {latency_ms: 121}, {latency_ms: 121}]
+    expected: warning
