@@ -1,5 +1,6 @@
 function normalizeApiBaseUrl(value: string | undefined): string {
-  const configured = (value || 'http://localhost:8000/api').trim().replace(/\/+$/, '');
+  const fallback = import.meta.env.PROD ? '/api' : 'http://localhost:8000/api';
+  const configured = (value || fallback).trim().replace(/\/+$/, '');
   if (!value) {
     return configured;
   }

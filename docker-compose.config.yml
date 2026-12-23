@@ -1,0 +1,8 @@
+services:
+  api-gateway:
+    environment:
+      TOPOLOGY_PATH: /etc/aegis/topology.yaml
+      AEGIS_METRIC_MAPPING_FILE: /etc/aegis/metric_mapping.yaml
+    volumes:
+      - ${AEGIS_TOPOLOGY_FILE:-./topology.yaml}:/etc/aegis/topology.yaml:ro
+      - ${AEGIS_METRIC_MAPPING_HOST_FILE:-./metric_mapping.yaml}:/etc/aegis/metric_mapping.yaml:ro
