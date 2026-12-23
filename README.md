@@ -238,6 +238,32 @@ To enable the real Docker executor (mounting the Docker daemon socket):
 docker compose -f docker-compose.yml -f docker-compose.recovery-docker.yml --profile core up --build -d
 ```
 
+The recovery Docker override runs `recovery-engine` as UID 0 and mounts `/var/run/docker.sock`. Access to that socket gives the executor root-level control of the Docker host. Enable it only when that access is intended.
+
+### GHCR Deployment
+
+The published images can be started from a directory containing only the Compose files:
+
+```bash
+docker compose -f docker-compose.ghcr.yml up -d
+```
+
+The defaults use local-only credentials and bind published ports to `127.0.0.1`. Change the database and admin passwords before use. If you expose OTLP ingestion by setting `AEGIS_BIND_ADDR=0.0.0.0`, set `AEGIS_INGEST_TOKEN` so intake requests require `x-aegis-token` authentication.
+
+To provide your own topology, metric mapping, and shared detection rules, put `topology.yaml`, `metric_mapping.yaml`, and `detection_rules.yaml` in the current directory and add the config override:
+
+```bash
+docker compose -f docker-compose.ghcr.yml -f docker-compose.ghcr.config.yml up -d
+```
+
+The executor override also works with the GHCR Compose file:
+
+```bash
+docker compose -f docker-compose.ghcr.yml -f docker-compose.recovery-docker.yml up -d
+```
+
+This override runs the executor as root and mounts `/var/run/docker.sock`, which grants root-level control of the Docker host.
+
 ### 3. How to Connect an Application
 
 #### Option A: OpenTelemetry Push

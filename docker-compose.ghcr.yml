@@ -1,0 +1,102 @@
+networks:
+  aegis-net:
+    driver: bridge
+
+volumes:
+  aegis_pgdata:
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: aegis-postgres
+    networks:
+      - aegis-net
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-aegis}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-aegis_db}
+    volumes:
+      - aegis_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-aegis} -d ${POSTGRES_DB:-aegis_db}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  python-ml:
+    image: ${AEGIS_IMAGE_REPO:-ghcr.io/jhanvi857/aegis-control-plane}/python-ml:${AEGIS_VERSION:-latest}
+    container_name: aegis-python-ml
+    networks:
+      - aegis-net
+    environment:
+      PORT: "50051"
+      OMP_NUM_THREADS: ${OMP_NUM_THREADS:-2}
+      AEGIS_DETECTION_CONFIG: /app/configs/detection_rules.example.yaml
+      AEGIS_ENGINE: ${AEGIS_ENGINE:-baseline}
+      AEGIS_ML_MODEL_PATH: /app/models/incident_models.joblib
+    mem_limit: 2g
+    cpus: 2
+
+  recovery-engine:
+    image: ${AEGIS_IMAGE_REPO:-ghcr.io/jhanvi857/aegis-control-plane}/recovery-engine:${AEGIS_VERSION:-latest}
+    container_name: aegis-recovery-engine
+    networks:
+      - aegis-net
+    environment:
+      PORT: "8092"
+      PYTHON_GRPC_ADDR: "python-ml:50051"
+      AEGIS_ENABLE_DOCKER_EXECUTOR: ${AEGIS_ENABLE_DOCKER_EXECUTOR:-false}
+      AEGIS_RECOVERY_TOKEN: ${AEGIS_RECOVERY_TOKEN:?set AEGIS_RECOVERY_TOKEN in .env}
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:8092/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    depends_on:
+      - python-ml
+
+  api-gateway:
+    image: ${AEGIS_IMAGE_REPO:-ghcr.io/jhanvi857/aegis-control-plane}/api-gateway:${AEGIS_VERSION:-latest}
+    container_name: aegis-api-gateway
+    networks:
+      - aegis-net
+    ports:
+      - "${AEGIS_BIND_ADDR:-127.0.0.1}:${API_GATEWAY_PORT:-8000}:8000"
+      # Bind OTLP intake to localhost by default. If exposing 4318 to other machines
+      # via AEGIS_BIND_ADDR=0.0.0.0, set AEGIS_INGEST_TOKEN to require x-aegis-token auth.
+      - "${AEGIS_BIND_ADDR:-127.0.0.1}:${AEGIS_OTLP_HTTP_PORT:-4318}:4318"
+    environment:
+      API_GATEWAY_PORT: "8000"
+      AEGIS_OTLP_HTTP_PORT: "4318"
+      AEGIS_PROM_URL: ${AEGIS_PROM_URL:-}
+      AEGIS_CONFIG_URL: ${AEGIS_CONFIG_URL:-}
+      AEGIS_CONFIG_FILE: ${AEGIS_CONFIG_FILE:-}
+      PYTHON_GRPC_ADDR: "python-ml:50051"
+      RECOVERY_ENGINE_URL: "http://recovery-engine:8092"
+      AEGIS_RECOVERY_TOKEN: ${AEGIS_RECOVERY_TOKEN:-local-compose-recovery-token-change-me}
+      AEGIS_INGEST_TOKEN: ${AEGIS_INGEST_TOKEN:-}
+      AEGIS_ENABLE_DOCKER_EXECUTOR: ${AEGIS_ENABLE_DOCKER_EXECUTOR:-false}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-aegis}:${POSTGRES_PASSWORD:-change-this-local-database-password}@postgres:5432/${POSTGRES_DB:-aegis_db}?sslmode=disable
+      AEGIS_BOOTSTRAP_ADMIN_EMAIL: ${AEGIS_BOOTSTRAP_ADMIN_EMAIL:-admin@enterprise.io}
+      AEGIS_BOOTSTRAP_ADMIN_PASSWORD: ${AEGIS_BOOTSTRAP_ADMIN_PASSWORD:?set AEGIS_BOOTSTRAP_ADMIN_PASSWORD in .env}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      python-ml:
+        condition: service_started
+      recovery-engine:
+        condition: service_healthy
+    mem_limit: 512m
+    cpus: 1
+
+  frontend:
+    image: ${AEGIS_IMAGE_REPO:-ghcr.io/jhanvi857/aegis-control-plane}/frontend:${AEGIS_VERSION:-latest}
+    container_name: aegis-frontend
+    networks:
+      - aegis-net
+    ports:
+      - "${AEGIS_BIND_ADDR:-127.0.0.1}:${AEGIS_FRONTEND_PORT:-5173}:80"
+    depends_on:
+      - api-gateway
+    mem_limit: 256m
+    cpus: 0.5

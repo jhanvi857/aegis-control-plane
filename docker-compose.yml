@@ -22,7 +22,7 @@ services:
       ZOOKEEPER_CLIENT_PORT: 2181
       ZOOKEEPER_TICK_TIME: 2000
     ports:
-      - "2181:2181"
+      - "${AEGIS_BIND_ADDR:-127.0.0.1}:2181:2181"
 
   kafka:
     image: confluentinc/cp-kafka:7.5.0
@@ -33,8 +33,8 @@ services:
     depends_on:
       - zookeeper
     ports:
-      - "9092:9092"
-      - "29092:29092"
+      - "${AEGIS_BIND_ADDR:-127.0.0.1}:9092:9092"
+      - "${AEGIS_BIND_ADDR:-127.0.0.1}:29092:29092"
     environment:
       KAFKA_BROKER_ID: 1
       KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
@@ -50,7 +50,7 @@ services:
     networks:
       - aegis-net
     ports:
-      - "6379:6379"
+      - "${AEGIS_BIND_ADDR:-127.0.0.1}:6379:6379"
     volumes:
       - redisdata:/data
 
@@ -84,7 +84,7 @@ services:
     networks:
       - aegis-net
     ports:
-      - "8080:8080"
+      - "${AEGIS_BIND_ADDR:-127.0.0.1}:8080:8080"
     environment:
       PORT: "8080"
       TOPOLOGY_PATH: /etc/aegis/topology.yaml
@@ -108,7 +108,7 @@ services:
     networks:
       - aegis-net
     ports:
-      - "8081:8081"
+      - "${AEGIS_BIND_ADDR:-127.0.0.1}:8081:8081"
     environment:
       NODE_ID: "node-a"
       PORT: "8081"
@@ -127,7 +127,7 @@ services:
     networks:
       - aegis-net
     ports:
-      - "8082:8082"
+      - "${AEGIS_BIND_ADDR:-127.0.0.1}:8082:8082"
     environment:
       NODE_ID: "node-b"
       PORT: "8082"
@@ -146,7 +146,7 @@ services:
     networks:
       - aegis-net
     ports:
-      - "8083:8083"
+      - "${AEGIS_BIND_ADDR:-127.0.0.1}:8083:8083"
     environment:
       NODE_ID: "node-c"
       PORT: "8083"
@@ -165,7 +165,7 @@ services:
     networks:
       - aegis-net
     ports:
-      - "8084:8084"
+      - "${AEGIS_BIND_ADDR:-127.0.0.1}:8084:8084"
     environment:
       NODE_ID: "node-d"
       PORT: "8084"
@@ -204,7 +204,7 @@ services:
     networks:
       - aegis-net
     ports:
-      - "8090:8090"
+      - "${AEGIS_BIND_ADDR:-127.0.0.1}:8090:8090"
     environment:
       PORT: "8090"
       KAFKA_BROKERS: "kafka:29092"
@@ -267,8 +267,8 @@ services:
     networks:
       - aegis-net
     ports:
-      - "8000:8000"
-      - "${AEGIS_OTLP_HTTP_PORT:-4318}:4318"
+      - "${AEGIS_BIND_ADDR:-127.0.0.1}:${API_GATEWAY_PORT:-8000}:8000"
+      - "${AEGIS_BIND_ADDR:-127.0.0.1}:${AEGIS_OTLP_HTTP_PORT:-4318}:4318"
     environment:
       API_GATEWAY_PORT: "8000"
       AEGIS_OTLP_HTTP_PORT: "4318"
@@ -277,6 +277,7 @@ services:
       AEGIS_CONFIG_FILE: ${AEGIS_CONFIG_FILE:-}
       TOPOLOGY_PATH: /etc/aegis/topology.yaml
       AEGIS_METRIC_MAPPING_FILE: /etc/aegis/metric_mapping.yaml
+      AEGIS_DETECTION_CONFIG: /etc/aegis/detection_rules.yaml
       PYTHON_GRPC_ADDR: "python-ml:50051"
       CHAOS_ENGINE_URL: "http://chaos-engine:8091"
       RECOVERY_ENGINE_URL: "http://recovery-engine:8092"
@@ -298,6 +299,7 @@ services:
     volumes:
       - ${AEGIS_TOPOLOGY_FILE:-./configs/topology.generic.yaml}:/etc/aegis/topology.yaml:ro
       - ./configs/metric_mapping.yaml:/etc/aegis/metric_mapping.yaml:ro
+      - ${AEGIS_DETECTION_CONFIG_FILE:-./configs/detection_rules.example.yaml}:/etc/aegis/detection_rules.yaml:ro
 
   frontend:
     build:
@@ -308,7 +310,7 @@ services:
     networks:
       - aegis-net
     ports:
-      - "5173:80"
+      - "${AEGIS_BIND_ADDR:-127.0.0.1}:${AEGIS_FRONTEND_PORT:-5173}:80"
     depends_on:
       - api-gateway
     mem_limit: 256m

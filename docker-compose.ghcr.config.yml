@@ -1,0 +1,16 @@
+services:
+  python-ml:
+    environment:
+      AEGIS_DETECTION_CONFIG: /etc/aegis/detection_rules.yaml
+    volumes:
+      - ${AEGIS_DETECTION_CONFIG_FILE:-./detection_rules.yaml}:/etc/aegis/detection_rules.yaml:ro
+
+  api-gateway:
+    environment:
+      AEGIS_DETECTION_CONFIG: /etc/aegis/detection_rules.yaml
+      TOPOLOGY_PATH: /etc/aegis/topology.yaml
+      AEGIS_METRIC_MAPPING_FILE: /etc/aegis/metric_mapping.yaml
+    volumes:
+      - ${AEGIS_DETECTION_CONFIG_FILE:-./detection_rules.yaml}:/etc/aegis/detection_rules.yaml:ro
+      - ${AEGIS_TOPOLOGY_FILE:-./topology.yaml}:/etc/aegis/topology.yaml:ro
+      - ${AEGIS_METRIC_MAPPING_HOST_FILE:-./metric_mapping.yaml}:/etc/aegis/metric_mapping.yaml:ro
