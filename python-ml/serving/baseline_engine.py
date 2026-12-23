@@ -11,6 +11,7 @@ from typing import Any, Deque, Dict, List, Mapping, Optional, Tuple
 import networkx as nx
 
 from detection.service_detector import ServiceDetector, group_metric_points
+from detection.saturation_detector import SaturationDetector
 from decision_engine.diagnosis import diagnose_fault
 from recovery_planner.plan_builder import RecoveryPlanBuilder
 from serving.incident_models import IncidentModels
@@ -28,6 +29,7 @@ class PredictionEngine:
         del checkpoint_path  # Kept for backwards-compatible construction only.
         detector_config = os.environ.get("AEGIS_DETECTION_CONFIG", "").strip()
         self.detector = ServiceDetector.from_yaml(detector_config) if detector_config else ServiceDetector()
+        self.saturation_detector = SaturationDetector.from_yaml(detector_config) if detector_config else SaturationDetector()
         self.plan_builder = RecoveryPlanBuilder()
         self.incident_models, self.incident_models_load_error = IncidentModels.load_configured()
         self._metric_windows: Dict[Tuple[str, str], Deque[Tuple[float, float]]] = defaultdict(
@@ -51,6 +53,7 @@ class PredictionEngine:
 
         metrics_by_service: Dict[str, Dict[str, float]] = {}
         observed_at_by_service: Dict[str, datetime] = {}
+        observed_metric_at: Dict[str, Dict[str, datetime]] = defaultdict(dict)
         capabilities_by_node: Dict[str, List[str]] = {}
         for node in nodes:
             service_id = str(node.get("id", ""))
@@ -86,6 +89,13 @@ class PredictionEngine:
                     ts_sec = now.timestamp()
                 canonical_metric = self.detector._canonical_name(str(raw_metric))
                 batch_series[(str(service_id), canonical_metric)].append((ts_sec, val))
+                try:
+                    metric_time = datetime.fromtimestamp(ts_sec, tz=timezone.utc)
+                    old_time = observed_metric_at[str(service_id)].get(canonical_metric)
+                    if old_time is None or metric_time > old_time:
+                        observed_metric_at[str(service_id)][canonical_metric] = metric_time
+                except (ValueError, OSError, OverflowError):
+                    pass
             for key, pts in batch_series.items():
                 pts.sort(key=lambda item: item[0])
                 window = self._metric_windows[key]
@@ -139,23 +149,22 @@ class PredictionEngine:
                 if service_id not in service_ids:
                     service_ids.append(service_id)
 
-        # Baseline ServiceDetector evaluation
+        # Deterministic multi-signal evaluation; the legacy statistical detector
+        # remains available to callers but is not used to open incidents here.
         detections = {}
         for service_id in service_ids:
             observed = metrics_by_service.get(service_id, {})
-            if observed:
-                detections[service_id] = self.detector.observe(
-                    service_id, observed, observed_at=observed_at_by_service.get(service_id, now)
-                )
-                if service_id in derived_trace_error_rate:
-                    for evidence in detections[service_id]["evidence"]:
-                        if evidence["metric"] == "error_rate":
-                            evidence["source"] = "derived_from_trace_status"
-                            evidence["sample_count"] = trace_counts[service_id][0]
-
-        anomalies = [d for d in detections.values() if d["evidence"]]
+            detections[service_id] = self.saturation_detector.observe(
+                service_id, observed, observed_at_by_service.get(service_id, now),
+                observed_metric_at.get(service_id)
+            )
+        anomalies = [d for d in detections.values() if d["status"] == "SATURATION"]
         anomalies.sort(key=lambda item: (-item["score"], item["observed_at"], item["service_id"]))
         graph = nx.DiGraph()
+        for node in nodes:
+            service_id = str(node.get("id", ""))
+            if service_id:
+                graph.add_node(service_id, **{key: node[key] for key in ("metadata", "replicas", "max_replicas", "capabilities") if key in node})
         graph.add_nodes_from(service_ids)
         for edge in edges:
             source, target = edge.get("source"), edge.get("target")
@@ -186,23 +195,18 @@ class PredictionEngine:
                 "estimated_time_to_failure_sec": eta_by_service[service_id][0],
             }
             for service_id in service_ids
-            if service_id in detections
+            if service_id in detections and bool(metrics_by_service.get(service_id))
         ]
 
         plan = None
-        if generate_plan and root_causes:
-            observed_affected = sorted({item["service_id"] for item in anomalies})
-            plan = self.plan_builder.build_plan(
-                graph=graph,
-                root_causes=root_causes,
-                propagation_set=observed_affected,
-                telemetry_by_node=metrics_by_service,
-                capabilities_by_node=capabilities_by_node or None,
-            )
+        if generate_plan and anomalies:
+            # Keep action selection on the deterministic rulebook path. RCA
+            # candidates remain explanatory and cannot choose an action.
+            plan = self.plan_builder.build_detection_plan(anomalies[0], graph)
 
         # Engine selection policy:
-        # AEGIS_ENGINE defaults to "trained". "baseline" forces ServiceDetector.
-        configured_engine = os.environ.get("AEGIS_ENGINE", "trained").strip().lower()
+        # Trained models remain in the repository but are excluded from live decisions.
+        configured_engine = os.environ.get("AEGIS_ENGINE", "baseline").strip().lower()
 
         engine_name = "baseline"
         model_version = "service-baseline-v1"
@@ -211,9 +215,9 @@ class PredictionEngine:
 
         if configured_engine == "baseline":
             fallback_reason = "configured by AEGIS_ENGINE=baseline"
-            use_trained = False
         else:
-            use_trained = True
+            fallback_reason = "trained inference is disabled in the deterministic decision path"
+        use_trained = False
 
         if use_trained and self.incident_models is not None:
             try:

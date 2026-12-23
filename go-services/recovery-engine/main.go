@@ -24,6 +24,22 @@ type ApprovePlanRequest struct {
 	PlanID string `json:"plan_id"`
 }
 
+func assessPlanRisk(steps []RecoveryPlanStep) (string, float64, bool) {
+	if len(steps) == 0 {
+		return "HIGH", 1.0, true
+	}
+	// Caller supplied risk is advisory. Recovery policy owns this decision.
+	for _, step := range steps {
+		switch strings.ToUpper(strings.TrimSpace(step.ActionType)) {
+		case "SCALE_UP", "SCALE":
+			return "MEDIUM", 0.5, true
+		default:
+			return "HIGH", 0.85, true
+		}
+	}
+	return "HIGH", 1.0, true
+}
+
 func main() {
 	log.Println("[recovery-engine] Aegis Recovery Engine initializing (Phase 4)...")
 
@@ -43,6 +59,11 @@ func main() {
 	})
 
 	mux.HandleFunc("/plan/submit", func(w http.ResponseWriter, r *http.Request) {
+		token := strings.TrimSpace(os.Getenv("AEGIS_RECOVERY_TOKEN"))
+		if token == "" || strings.TrimSpace(r.Header.Get("X-Aegis-Recovery-Token")) != token {
+			http.Error(w, "Unauthorized", http.StatusUnauthorized)
+			return
+		}
 		if r.Method != http.MethodPost {
 			http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 			return
@@ -78,6 +99,8 @@ func main() {
 			return
 		}
 
+		req.RiskLevel, req.RiskScore, _ = assessPlanRisk(req.Steps)
+
 		autoApproved := approvalGate.RequestApproval(req.PlanID, req.RiskLevel, req.RiskScore, req.Steps)
 		w.Header().Set("Content-Type", "application/json")
 
@@ -109,10 +132,10 @@ func main() {
 		// Held pending human authorization
 		w.WriteHeader(http.StatusAccepted)
 		_ = json.NewEncoder(w).Encode(map[string]interface{}{
-			"status":   "held_for_approval",
-			"plan_id":  req.PlanID,
-			"risk":     req.RiskLevel,
-			"message":  "High-risk recovery action requires operator approval.",
+			"status":  "held_for_approval",
+			"plan_id": req.PlanID,
+			"risk":    req.RiskLevel,
+			"message": "High-risk recovery action requires operator approval.",
 		})
 	})
 
@@ -123,6 +146,11 @@ func main() {
 	})
 
 	mux.HandleFunc("/plan/approve", func(w http.ResponseWriter, r *http.Request) {
+		token := strings.TrimSpace(os.Getenv("AEGIS_RECOVERY_TOKEN"))
+		if token == "" || strings.TrimSpace(r.Header.Get("X-Aegis-Recovery-Token")) != token {
+			http.Error(w, "Unauthorized", http.StatusUnauthorized)
+			return
+		}
 		if r.Method != http.MethodPost {
 			http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 			return
@@ -139,8 +167,15 @@ func main() {
 			http.Error(w, err.Error(), http.StatusNotFound)
 			return
 		}
+		if plan.Status != "pending" {
+			http.Error(w, "plan is not awaiting approval", http.StatusConflict)
+			return
+		}
 
-		approvalGate.Approve(req.PlanID)
+		if !approvalGate.Approve(req.PlanID) {
+			http.Error(w, "plan approval could not be recorded", http.StatusConflict)
+			return
+		}
 		result, execErr := executor.ExecutePlan(context.Background(), plan.PlanID, plan.Steps)
 
 		w.Header().Set("Content-Type", "application/json")

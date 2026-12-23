@@ -32,7 +32,7 @@ RUN --mount=type=cache,target=/root/.cache/pip \
 COPY proto /app/proto
 COPY configs /app/configs
 COPY python-ml /app/python-ml
-COPY python-ml/artifacts /app/models
+RUN mkdir -p /app/models
 COPY --from=proto-builder /build/generated/ /app/python-ml/shared/pb/
 
 ENV PYTHONPATH=/app/python-ml:/app/python-ml/shared/pb \

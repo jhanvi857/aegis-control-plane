@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"net/http"
 	"os"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -38,6 +39,35 @@ func hasFreshHealthSignal(serviceID string, after time.Time) bool {
 	defer State.mu.RUnlock()
 	svc := State.Services[serviceID]
 	return svc != nil && (svc.SignalLastSeen["error_rate"].After(after) || svc.SignalLastSeen["latency"].After(after))
+}
+
+func hasThreeHealthyVerificationWindows(windows map[int64]bool) bool {
+	for bucket := range windows {
+		if windows[bucket] && windows[bucket+1] && windows[bucket+2] {
+			return true
+		}
+	}
+	return false
+}
+
+func persistedRecoveryCooldown(ctx context.Context, store storage.Store, serviceID string, now time.Time, cooldown time.Duration) bool {
+	if store == nil || cooldown <= 0 {
+		return false
+	}
+	executions, err := store.ListRecoveryExecutions(ctx, 500)
+	if err != nil {
+		return false
+	}
+	for _, execution := range executions {
+		if execution == nil || execution.TargetServiceID != serviceID || execution.StartedAt.IsZero() || now.Sub(execution.StartedAt) >= cooldown {
+			continue
+		}
+		switch strings.ToLower(execution.Status) {
+		case "dispatching", "verifying", "verified", "ineffective", "unverified", "failed", "unsupported":
+			return true
+		}
+	}
+	return false
 }
 
 func appendRecoveryVerificationAudit(store storage.Store, planID, targetID, status string) {
@@ -176,6 +206,16 @@ func ExecuteRecoveryHandler(w http.ResponseWriter, r *http.Request) {
 	rec, hasRecord := State.ApprovedRecords[req.ActionID]
 	isApproved := hasRecord || (req.ActionID != "" && State.ApprovedPlans[req.ActionID])
 	State.mu.RUnlock()
+	if !isApproved && req.ActionID != "" {
+		if store := GetAuthStore(); store != nil {
+			if persisted, err := store.GetRecoveryExecution(r.Context(), req.ActionID); err == nil && persisted.Status == "Approved" {
+				isApproved = true
+				rec = ApprovalRecord{ActionID: persisted.ActionID, TargetServiceID: persisted.TargetServiceID,
+					ActionType: persisted.ActionType, Approver: persisted.Approver}
+				hasRecord = true
+			}
+		}
+	}
 
 	if !exists || svc == nil {
 		w.Header().Set("Content-Type", "application/json")
@@ -294,8 +334,32 @@ func ExecuteRecoveryHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	if !allowed {
 		LogAudit(r, "recovery.disallowed", targetID, "REJECTED", "", fmt.Sprintf("action: %s", actionType), "BLOCKED", "Action not in allowed_actions")
-		http.Error(w, fmt.Sprintf("action %q is not allowed by the service recovery binding", actionType), http.StatusForbidden)
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusNotImplemented)
+		_ = json.NewEncoder(w).Encode(map[string]string{"status": "unsupported", "error": fmt.Sprintf("action %q is not supported by the service recovery binding", actionType)})
 		return
+	}
+	if strings.EqualFold(NormalizeActionType(actionType), "SCALE_UP") {
+		maxReplicas := regSvc.MaxReplicas
+		if maxReplicas <= 0 {
+			maxReplicas = svc.MaxReplicas
+		}
+		requested := svc.Replicas + 1
+		if raw := strings.TrimSpace(req.Parameters["replicas"]); raw != "" {
+			if parsed, parseErr := strconv.Atoi(raw); parseErr == nil {
+				requested = parsed
+			}
+		}
+		if maxReplicas <= svc.Replicas || requested <= svc.Replicas || requested > maxReplicas {
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusNotImplemented)
+			_ = json.NewEncoder(w).Encode(map[string]interface{}{"status": "unsupported", "error": "scale request exceeds the service replica limit", "replicas": svc.Replicas, "maxReplicas": maxReplicas})
+			return
+		}
+		if req.Parameters == nil {
+			req.Parameters = make(map[string]string)
+		}
+		req.Parameters["replicas"] = strconv.Itoa(requested)
 	}
 	executionTarget := strings.TrimSpace(regSvc.RecoveryBinding.Target)
 	// Single Source of Truth: evaluate Risk & Approval Policy
@@ -314,6 +378,10 @@ func ExecuteRecoveryHandler(w http.ResponseWriter, r *http.Request) {
 
 	// 1. Safety Limits Enforcement (Cooldown, Concurrent limit, Blast-radius budget)
 	if !req.DryRun {
+		if persistedRecoveryCooldown(r.Context(), GetAuthStore(), targetID, time.Now(), Safety.GetServiceCooldown()) {
+			http.Error(w, `{"error":"service is in the persisted recovery cooldown"}`, http.StatusTooManyRequests)
+			return
+		}
 		if err := Safety.CanExecute(targetID, assessment.BlastRadiusSize); err != nil {
 			LogAudit(r, "recovery.safety_limit", targetID, riskLevel, "", fmt.Sprintf("action: %s", actionType), "BLOCKED", err.Error())
 			w.Header().Set("Content-Type", "application/json")
@@ -378,9 +446,27 @@ func ExecuteRecoveryHandler(w http.ResponseWriter, r *http.Request) {
 			}
 			State.ApprovedPlans[req.ActionID] = true
 			State.mu.Unlock()
+			if store := GetAuthStore(); store != nil {
+				if persisted, err := store.GetRecoveryExecution(r.Context(), req.ActionID); err == nil {
+					_ = store.UpdateRecoveryExecution(r.Context(), &storage.RecoveryExecution{ID: persisted.ID, Status: "Approved", Approver: caller.Email})
+				} else {
+					_ = store.CreateRecoveryExecution(r.Context(), &storage.RecoveryExecution{
+						ID: req.ActionID, PlanID: req.ActionID, ActionID: req.ActionID, ActionType: actionType,
+						TargetServiceID: targetID, Status: "Approved", RiskLevel: riskLevel, RiskScore: riskScore,
+						RequiresApproval: true, Approver: caller.Email, StartedAt: time.Now().UTC(),
+					})
+				}
+			}
 			isApproved = true
 			LogAudit(r, "recovery.approve", targetID, riskLevel, "APPROVED", fmt.Sprintf("action_id: %s, action_type: %s (operator dispatch)", req.ActionID, actionType), "SUCCESS", "")
 		} else {
+			if store := GetAuthStore(); store != nil {
+				_ = store.CreateRecoveryExecution(r.Context(), &storage.RecoveryExecution{
+					ID: req.ActionID, PlanID: req.ActionID, ActionID: req.ActionID, ActionType: actionType,
+					TargetServiceID: targetID, Status: "Pending", RiskLevel: riskLevel, RiskScore: riskScore,
+					RequiresApproval: true, StartedAt: time.Now().UTC(),
+				})
+			}
 			w.Header().Set("Content-Type", "application/json")
 			w.WriteHeader(http.StatusForbidden)
 			_ = json.NewEncoder(w).Encode(map[string]interface{}{
@@ -487,6 +573,7 @@ func ExecuteRecoveryHandler(w http.ResponseWriter, r *http.Request) {
 
 	actionTitle := fmt.Sprintf("Remediation: %s on %s", actionType, svc.Name)
 	svcName := svc.Name
+	replicasBefore := svc.Replicas
 	recoveryBinding := *regSvc.RecoveryBinding
 
 	State.mu.Unlock()
@@ -512,8 +599,12 @@ func ExecuteRecoveryHandler(w http.ResponseWriter, r *http.Request) {
 		}
 		if executeErr != nil {
 			completedAt := time.Now().UTC()
+			persistedStatus := "Failed"
+			if result.StatusCode == http.StatusNotImplemented || strings.Contains(strings.ToLower(executeErr.Error()), "unsupported") {
+				persistedStatus = "Unsupported"
+			}
 			if store := GetAuthStore(); store != nil {
-				_ = store.UpdateRecoveryExecution(r.Context(), &storage.RecoveryExecution{ID: planID, Status: "Failed", ErrorMessage: executeErr.Error(), CompletedAt: &completedAt})
+				_ = store.UpdateRecoveryExecution(r.Context(), &storage.RecoveryExecution{ID: planID, Status: persistedStatus, ErrorMessage: executeErr.Error(), CompletedAt: &completedAt})
 			}
 			Safety.CompleteDispatch(planID)
 			State.mu.Lock()
@@ -551,7 +642,14 @@ func ExecuteRecoveryHandler(w http.ResponseWriter, r *http.Request) {
 			}},
 		})
 		client := &http.Client{Timeout: 3 * time.Second}
-		resp, dispatchErr := client.Post(fmt.Sprintf("%s/plan/submit", recEngineURL), "application/json", bytes.NewBuffer(planPayload))
+		outboundReq, requestErr := http.NewRequest(http.MethodPost, fmt.Sprintf("%s/plan/submit", recEngineURL), bytes.NewBuffer(planPayload))
+		var resp *http.Response
+		dispatchErr := requestErr
+		if dispatchErr == nil {
+			outboundReq.Header.Set("Content-Type", "application/json")
+			outboundReq.Header.Set("X-Aegis-Recovery-Token", os.Getenv("AEGIS_RECOVERY_TOKEN"))
+			resp, dispatchErr = client.Do(outboundReq)
+		}
 		if dispatchErr == nil {
 			var ack struct {
 				Status string `json:"status"`
@@ -568,7 +666,15 @@ func ExecuteRecoveryHandler(w http.ResponseWriter, r *http.Request) {
 					dispatchErr = fmt.Errorf("recovery engine requires approval")
 				} else {
 					approveBody, _ := json.Marshal(map[string]string{"plan_id": planID, "approved_by": approverName})
-					approveResp, err := client.Post(fmt.Sprintf("%s/plan/approve", recEngineURL), "application/json", bytes.NewBuffer(approveBody))
+					approveReq, err := http.NewRequest(http.MethodPost, fmt.Sprintf("%s/plan/approve", recEngineURL), bytes.NewBuffer(approveBody))
+					if err == nil {
+						approveReq.Header.Set("Content-Type", "application/json")
+						approveReq.Header.Set("X-Aegis-Recovery-Token", os.Getenv("AEGIS_RECOVERY_TOKEN"))
+					}
+					var approveResp *http.Response
+					if err == nil {
+						approveResp, err = client.Do(approveReq)
+					}
 					if err != nil {
 						dispatchErr = err
 					} else {
@@ -638,7 +744,13 @@ func ExecuteRecoveryHandler(w http.ResponseWriter, r *http.Request) {
 
 		verified := false
 		postActionTelemetry := false
+		trafficReachedScaledReplica := false
 		var finalMetrics map[string]interface{}
+		windowResults := map[int64]bool{}
+		scaleTarget := replicasBefore + 1
+		if requested, parseErr := strconv.Atoi(req.Parameters["replicas"]); parseErr == nil && requested > 0 {
+			scaleTarget = requested
+		}
 
 		checkInterval := 1 * time.Second
 		if window <= 200*time.Millisecond {
@@ -663,18 +775,29 @@ func ExecuteRecoveryHandler(w http.ResponseWriter, r *http.Request) {
 					"status":    s.Status,
 					"replicas":  s.Replicas,
 				}
-				// Verify only against fresh telemetry received after dispatch. Signals
-				// that the service does not report are not treated as zero.
+				// Count distinct 10 second telemetry windows. Re-reading one sample
+				// cannot satisfy the three-window recovery check.
 				errorFresh := s.SignalLastSeen["error_rate"].After(start)
 				latencyFresh := s.SignalLastSeen["latency"].After(start)
 				healthEvidence := errorFresh || latencyFresh
 				verificationLimits := getIncidentGateConfig()
 				errorOK := !errorFresh || s.ErrorRate <= verificationLimits.ErrorThreshold
 				latencyOK := !latencyFresh || s.Latency <= verificationLimits.LatencyThreshold
-				if healthEvidence && s.LastIngestTime.After(start) && s.DataStatus == "fresh" && s.Status == "healthy" && errorOK && latencyOK {
-					verified = true
-					State.mu.RUnlock()
-					break
+				if healthEvidence && s.LastIngestTime.After(start) {
+					bucket := s.LastIngestTime.Unix() / 10
+					windowHealthy := s.DataStatus == "fresh" && s.Status == "healthy" && errorOK && latencyOK
+					if strings.EqualFold(NormalizeActionType(actType), "SCALE_UP") {
+						replicasFresh := s.SignalLastSeen["replicas"].After(start)
+						rpsFresh := s.SignalLastSeen["rps"].After(start)
+						trafficReachedScaledReplica = trafficReachedScaledReplica || (replicasFresh && rpsFresh && s.Replicas >= scaleTarget && s.RPS > 0)
+						windowHealthy = windowHealthy && replicasFresh && rpsFresh && s.Replicas >= scaleTarget && s.RPS > 0
+					}
+					windowResults[bucket] = windowHealthy
+					if hasThreeHealthyVerificationWindows(windowResults) {
+						verified = true
+						State.mu.RUnlock()
+						break
+					}
 				}
 			}
 			State.mu.RUnlock()
@@ -704,8 +827,13 @@ func ExecuteRecoveryHandler(w http.ResponseWriter, r *http.Request) {
 
 		if !verified {
 			status = "Unverified"
+			if strings.EqualFold(NormalizeActionType(actType), "SCALE_UP") && !trafficReachedScaledReplica {
+				status = "Unsupported"
+			}
 			if postActionTelemetry && hasFreshHealthSignal(targetNode, start) {
-				status = "Ineffective"
+				if status != "Unsupported" {
+					status = "Ineffective"
+				}
 			}
 			riskAfter = rBefore
 
@@ -1000,6 +1128,17 @@ func ApproveRecoveryHandler(w http.ResponseWriter, r *http.Request) {
 		Message:     fmt.Sprintf("RECOVERY AUTHORIZED: Operator [%s] approved action '%s' on %s (ActionID: %s)", approver, payload.ActionType, payload.TargetServiceID, payload.ActionID),
 	})
 	State.mu.Unlock()
+	if store := GetAuthStore(); store != nil {
+		if persisted, err := store.GetRecoveryExecution(r.Context(), payload.ActionID); err == nil {
+			_ = store.UpdateRecoveryExecution(r.Context(), &storage.RecoveryExecution{ID: persisted.ID, Status: "Approved", Approver: approver})
+		} else {
+			_ = store.CreateRecoveryExecution(r.Context(), &storage.RecoveryExecution{
+				ID: payload.ActionID, PlanID: payload.ActionID, ActionID: payload.ActionID,
+				ActionType: payload.ActionType, TargetServiceID: payload.TargetServiceID,
+				Status: "Approved", RequiresApproval: true, Approver: approver, StartedAt: now,
+			})
+		}
+	}
 
 	LogAudit(r, "recovery.approve", payload.TargetServiceID, "", "APPROVED", fmt.Sprintf("action_id: %s, action_type: %s", payload.ActionID, payload.ActionType), "SUCCESS", "")
 
@@ -1025,6 +1164,11 @@ func RejectRecoveryHandler(w http.ResponseWriter, r *http.Request) {
 		delete(State.ApprovedRecords, payload.ActionID)
 	}
 	State.mu.Unlock()
+	if payload.ActionID != "" {
+		if store := GetAuthStore(); store != nil {
+			_ = store.UpdateRecoveryExecution(r.Context(), &storage.RecoveryExecution{ID: payload.ActionID, Status: "Rejected"})
+		}
+	}
 
 	LogAudit(r, "recovery.reject", payload.TargetServiceID, "", "REJECTED", fmt.Sprintf("action_id: %s", payload.ActionID), "SUCCESS", "")
 
