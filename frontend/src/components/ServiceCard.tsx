@@ -64,13 +64,13 @@ export const ServiceCard: React.FC<ServiceCardProps> = ({
             />
             <h3 className="font-mono text-[16px] font-semibold leading-[24px] text-white">{service.name}</h3>
           </div>
-          <span className="text-xs text-gray-400 uppercase font-semibold tracking-[0.06em]">
+          <span className="text-sm text-gray-400 uppercase font-semibold tracking-[0.06em]">
             Type: <span className="font-mono text-gray-300">{service.type}</span> | Ver: <span className="font-mono text-gray-300">{service.version}</span>
           </span>
         </div>
 
         <span
-          className={`text-xs font-semibold tracking-[0.04em] uppercase leading-[16px] px-2 py-0.5 rounded border font-sans ${
+          className={`text-sm font-semibold tracking-[0.04em] uppercase leading-[16px] px-2 py-0.5 rounded border font-sans ${
             statusColorMap[service.status]
           }`}
         >
@@ -79,13 +79,13 @@ export const ServiceCard: React.FC<ServiceCardProps> = ({
       </div>
 
       {/* Primary Telemetry Metrics */}
-      <div className="grid grid-cols-2 gap-2 my-3 text-xs">
+      <div className="grid grid-cols-2 gap-2 my-3 text-sm">
         <div className="bg-[#1D1D1F] p-2 rounded border border-[#33353A] flex items-center justify-between min-w-0">
           <div className="flex items-center space-x-1.5 text-gray-400 shrink-0">
             <Cpu className="w-3.5 h-3.5 text-gray-400" />
-            <span className="text-xs font-semibold tracking-[0.06em] uppercase">CPU</span>
+            <span className="text-sm font-semibold tracking-[0.06em] uppercase">CPU</span>
           </div>
-          <span className={`font-mono text-xs font-semibold shrink-0 ml-1.5 ${service.cpu > 80 ? 'text-[#F2495C]' : 'text-gray-200'}`}>
+          <span className={`font-mono text-sm font-semibold shrink-0 ml-1.5 ${service.cpu > 80 ? 'text-[#F2495C]' : 'text-gray-200'}`}>
             {Number(service.cpu || 0).toFixed(1)}%
           </span>
         </div>
@@ -93,10 +93,10 @@ export const ServiceCard: React.FC<ServiceCardProps> = ({
         <div className="bg-[#1D1D1F] p-2 rounded border border-[#33353A] flex items-center justify-between min-w-0">
           <div className="flex items-center space-x-1.5 text-gray-400 shrink-0">
             <Clock className="w-3.5 h-3.5 text-[#FF9830]" />
-            <span className="text-xs font-semibold tracking-[0.06em] uppercase">Latency</span>
+            <span className="text-sm font-semibold tracking-[0.06em] uppercase">Latency</span>
           </div>
           <span
-            className={`font-mono text-xs font-semibold shrink-0 ml-1.5 ${service.latency > 150 ? 'text-[#F2495C]' : 'text-gray-200'}`}
+            className={`font-mono text-sm font-semibold shrink-0 ml-1.5 ${service.latency > 150 ? 'text-[#F2495C]' : 'text-gray-200'}`}
           >
             {Number(service.latency || 0).toFixed(0)}ms
           </span>
@@ -105,9 +105,9 @@ export const ServiceCard: React.FC<ServiceCardProps> = ({
         <div className="bg-[#1D1D1F] p-2 rounded border border-[#33353A] flex items-center justify-between min-w-0">
           <div className="flex items-center space-x-1.5 text-gray-400 shrink-0">
             <HardDrive className="w-3.5 h-3.5 text-[#3C8BCE]" />
-            <span className="text-xs font-semibold tracking-[0.06em] uppercase">Memory</span>
+            <span className="text-sm font-semibold tracking-[0.06em] uppercase">Memory</span>
           </div>
-          <span className="font-mono text-xs font-semibold text-gray-200 shrink-0 ml-1.5">
+          <span className="font-mono text-sm font-semibold text-gray-200 shrink-0 ml-1.5">
             {Number(service.memory || 0).toFixed(1)}%
           </span>
         </div>
@@ -115,16 +115,16 @@ export const ServiceCard: React.FC<ServiceCardProps> = ({
         <div className="bg-[#1D1D1F] p-2 rounded border border-[#33353A] flex items-center justify-between min-w-0">
           <div className="flex items-center space-x-1.5 text-gray-400 shrink-0">
             <Layers className="w-3.5 h-3.5 text-[#73BF69]" />
-            <span className="text-xs font-semibold tracking-[0.06em] uppercase">Replicas</span>
+            <span className="text-sm font-semibold tracking-[0.06em] uppercase">Replicas</span>
           </div>
-          <span className="font-mono text-xs font-semibold text-gray-200 shrink-0 ml-1.5">
+          <span className="font-mono text-sm font-semibold text-gray-200 shrink-0 ml-1.5">
             {service.replicas}/{service.maxReplicas}
           </span>
         </div>
       </div>
 
       {/* Footer bar */}
-      <div className="flex items-center justify-between pt-2 border-t border-[#33353A] text-[13px] text-gray-400">
+      <div className="flex items-center justify-between pt-2 border-t border-[#33353A] text-sm text-gray-400">
         <span className="font-sans">Throughput: <span className="font-mono font-medium text-gray-300">{Number(service.rps || 0).toFixed(0)} req/s</span></span>
         <div className="flex items-center space-x-1 text-[#3C8BCE] font-semibold hover:underline">
           <span>Details</span>

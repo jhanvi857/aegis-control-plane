@@ -73,7 +73,7 @@ export const WizardStepRecovery: React.FC<WizardStepRecoveryProps> = ({
               <select
                 value={recoveryExecutor}
                 onChange={(e) => setRecoveryExecutor(e.target.value as 'webhook' | 'docker')}
-                className="w-full bg-[#232427] border border-[#33353A] rounded px-3 py-1.5 text-xs text-[#E5E7EB] focus:outline-none focus:border-[#3C8BCE]"
+                className="w-full bg-[#232427] border border-[#33353A] rounded px-3 py-1.5 text-sm text-[#E5E7EB] focus:outline-none focus:border-[#3C8BCE]"
               >
                 <option value="webhook">Customer Webhook</option>
                 <option value="docker">Docker (explicit opt-in)</option>
@@ -86,7 +86,7 @@ export const WizardStepRecovery: React.FC<WizardStepRecoveryProps> = ({
                 value={recoveryTarget}
                 onChange={(e) => setRecoveryTarget(e.target.value)}
                 placeholder="optional workload label"
-                className="w-full bg-[#232427] border border-[#33353A] rounded px-3 py-1.5 text-xs text-[#E5E7EB] font-mono focus:outline-none focus:border-[#3C8BCE]"
+                className="w-full bg-[#232427] border border-[#33353A] rounded px-3 py-1.5 text-sm text-[#E5E7EB] font-mono focus:outline-none focus:border-[#3C8BCE]"
               />
             </div>
           </div>
@@ -101,7 +101,7 @@ export const WizardStepRecovery: React.FC<WizardStepRecoveryProps> = ({
                     value={recoveryBaseUrl}
                     onChange={(e) => setRecoveryBaseUrl(e.target.value)}
                     placeholder="https://service.example.com"
-                    className="w-full bg-[#232427] border border-[#33353A] rounded px-3 py-1.5 text-xs text-[#E5E7EB] font-mono focus:outline-none focus:border-[#3C8BCE]"
+                    className="w-full bg-[#232427] border border-[#33353A] rounded px-3 py-1.5 text-sm text-[#E5E7EB] font-mono focus:outline-none focus:border-[#3C8BCE]"
                   />
                 </div>
                 <div>
@@ -111,7 +111,7 @@ export const WizardStepRecovery: React.FC<WizardStepRecoveryProps> = ({
                     value={recoveryAuthToken}
                     onChange={(e) => setRecoveryAuthToken(e.target.value)}
                     placeholder="X-Admin-Token"
-                    className="w-full bg-[#232427] border border-[#33353A] rounded px-3 py-1.5 text-xs text-[#E5E7EB] font-mono focus:outline-none focus:border-[#3C8BCE]"
+                    className="w-full bg-[#232427] border border-[#33353A] rounded px-3 py-1.5 text-sm text-[#E5E7EB] font-mono focus:outline-none focus:border-[#3C8BCE]"
                   />
                 </div>
               </div>
@@ -163,8 +163,8 @@ export const WizardStepRecovery: React.FC<WizardStepRecoveryProps> = ({
                     className="mt-0.5 rounded border-[#33353A] accent-[#3C8BCE]"
                   />
                   <div>
-                    <div className="font-semibold text-xs text-[#E5E7EB]">{act.label}</div>
-                    <div className="text-xs text-[#9CA3AF]">{act.desc}</div>
+                    <div className="font-semibold text-sm text-[#E5E7EB]">{act.label}</div>
+                    <div className="text-sm text-[#9CA3AF]">{act.desc}</div>
                   </div>
                 </label>
               ))}

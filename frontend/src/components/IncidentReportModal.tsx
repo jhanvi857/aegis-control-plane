@@ -72,22 +72,22 @@ ${lastRecovery ? `- Action Taken: ${lastRecovery.actionTitle}\n- Target: ${lastR
         </div>
 
         {/* Content */}
-        <div className="p-4 overflow-y-auto space-y-3 text-xs">
-          <div className="bg-[#1D1D1F] border border-[#33353A] p-3.5 rounded text-gray-200 whitespace-pre-wrap font-mono text-[13px] leading-relaxed max-h-96 overflow-y-auto">
+        <div className="p-4 overflow-y-auto space-y-3 text-sm">
+          <div className="bg-[#1D1D1F] border border-[#33353A] p-3.5 rounded text-gray-200 whitespace-pre-wrap font-mono text-sm leading-relaxed max-h-96 overflow-y-auto">
             {reportMarkdown}
           </div>
         </div>
 
         {/* Footer */}
         <div className="bg-[#1D1D1F] px-5 py-3 border-t border-[#33353A] flex items-center justify-between">
-          <span className="text-[13px] text-gray-400 font-normal">
+          <span className="text-sm text-gray-400 font-normal">
             Aegis Incident Standard Format
           </span>
 
           <div className="flex items-center space-x-3">
             <button
               onClick={handleCopy}
-              className="flex items-center space-x-1.5 px-3.5 py-1.5 bg-[#3C8BCE] hover:bg-[#3C8BCE] text-white rounded text-xs font-semibold border border-[#3C8BCE] transition-colors "
+              className="flex items-center space-x-1.5 px-3.5 py-1.5 bg-[#3C8BCE] hover:bg-[#3C8BCE] text-white rounded text-sm font-semibold border border-[#3C8BCE] transition-colors "
             >
               {copied ? (
                 <>

@@ -107,7 +107,7 @@ export const CustomGraphNode = memo(({ data, selected }: { data: CustomNodeData;
             <div className="font-mono text-[12px] font-semibold leading-tight text-white truncate max-w-28" title={data.label || data.serviceId}>
               {data.label || data.serviceId}
             </div>
-            <div className="text-xs text-gray-400 font-mono leading-tight truncate">
+            <div className="text-sm text-gray-400 font-mono leading-tight truncate">
               {data.namespace || 'default'}
             </div>
           </div>
@@ -122,27 +122,27 @@ export const CustomGraphNode = memo(({ data, selected }: { data: CustomNodeData;
 
       {/* Status banner if unconnected or unmonitored */}
       {isUnconnected ? (
-        <div className="mb-2 px-2 py-1 bg-[#232427] border border-amber-500/30 rounded text-xs text-amber-300 flex items-center space-x-1">
+        <div className="mb-2 px-2 py-1 bg-[#232427] border border-amber-500/30 rounded text-sm text-amber-300 flex items-center space-x-1">
           <AlertTriangle className="w-3 h-3 shrink-0" />
           <span className="font-medium">Topology-only — No Telemetry</span>
         </div>
       ) : isUnmonitored ? (
-        <div className="mb-2 px-2 py-1 bg-[#232427] border border-gray-700 rounded text-xs text-gray-300 flex items-center space-x-1">
+        <div className="mb-2 px-2 py-1 bg-[#232427] border border-gray-700 rounded text-sm text-gray-300 flex items-center space-x-1">
           <EyeOff className="w-3 h-3 shrink-0" />
           <span className="font-medium">Unmonitored Dependency</span>
         </div>
       ) : (
         /* Real-time Telemetry Metrics */
-        <div className="grid grid-cols-2 gap-1 text-xs text-gray-200 bg-[#1D1D1F] p-1.5 rounded border border-[#33353A] mb-1.5">
+        <div className="grid grid-cols-2 gap-1 text-sm text-gray-200 bg-[#1D1D1F] p-1.5 rounded border border-[#33353A] mb-1.5">
           <div className="flex items-center justify-between min-w-0 px-1">
-            <span className="font-sans text-xs text-gray-400">CPU</span>
-            <span className={`font-mono text-xs ${data.cpu && data.cpu > 80 ? 'text-[#F2495C] font-semibold' : 'text-gray-300'}`}>
+            <span className="font-sans text-sm text-gray-400">CPU</span>
+            <span className={`font-mono text-sm ${data.cpu && data.cpu > 80 ? 'text-[#F2495C] font-semibold' : 'text-gray-300'}`}>
               {data.cpu !== undefined ? `${Number(data.cpu).toFixed(0)}%` : '--'}
             </span>
           </div>
           <div className="flex items-center justify-between min-w-0 px-1">
-            <span className="font-sans text-xs text-gray-400">Lat</span>
-            <span className={`font-mono text-xs ${data.latency && data.latency > 150 ? 'text-[#F2495C] font-semibold' : 'text-gray-300'}`}>
+            <span className="font-sans text-sm text-gray-400">Lat</span>
+            <span className={`font-mono text-sm ${data.latency && data.latency > 150 ? 'text-[#F2495C] font-semibold' : 'text-gray-300'}`}>
               {data.latency !== undefined ? `${Number(data.latency).toFixed(0)}ms` : '--'}
             </span>
           </div>
@@ -165,7 +165,7 @@ export const CustomGraphNode = memo(({ data, selected }: { data: CustomNodeData;
       </div>
 
       {data.isRootCause && (
-        <div className="mt-2 text-xs font-sans font-semibold tracking-[0.04em] uppercase bg-[#3C8BCE] text-white border border-[#3C8BCE] px-2 py-0.5 rounded text-center ">
+        <div className="mt-2 text-sm font-sans font-semibold tracking-[0.04em] uppercase bg-[#3C8BCE] text-white border border-[#3C8BCE] px-2 py-0.5 rounded text-center ">
           ROOT CAUSE
         </div>
       )}

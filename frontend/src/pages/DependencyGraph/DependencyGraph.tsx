@@ -371,7 +371,7 @@ const DependencyGraphContent: React.FC = () => {
         <div className="h-12 bg-[#232427] border-b border-[#33353A] px-4 flex items-center justify-between z-10 select-none">
           {/* Left tools: Title, Add, Auto Layout, Undo/Redo */}
           <div className="flex items-center space-x-2">
-            <span className="font-semibold text-white text-xs flex items-center space-x-1.5 mr-2">
+            <span className="font-semibold text-white text-sm flex items-center space-x-1.5 mr-2">
               <span className="w-2 h-2 rounded-full bg-[#3C8BCE]" />
               <span>Dependency Graph Builder</span>
             </span>
@@ -379,7 +379,7 @@ const DependencyGraphContent: React.FC = () => {
             {isOperator && (
               <button
                 onClick={() => setWizardOpen(true)}
-                className="px-2.5 py-1 rounded bg-[#3C8BCE] hover:bg-[#3C8BCE] text-white flex items-center space-x-1 text-xs font-semibold  transition-colors"
+                className="px-2.5 py-1 rounded bg-[#3C8BCE] hover:bg-[#3C8BCE] text-white flex items-center space-x-1 text-sm font-semibold  transition-colors"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>Add Node</span>
@@ -388,7 +388,7 @@ const DependencyGraphContent: React.FC = () => {
 
             <button
               onClick={handleAutoLayout}
-              className="px-2.5 py-1 rounded bg-[#1D1D1F] border border-[#33353A] hover:bg-[#202024] text-gray-300 flex items-center space-x-1 text-xs transition-colors"
+              className="px-2.5 py-1 rounded bg-[#1D1D1F] border border-[#33353A] hover:bg-[#202024] text-gray-300 flex items-center space-x-1 text-sm transition-colors"
               title="Organize nodes into hierarchical DAG levels"
             >
               <Layout className="w-3.5 h-3.5 text-[#3C8BCE]" />
@@ -417,7 +417,7 @@ const DependencyGraphContent: React.FC = () => {
             {/* Neighborhood Focus Toggle */}
             <button
               onClick={() => setNeighborhoodFocus(!neighborhoodFocus)}
-              className={`px-2.5 py-1 rounded text-xs flex items-center space-x-1 border transition-colors ${
+              className={`px-2.5 py-1 rounded text-sm flex items-center space-x-1 border transition-colors ${
                 neighborhoodFocus
                   ? 'bg-[#232427] border-amber-500 text-amber-300 font-semibold'
                   : 'bg-[#1D1D1F] border-[#33353A] text-gray-400 hover:text-gray-200'
@@ -433,12 +433,12 @@ const DependencyGraphContent: React.FC = () => {
           <div className="flex items-center space-x-2">
             {/* Namespace Filter */}
             {namespaces.length > 1 && (
-              <div className="flex items-center space-x-1 text-xs">
-                <span className="text-gray-400 text-[13px]">NS:</span>
+              <div className="flex items-center space-x-1 text-sm">
+                <span className="text-gray-400 text-sm">NS:</span>
                 <select
                   value={selectedNamespace}
                   onChange={(e) => setSelectedNamespace(e.target.value)}
-                  className="bg-[#1D1D1F] border border-[#33353A] rounded px-2 py-0.5 text-xs text-gray-300 focus:outline-none"
+                  className="bg-[#1D1D1F] border border-[#33353A] rounded px-2 py-0.5 text-sm text-gray-300 focus:outline-none"
                 >
                   <option value="ALL">All Namespaces</option>
                   {namespaces.map((ns) => (
@@ -451,7 +451,7 @@ const DependencyGraphContent: React.FC = () => {
             {/* Validation Drawer Button */}
             <button
               onClick={() => setValidationOpen(!validationOpen)}
-              className={`px-2.5 py-1 rounded text-xs font-semibold flex items-center space-x-1.5 border transition-colors ${
+              className={`px-2.5 py-1 rounded text-sm font-semibold flex items-center space-x-1.5 border transition-colors ${
                 validation?.valid
                   ? 'bg-[#232427] border-emerald-800 text-emerald-300'
                   : 'bg-[#232427] border-[#F2495C]/50 text-[#F2495C]'
@@ -470,7 +470,7 @@ const DependencyGraphContent: React.FC = () => {
             {/* Import / Export */}
             <button
               onClick={() => setImportExportOpen(true)}
-              className="px-2.5 py-1 rounded bg-[#1D1D1F] border border-[#33353A] hover:bg-[#202024] text-gray-300 flex items-center space-x-1 text-xs transition-colors"
+              className="px-2.5 py-1 rounded bg-[#1D1D1F] border border-[#33353A] hover:bg-[#202024] text-gray-300 flex items-center space-x-1 text-sm transition-colors"
             >
               <Upload className="w-3.5 h-3.5 text-gray-400" />
               <span>Import / Export</span>
@@ -489,7 +489,7 @@ const DependencyGraphContent: React.FC = () => {
 
         {/* Pending Suggestions Notification Banner */}
         {suggestions.length > 0 && (
-          <div className="bg-[#232427] border-b border-[#3C8BCE]/40 px-4 py-2 flex items-center justify-between text-xs text-[#3C8BCE] z-10">
+          <div className="bg-[#232427] border-b border-[#3C8BCE]/40 px-4 py-2 flex items-center justify-between text-sm text-[#3C8BCE] z-10">
             <div className="flex items-center space-x-2">
               <Sparkles className="w-4 h-4 text-[#3C8BCE] shrink-0" />
               <span>
@@ -497,7 +497,7 @@ const DependencyGraphContent: React.FC = () => {
                 Review and accept them directly on the canvas or reject to permanently dismiss.
               </span>
             </div>
-            <div className="text-[13px] text-[#3C8BCE]/80 font-mono">
+            <div className="text-sm text-[#3C8BCE]/80 font-mono">
               Trace Auto-Discovery Active
             </div>
           </div>

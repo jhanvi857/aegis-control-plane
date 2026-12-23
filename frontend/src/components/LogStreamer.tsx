@@ -41,15 +41,15 @@ export const LogStreamer: React.FC<LogStreamerProps> = ({
   };
 
   return (
-    <div className="bg-[#1D1D1F] border border-[#33353A] rounded-[10px] text-xs overflow-hidden ">
+    <div className="bg-[#1D1D1F] border border-[#33353A] rounded-[10px] text-sm overflow-hidden ">
       {/* Header controls */}
       <div className="bg-[#232427] px-4 py-2.5 border-b border-[#33353A] flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center space-x-2">
           <Terminal className="w-3.5 h-3.5 text-[#3C8BCE]" />
-          <span className="font-sans text-[13px] font-semibold text-white uppercase tracking-[0.07em] leading-[16px]">
+          <span className="font-sans text-sm font-semibold text-white uppercase tracking-[0.07em] leading-[16px]">
             TELEMETRY LOG STREAM
           </span>
-          <span className="text-xs font-sans font-semibold tracking-[0.04em] bg-[#232427] text-[#3C8BCE] border border-[#3C8BCE] px-1.5 py-0.5 rounded">
+          <span className="text-sm font-sans font-semibold tracking-[0.04em] bg-[#232427] text-[#3C8BCE] border border-[#3C8BCE] px-1.5 py-0.5 rounded">
             {filteredLogs.length} EVENTS
           </span>
         </div>
@@ -61,7 +61,7 @@ export const LogStreamer: React.FC<LogStreamerProps> = ({
               <button
                 key={lvl}
                 onClick={() => setLevelFilter(lvl)}
-                className={`px-2 py-0.5 rounded text-xs font-semibold tracking-[0.04em] uppercase ${
+                className={`px-2 py-0.5 rounded text-sm font-semibold tracking-[0.04em] uppercase ${
                   levelFilter === lvl
                     ? lvl === 'ERROR'
                       ? 'bg-[#232427] text-[#F2495C] border border-[#F2495C]/60'
@@ -86,14 +86,14 @@ export const LogStreamer: React.FC<LogStreamerProps> = ({
               placeholder="Search..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="bg-[#1D1D1F] border border-[#33353A] rounded pl-7 pr-2 py-1 text-[13px] font-sans text-gray-200 focus:outline-none focus:border-[#3C8BCE] w-28 sm:w-36"
+              className="bg-[#1D1D1F] border border-[#33353A] rounded pl-7 pr-2 py-1 text-sm font-sans text-gray-200 focus:outline-none focus:border-[#3C8BCE] w-28 sm:w-36"
             />
           </div>
 
           {/* Copy Button */}
           <button
             onClick={handleCopy}
-            className={`px-2 py-1 font-semibold flex items-center space-x-1 border rounded text-xs tracking-[0.04em] transition-all ${
+            className={`px-2 py-1 font-semibold flex items-center space-x-1 border rounded text-sm tracking-[0.04em] transition-all ${
               copied
                 ? 'bg-[#232427] text-[#73BF69] border-[#73BF69]'
                 : 'bg-[#1D1D1F] hover:bg-[#2A2B2F] text-gray-300 border-[#33353A]'
@@ -109,7 +109,7 @@ export const LogStreamer: React.FC<LogStreamerProps> = ({
       {/* Log Feed Console */}
       <div className={`p-3 overflow-y-auto ${maxHeight} space-y-1 leading-normal`}>
         {displayedLogs.length === 0 ? (
-          <div className="text-gray-500 text-center py-6 font-sans text-xs">
+          <div className="text-gray-500 text-center py-6 font-sans text-sm">
             No telemetry log entries matching current filter criteria.
           </div>
         ) : (
@@ -124,16 +124,16 @@ export const LogStreamer: React.FC<LogStreamerProps> = ({
             return (
               <div
                 key={log.id}
-                className="flex items-baseline space-x-2 text-[13px] hover:bg-[#232427] px-1.5 py-0.5 rounded transition-colors"
+                className="flex items-baseline space-x-2 text-sm hover:bg-[#232427] px-1.5 py-0.5 rounded transition-colors"
               >
-                <span className="font-mono text-xs font-normal text-gray-500 shrink-0">{log.timestamp}</span>
-                <span className={`font-sans text-xs font-semibold tracking-[0.04em] uppercase shrink-0 w-12 ${levelStyle}`}>
+                <span className="font-mono text-sm font-normal text-gray-500 shrink-0">{log.timestamp}</span>
+                <span className={`font-sans text-sm font-semibold tracking-[0.04em] uppercase shrink-0 w-12 ${levelStyle}`}>
                   [{log.level}]
                 </span>
-                <span className="font-mono text-[13px] font-semibold text-[#3C8BCE] shrink-0">
+                <span className="font-mono text-sm font-semibold text-[#3C8BCE] shrink-0">
                   {log.serviceName}
                 </span>
-                <span className="font-sans text-[13px] font-medium text-gray-200 break-all">{log.message}</span>
+                <span className="font-sans text-sm font-medium text-gray-200 break-all">{log.message}</span>
               </div>
             );
           })

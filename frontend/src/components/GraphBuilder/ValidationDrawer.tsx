@@ -52,7 +52,7 @@ export const ValidationDrawer: React.FC<ValidationDrawerProps> = ({
             <h3 className="text-sm font-semibold text-white">Topology Health & Validation</h3>
             {validation && (
               <span
-                className={`text-xs px-2 py-0.5 rounded-full font-bold uppercase ${
+                className={`text-sm px-2 py-0.5 rounded-full font-bold uppercase ${
                   validation.valid
                     ? 'bg-[#232427] text-emerald-400 border border-emerald-500/30'
                     : 'bg-[#232427] text-[#F2495C] border border-[#F2495C]/30'
@@ -62,7 +62,7 @@ export const ValidationDrawer: React.FC<ValidationDrawerProps> = ({
               </span>
             )}
           </div>
-          <p className="text-[13px] text-gray-400 mt-0.5">
+          <p className="text-sm text-gray-400 mt-0.5">
             Detects cycles, self-loops, unmonitored dependencies & missing bindings
           </p>
         </div>
@@ -86,21 +86,21 @@ export const ValidationDrawer: React.FC<ValidationDrawerProps> = ({
 
       {/* Summary Bar */}
       {validation && (
-        <div className="grid grid-cols-4 gap-1 p-3 bg-[#1D1D1F] border-b border-[#33353A] text-center text-xs">
+        <div className="grid grid-cols-4 gap-1 p-3 bg-[#1D1D1F] border-b border-[#33353A] text-center text-sm">
           <div className="p-1.5 rounded bg-[#18181B] border border-[#33353A]">
-            <div className="text-xs text-gray-400">Services</div>
+            <div className="text-sm text-gray-400">Services</div>
             <div className="font-mono font-semibold text-white">{validation.summary.serviceCount}</div>
           </div>
           <div className="p-1.5 rounded bg-[#232427] border border-[#33353A]">
-            <div className="text-xs text-[#F2495C] font-medium">Errors</div>
+            <div className="text-sm text-[#F2495C] font-medium">Errors</div>
             <div className="font-mono font-semibold text-[#F2495C]">{validation.summary.errorCount}</div>
           </div>
           <div className="p-1.5 rounded bg-[#232427] border border-amber-900/40">
-            <div className="text-xs text-amber-400 font-medium">Warnings</div>
+            <div className="text-sm text-amber-400 font-medium">Warnings</div>
             <div className="font-mono font-semibold text-amber-300">{validation.summary.warningCount}</div>
           </div>
           <div className="p-1.5 rounded bg-[#232427] border border-[#33353A]">
-            <div className="text-xs text-[#3C8BCE] font-medium">SCC Cycles</div>
+            <div className="text-sm text-[#3C8BCE] font-medium">SCC Cycles</div>
             <div className="font-mono font-semibold text-[#3C8BCE]">{validation.summary.sccCycles}</div>
           </div>
         </div>
@@ -111,8 +111,8 @@ export const ValidationDrawer: React.FC<ValidationDrawerProps> = ({
         {issues.length === 0 ? (
           <div className="py-12 text-center text-gray-400">
             <CheckCircle2 className="w-8 h-8 text-emerald-500 mx-auto mb-2 opacity-80" />
-            <div className="text-xs font-semibold text-gray-300">Clean Topology Graph</div>
-            <p className="text-[13px] text-gray-400 max-w-xs mx-auto mt-1">
+            <div className="text-sm font-semibold text-gray-300">Clean Topology Graph</div>
+            <p className="text-sm text-gray-400 max-w-xs mx-auto mt-1">
               No orphan nodes, duplicate IDs, self-loops, or cycles detected. Ready for autonomous recovery planning.
             </p>
           </div>
@@ -122,7 +122,7 @@ export const ValidationDrawer: React.FC<ValidationDrawerProps> = ({
             return (
               <div
                 key={idx}
-                className={`p-3 rounded border text-xs transition-all ${
+                className={`p-3 rounded border text-sm transition-all ${
                   issue.type === 'error'
                     ? 'bg-[#232427] border-[#F2495C] text-[#F2495C]'
                     : issue.type === 'warning'
@@ -134,7 +134,7 @@ export const ValidationDrawer: React.FC<ValidationDrawerProps> = ({
                   <div className="flex items-start space-x-2 min-w-0">
                     {getIssueIcon(issue.type)}
                     <div className="min-w-0">
-                      <div className="font-mono text-xs uppercase font-bold tracking-wider opacity-80">
+                      <div className="font-mono text-sm uppercase font-bold tracking-wider opacity-80">
                         {issue.code}
                       </div>
                       <div className="text-[12px] font-medium text-gray-200 mt-0.5 leading-snug">
@@ -153,13 +153,13 @@ export const ValidationDrawer: React.FC<ValidationDrawerProps> = ({
                       title="Center and focus on canvas"
                     >
                       <Crosshair className="w-3 h-3" />
-                      <span className="text-xs">Focus</span>
+                      <span className="text-sm">Focus</span>
                     </button>
                   )}
                 </div>
 
                 {issue.details && issue.details.length > 0 && (
-                  <div className="mt-2 pt-2 border-t border-gray-800/60 font-mono text-xs text-gray-400 space-y-0.5">
+                  <div className="mt-2 pt-2 border-t border-gray-800/60 font-mono text-sm text-gray-400 space-y-0.5">
                     {issue.details.map((d, dIdx) => (
                       <div key={dIdx} className="truncate">• {d}</div>
                     ))}

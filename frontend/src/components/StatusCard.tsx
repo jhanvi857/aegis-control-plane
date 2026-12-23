@@ -79,13 +79,13 @@ export const StatusCard: React.FC<StatusCardProps> = ({
               {value}
             </div>
             {subText && (
-              <div className="text-[13px] text-[#9CA3AF] mt-1">{subText}</div>
+              <div className="text-sm text-[#9CA3AF] mt-1">{subText}</div>
             )}
           </div>
         ) : (
           <div>
             <div className="text-xl leading-6 font-mono text-[#9CA3AF]">—</div>
-            <div className="text-[13px] text-[#9CA3AF] mt-1">No data</div>
+            <div className="text-sm text-[#9CA3AF] mt-1">No data</div>
           </div>
         )}
 

@@ -71,7 +71,7 @@ export const Connections: React.FC = () => {
             <h1 className="text-[20px] font-semibold text-[#E5E7EB] tracking-[-0.02em]">
               Connections & Onboarding
             </h1>
-            <p className="text-xs text-[#9CA3AF]">
+            <p className="text-sm text-[#9CA3AF]">
               Push OpenTelemetry / Prometheus telemetry or register an application with recovery capabilities.
             </p>
           </div>
@@ -81,7 +81,7 @@ export const Connections: React.FC = () => {
           <button
             type="button"
             onClick={() => setActiveTab('otel')}
-            className={`px-3 py-1.5 rounded text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE] ${
+            className={`px-3 py-1.5 rounded text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE] ${
               activeTab === 'otel'
                 ? 'bg-[#232427] text-[#3C8BCE] border border-[#3C8BCE]/50'
                 : 'text-[#9CA3AF] hover:text-[#E5E7EB]'
@@ -92,7 +92,7 @@ export const Connections: React.FC = () => {
           <button
             type="button"
             onClick={() => setActiveTab('register')}
-            className={`px-3 py-1.5 rounded text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE] ${
+            className={`px-3 py-1.5 rounded text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE] ${
               activeTab === 'register'
                 ? 'bg-[#232427] text-[#3C8BCE] border border-[#3C8BCE]/50'
                 : 'text-[#9CA3AF] hover:text-[#E5E7EB]'
@@ -106,12 +106,12 @@ export const Connections: React.FC = () => {
       {activeTab === 'otel' && (
         <div className="space-y-4">
           {configError && (
-            <div className="p-3 rounded border border-[#F2495C]/50 bg-[#232427] text-xs text-[#F2495C]">
+            <div className="p-3 rounded border border-[#F2495C]/50 bg-[#232427] text-sm text-[#F2495C]">
               Failed to load intake configuration: {configError}
             </div>
           )}
           {!config && !configError && (
-            <div className="p-6 rounded border border-[#33353A] bg-[#232427] text-xs text-[#9CA3AF]">
+            <div className="p-6 rounded border border-[#33353A] bg-[#232427] text-sm text-[#9CA3AF]">
               Loading telemetry endpoints...
             </div>
           )}
@@ -159,7 +159,7 @@ export const Connections: React.FC = () => {
         <div className="space-y-5">
           <div className="p-4 rounded bg-[#232427] border border-[#33353A]">
             <h2 className="text-sm font-semibold text-[#E5E7EB] mb-1">Application Registration</h2>
-            <p className="text-xs text-[#9CA3AF]">
+            <p className="text-sm text-[#9CA3AF]">
               Register distributed services and topology. Default permission is recommend-only.
             </p>
           </div>
@@ -169,7 +169,7 @@ export const Connections: React.FC = () => {
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Application name (or system_name from YAML)"
-              className="w-full rounded bg-[#232427] border border-[#33353A] px-3 py-2 text-xs text-[#E5E7EB] placeholder-[#9CA3AF] focus:outline-none focus:border-[#3C8BCE]"
+              className="w-full rounded bg-[#232427] border border-[#33353A] px-3 py-2 text-sm text-[#E5E7EB] placeholder-[#9CA3AF] focus:outline-none focus:border-[#3C8BCE]"
             />
 
             {!topologyYaml.trim() &&
@@ -183,38 +183,38 @@ export const Connections: React.FC = () => {
                     value={service.id}
                     onChange={(e) => updateService(index, { id: e.target.value })}
                     placeholder="service id"
-                    className="rounded bg-[#1D1D1F] border border-[#33353A] px-2.5 py-1.5 text-xs font-mono text-[#E5E7EB] placeholder-[#9CA3AF] focus:outline-none focus:border-[#3C8BCE]"
+                    className="rounded bg-[#1D1D1F] border border-[#33353A] px-2.5 py-1.5 text-sm font-mono text-[#E5E7EB] placeholder-[#9CA3AF] focus:outline-none focus:border-[#3C8BCE]"
                   />
                   <input
                     required
                     value={service.name}
                     onChange={(e) => updateService(index, { name: e.target.value })}
                     placeholder="service name"
-                    className="rounded bg-[#1D1D1F] border border-[#33353A] px-2.5 py-1.5 text-xs text-[#E5E7EB] placeholder-[#9CA3AF] focus:outline-none focus:border-[#3C8BCE]"
+                    className="rounded bg-[#1D1D1F] border border-[#33353A] px-2.5 py-1.5 text-sm text-[#E5E7EB] placeholder-[#9CA3AF] focus:outline-none focus:border-[#3C8BCE]"
                   />
                   <input
                     value={service.base_url || ''}
                     onChange={(e) => updateService(index, { base_url: e.target.value })}
                     placeholder="https://service.example.com"
-                    className="rounded bg-[#1D1D1F] border border-[#33353A] px-2.5 py-1.5 text-xs font-mono text-[#E5E7EB] placeholder-[#9CA3AF] focus:outline-none focus:border-[#3C8BCE]"
+                    className="rounded bg-[#1D1D1F] border border-[#33353A] px-2.5 py-1.5 text-sm font-mono text-[#E5E7EB] placeholder-[#9CA3AF] focus:outline-none focus:border-[#3C8BCE]"
                   />
                   <input
                     value={service.health_url || ''}
                     onChange={(e) => updateService(index, { health_url: e.target.value })}
                     placeholder="/health"
-                    className="rounded bg-[#1D1D1F] border border-[#33353A] px-2.5 py-1.5 text-xs font-mono text-[#E5E7EB] placeholder-[#9CA3AF] focus:outline-none focus:border-[#3C8BCE]"
+                    className="rounded bg-[#1D1D1F] border border-[#33353A] px-2.5 py-1.5 text-sm font-mono text-[#E5E7EB] placeholder-[#9CA3AF] focus:outline-none focus:border-[#3C8BCE]"
                   />
                   <input
                     value={service.environment || ''}
                     onChange={(e) => updateService(index, { environment: e.target.value })}
                     placeholder="environment (e.g. production)"
-                    className="rounded bg-[#1D1D1F] border border-[#33353A] px-2.5 py-1.5 text-xs text-[#E5E7EB] placeholder-[#9CA3AF] focus:outline-none focus:border-[#3C8BCE]"
+                    className="rounded bg-[#1D1D1F] border border-[#33353A] px-2.5 py-1.5 text-sm text-[#E5E7EB] placeholder-[#9CA3AF] focus:outline-none focus:border-[#3C8BCE]"
                   />
                   <input
                     value={service.provider || ''}
                     onChange={(e) => updateService(index, { provider: e.target.value })}
                     placeholder="provider / region"
-                    className="rounded bg-[#1D1D1F] border border-[#33353A] px-2.5 py-1.5 text-xs text-[#E5E7EB] placeholder-[#9CA3AF] focus:outline-none focus:border-[#3C8BCE]"
+                    className="rounded bg-[#1D1D1F] border border-[#33353A] px-2.5 py-1.5 text-sm text-[#E5E7EB] placeholder-[#9CA3AF] focus:outline-none focus:border-[#3C8BCE]"
                   />
                 </div>
               ))}
@@ -223,13 +223,13 @@ export const Connections: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setServices([...services, emptyService()])}
-                className="text-xs font-semibold text-[#3C8BCE] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE] rounded px-1"
+                className="text-sm font-semibold text-[#3C8BCE] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE] rounded px-1"
               >
                 + Add service
               </button>
             )}
 
-            <label className="flex items-center gap-2 rounded border border-dashed border-[#3C8BCE]/50 bg-[#232427] p-3 text-xs text-[#E5E7EB] cursor-pointer hover:bg-[#2A2B2F] transition-colors">
+            <label className="flex items-center gap-2 rounded border border-dashed border-[#3C8BCE]/50 bg-[#232427] p-3 text-sm text-[#E5E7EB] cursor-pointer hover:bg-[#2A2B2F] transition-colors">
               <FileUp className="w-4 h-4 text-[#3C8BCE] shrink-0" />
               <span>
                 Load topology YAML — services, URLs, dependencies, health paths, environment, region and permissions will be filled automatically
@@ -250,32 +250,32 @@ export const Connections: React.FC = () => {
             </label>
 
             {yamlFileName && (
-              <div className="text-xs font-mono text-[#9CA3AF]">Loaded: {yamlFileName}</div>
+              <div className="text-sm font-mono text-[#9CA3AF]">Loaded: {yamlFileName}</div>
             )}
 
             <textarea
               value={topologyYaml}
               onChange={(e) => setTopologyYaml(e.target.value)}
               placeholder="Or paste topology.yaml here"
-              className="w-full h-28 rounded bg-[#232427] border border-[#33353A] p-3 text-[#E5E7EB] placeholder-[#9CA3AF] font-mono text-xs focus:outline-none focus:border-[#3C8BCE]"
+              className="w-full h-28 rounded bg-[#232427] border border-[#33353A] p-3 text-[#E5E7EB] placeholder-[#9CA3AF] font-mono text-sm focus:outline-none focus:border-[#3C8BCE]"
             />
 
             <button
               type="submit"
-              className="rounded bg-[#3C8BCE] hover:bg-[#4E99D9] px-4 py-2 text-xs font-semibold text-[#1D1D1F] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE]"
+              className="rounded bg-[#3C8BCE] hover:bg-[#4E99D9] px-4 py-2 text-sm font-semibold text-[#1D1D1F] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE]"
             >
               Register application
             </button>
           </form>
 
           {message && (
-            <div className="rounded border border-[#FF9830]/50 bg-[#232427] p-3 text-xs text-[#FF9830]">
+            <div className="rounded border border-[#FF9830]/50 bg-[#232427] p-3 text-sm text-[#FF9830]">
               {message}
             </div>
           )}
 
           {apiKey && (
-            <div className="rounded border border-[#73BF69]/50 bg-[#232427] p-3 text-xs">
+            <div className="rounded border border-[#73BF69]/50 bg-[#232427] p-3 text-sm">
               <div className="text-[#73BF69] font-semibold mb-1.5">
                 Copy this key now; it is shown once.
               </div>
@@ -296,18 +296,18 @@ const Snippet: React.FC<{
 }> = ({ title, value, copied, onCopy }) => (
   <section className="bg-[#232427] border border-[#33353A] rounded p-4">
     <div className="flex justify-between items-center mb-2">
-      <h2 className="text-xs font-semibold uppercase tracking-wider text-[#E5E7EB]">{title}</h2>
+      <h2 className="text-sm font-semibold uppercase tracking-wider text-[#E5E7EB]">{title}</h2>
       <button
         type="button"
         onClick={onCopy}
-        className="flex items-center gap-1 text-xs text-[#9CA3AF] hover:text-[#3C8BCE] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE] rounded px-1.5 py-0.5"
+        className="flex items-center gap-1 text-sm text-[#9CA3AF] hover:text-[#3C8BCE] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE] rounded px-1.5 py-0.5"
         title="Copy"
       >
         {copied ? <Check className="w-3.5 h-3.5 text-[#73BF69]" /> : <Copy className="w-3.5 h-3.5" />}
         <span>{copied ? 'Copied' : 'Copy'}</span>
       </button>
     </div>
-    <pre className="text-xs font-mono text-[#9CA3AF] whitespace-pre-wrap overflow-x-auto bg-[#1D1D1F] border border-[#33353A] rounded p-3">
+    <pre className="text-sm font-mono text-[#9CA3AF] whitespace-pre-wrap overflow-x-auto bg-[#1D1D1F] border border-[#33353A] rounded p-3">
       {value}
     </pre>
   </section>

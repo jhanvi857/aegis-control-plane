@@ -87,7 +87,7 @@ export const CustomGraphEdge = memo(({
             transform: `translate(-50%, -50%) translate(${labelX}px,${labelY}px)`,
             pointerEvents: 'all',
           }}
-          className="nodrag nopan flex items-center space-x-1 bg-[#232427] border border-[#2E2E35] rounded-full px-2 py-0.5  text-xs select-none hover:border-[#3C8BCE]"
+          className="nodrag nopan flex items-center space-x-1 bg-[#232427] border border-[#2E2E35] rounded-full px-2 py-0.5  text-sm select-none hover:border-[#3C8BCE]"
         >
           {/* Edge Type Icon */}
           <TypeIcon className="w-2.5 h-2.5 text-gray-400" />

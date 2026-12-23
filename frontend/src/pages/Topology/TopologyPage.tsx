@@ -221,7 +221,7 @@ const TopologyPageContent: React.FC = () => {
           source: src.id,
           target: targetId,
           label: hasRpsLabel ? `${Math.round(src.rps)} req/s` : undefined,
-          labelStyle: { fill: '#9CA3AF', fontSize: 11, fontFamily: 'noto sans' },
+          labelStyle: { fill: '#9CA3AF', fontSize: 12, fontFamily: 'noto sans' },
           labelBgStyle: { fill: '#1D1D1F', fillOpacity: 1 },
           labelBgPadding: [4, 2] as [number, number],
           style: {
@@ -295,7 +295,7 @@ const TopologyPageContent: React.FC = () => {
             <button
               type="button"
               onClick={() => setActiveTab('graph')}
-              className={`px-3.5 py-1.5 rounded text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE] ${activeTab === 'graph'
+              className={`px-3.5 py-1.5 rounded text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE] ${activeTab === 'graph'
                   ? 'bg-[#2A2B2F] text-[#3C8BCE]'
                   : 'text-[#9CA3AF] hover:text-[#E5E7EB]'
                 }`}
@@ -305,7 +305,7 @@ const TopologyPageContent: React.FC = () => {
             <button
               type="button"
               onClick={() => setActiveTab('list')}
-              className={`px-3.5 py-1.5 rounded text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE] ${activeTab === 'list'
+              className={`px-3.5 py-1.5 rounded text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE] ${activeTab === 'list'
                   ? 'bg-[#2A2B2F] text-[#3C8BCE]'
                   : 'text-[#9CA3AF] hover:text-[#E5E7EB]'
                 }`}
@@ -323,7 +323,7 @@ const TopologyPageContent: React.FC = () => {
                   key={chip.key}
                   type="button"
                   onClick={() => setHealthFilter(active ? 'ALL' : chip.key)}
-                  className={`inline-flex items-center gap-2 px-3 py-1.5 rounded border text-[13px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE] ${active
+                  className={`inline-flex items-center gap-2 px-3 py-1.5 rounded border text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE] ${active
                       ? 'bg-[#2A2B2F] border-[#3C8BCE] text-[#E5E7EB]'
                       : 'bg-[#1D1D1F] border-[#33353A] text-[#9CA3AF] hover:text-[#E5E7EB]'
                     }`}
@@ -342,7 +342,7 @@ const TopologyPageContent: React.FC = () => {
           <button
             type="button"
             onClick={() => setImportOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-[#1D1D1F] hover:bg-[#2A2B2F] border border-[#33353A] text-[13px] text-[#E5E7EB] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE]"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-[#1D1D1F] hover:bg-[#2A2B2F] border border-[#33353A] text-sm text-[#E5E7EB] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE]"
           >
             <Upload className="w-4 h-4 text-[#9CA3AF]" />
             <span>Import / Export</span>
@@ -350,7 +350,7 @@ const TopologyPageContent: React.FC = () => {
           <button
             type="button"
             onClick={() => setWizardOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded bg-[#3C8BCE] hover:bg-[#4E99D9] text-[#1D1D1F] text-[13px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE]"
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded bg-[#3C8BCE] hover:bg-[#4E99D9] text-[#1D1D1F] text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE]"
           >
             <Plus className="w-4 h-4" />
             <span>Add service</span>

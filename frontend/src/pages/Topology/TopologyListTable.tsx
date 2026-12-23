@@ -54,7 +54,7 @@ export const TopologyListTable: React.FC<TopologyListTableProps> = ({
     <button
       type="button"
       onClick={() => toggleSort(col)}
-      className={`inline-flex items-center gap-1 font-medium text-xs text-[#9CA3AF] hover:text-[#E5E7EB] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE] rounded ${
+      className={`inline-flex items-center gap-1 font-medium text-sm text-[#9CA3AF] hover:text-[#E5E7EB] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE] rounded ${
         right ? 'ml-auto' : ''
       }`}
     >

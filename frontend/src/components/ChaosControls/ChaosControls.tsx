@@ -74,10 +74,10 @@ export const ChaosControls: React.FC<ChaosControlsProps> = ({
             <Flame className="w-4 h-4" />
           </div>
           <div>
-            <span className="text-xs font-semibold text-white tracking-wide">
+            <span className="text-sm font-semibold text-white tracking-wide">
               CHAOS INJECTION CONTROLS
             </span>
-            <span className="text-[13px] text-gray-400 ml-2 font-mono">
+            <span className="text-sm text-gray-400 ml-2 font-mono">
               {activeFaults.length} active
             </span>
           </div>
@@ -86,7 +86,7 @@ export const ChaosControls: React.FC<ChaosControlsProps> = ({
         {activeFaults.length > 0 && (
           <button
             onClick={clearAllChaosFaults}
-            className="flex items-center space-x-1.5 px-2.5 py-1 bg-[#232427] hover:bg-[#232427] text-[#F2495C] border border-[#F2495C] rounded text-[13px] font-semibold transition-colors"
+            className="flex items-center space-x-1.5 px-2.5 py-1 bg-[#232427] hover:bg-[#232427] text-[#F2495C] border border-[#F2495C] rounded text-sm font-semibold transition-colors"
           >
             <Square className="w-3 h-3" />
             <span>HALT ALL ({activeFaults.length})</span>
@@ -97,7 +97,7 @@ export const ChaosControls: React.FC<ChaosControlsProps> = ({
       <div className="p-4 space-y-4">
         {/* 1-Click Quick Preset Scenarios */}
         <div>
-          <span className="text-xs font-semibold tracking-wider text-gray-400 uppercase">
+          <span className="text-sm font-semibold tracking-wider text-gray-400 uppercase">
             Quick Scenarios
           </span>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-2">
@@ -108,10 +108,10 @@ export const ChaosControls: React.FC<ChaosControlsProps> = ({
             >
               <Zap className="w-3.5 h-3.5 text-[#F2495C] shrink-0" />
               <div className="min-w-0">
-                <div className="text-[13px] font-semibold text-white group-hover:text-[#F2495C] truncate">
+                <div className="text-sm font-semibold text-white group-hover:text-[#F2495C] truncate">
                   CPU Saturation
                 </div>
-                <div className="text-xs text-gray-400 font-mono truncate">selected service (30s)</div>
+                <div className="text-sm text-gray-400 font-mono truncate">selected service (30s)</div>
               </div>
             </button>
 
@@ -122,10 +122,10 @@ export const ChaosControls: React.FC<ChaosControlsProps> = ({
             >
               <Activity className="w-3.5 h-3.5 text-[#FF9830] shrink-0" />
               <div className="min-w-0">
-                <div className="text-[13px] font-semibold text-white group-hover:text-[#FF9830] truncate">
+                <div className="text-sm font-semibold text-white group-hover:text-[#FF9830] truncate">
                   Latency Spike
                 </div>
-                <div className="text-xs text-gray-400 font-mono truncate">selected service (30s)</div>
+                <div className="text-sm text-gray-400 font-mono truncate">selected service (30s)</div>
               </div>
             </button>
 
@@ -136,10 +136,10 @@ export const ChaosControls: React.FC<ChaosControlsProps> = ({
             >
               <AlertOctagon className="w-3.5 h-3.5 text-red-400 shrink-0" />
               <div className="min-w-0">
-                <div className="text-[13px] font-semibold text-white group-hover:text-red-400 truncate">
+                <div className="text-sm font-semibold text-white group-hover:text-red-400 truncate">
                   SIGKILL Crash
                 </div>
-                <div className="text-xs text-gray-400 font-mono truncate">selected service (30s)</div>
+                <div className="text-sm text-gray-400 font-mono truncate">selected service (30s)</div>
               </div>
             </button>
 
@@ -150,10 +150,10 @@ export const ChaosControls: React.FC<ChaosControlsProps> = ({
             >
               <BrainCircuit className="w-3.5 h-3.5 text-[#3C8BCE] shrink-0" />
               <div className="min-w-0">
-                <div className="text-[13px] font-semibold text-white group-hover:text-[#3C8BCE] truncate">
+                <div className="text-sm font-semibold text-white group-hover:text-[#3C8BCE] truncate">
                   Memory Leak
                 </div>
-                <div className="text-xs text-gray-400 font-mono truncate">selected service (30s)</div>
+                <div className="text-sm text-gray-400 font-mono truncate">selected service (30s)</div>
               </div>
             </button>
           </div>
@@ -163,11 +163,11 @@ export const ChaosControls: React.FC<ChaosControlsProps> = ({
         <div className="p-3 bg-[#232427] border border-[#33353A] rounded space-y-3">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
             <div>
-              <label className="text-xs font-medium text-gray-400 block mb-1">FAULT INJECTOR</label>
+              <label className="text-sm font-medium text-gray-400 block mb-1">FAULT INJECTOR</label>
               <select
                 value={selectedFault}
                 onChange={(e) => setSelectedFault(e.target.value as FaultType)}
-                className="w-full bg-[#1D1D1F] text-gray-200 border border-[#33353A] rounded px-2.5 py-1.5 text-xs focus:outline-none focus:border-[#F2495C]"
+                className="w-full bg-[#1D1D1F] text-gray-200 border border-[#33353A] rounded px-2.5 py-1.5 text-sm focus:outline-none focus:border-[#F2495C]"
               >
                 {faultCatalog.map((f) => (
                   <option key={f.type} value={f.type}>
@@ -178,11 +178,11 @@ export const ChaosControls: React.FC<ChaosControlsProps> = ({
             </div>
 
             <div>
-              <label className="text-xs font-medium text-gray-400 block mb-1">TARGET SERVICE</label>
+              <label className="text-sm font-medium text-gray-400 block mb-1">TARGET SERVICE</label>
               <select
                 value={effectiveTarget}
                 onChange={(e) => setSelectedTarget(e.target.value)}
-                className="w-full bg-[#1D1D1F] text-gray-200 border border-[#33353A] rounded px-2.5 py-1.5 text-xs focus:outline-none focus:border-[#F2495C]"
+                className="w-full bg-[#1D1D1F] text-gray-200 border border-[#33353A] rounded px-2.5 py-1.5 text-sm focus:outline-none focus:border-[#F2495C]"
               >
                 {services.map((s) => (
                   <option key={s.id} value={s.id}>
@@ -193,11 +193,11 @@ export const ChaosControls: React.FC<ChaosControlsProps> = ({
             </div>
 
             <div>
-              <label className="text-xs font-medium text-gray-400 block mb-1">DURATION</label>
+              <label className="text-sm font-medium text-gray-400 block mb-1">DURATION</label>
               <select
                 value={durationSec}
                 onChange={(e) => setDurationSec(Number(e.target.value))}
-                className="w-full bg-[#1D1D1F] text-gray-200 border border-[#33353A] rounded px-2.5 py-1.5 text-xs focus:outline-none focus:border-[#F2495C]"
+                className="w-full bg-[#1D1D1F] text-gray-200 border border-[#33353A] rounded px-2.5 py-1.5 text-sm focus:outline-none focus:border-[#F2495C]"
               >
                 <option value={15}>15 Seconds</option>
                 <option value={30}>30 Seconds</option>
@@ -208,14 +208,14 @@ export const ChaosControls: React.FC<ChaosControlsProps> = ({
           </div>
 
           <div className="flex items-center justify-between pt-1">
-            <span className="text-[13px] text-gray-400">
+            <span className="text-sm text-gray-400">
               {faultCatalog.find((f) => f.type === selectedFault)?.description}
             </span>
 
             <button
               onClick={handleInject}
               disabled={isInjecting}
-              className="flex items-center space-x-1.5 px-4 py-1.5 bg-[#F2495C] hover:bg-[#E03E52] text-white rounded text-xs font-semibold  transition-colors shrink-0"
+              className="flex items-center space-x-1.5 px-4 py-1.5 bg-[#F2495C] hover:bg-[#E03E52] text-white rounded text-sm font-semibold  transition-colors shrink-0"
             >
               <Play className="w-3.5 h-3.5 fill-white" />
               <span>{isInjecting ? 'Injecting...' : 'INJECT FAULT'}</span>
@@ -226,14 +226,14 @@ export const ChaosControls: React.FC<ChaosControlsProps> = ({
         {/* Active Faults List */}
         {activeFaults.length > 0 && (
           <div className="space-y-2">
-            <span className="text-xs font-semibold tracking-wider text-gray-400 uppercase">
+            <span className="text-sm font-semibold tracking-wider text-gray-400 uppercase">
               In-Flight Chaos Episodes ({activeFaults.length})
             </span>
             <div className="space-y-1.5 max-h-36 overflow-y-auto">
               {activeFaults.map((fault) => (
                 <div
                   key={fault.id}
-                  className="flex items-center justify-between p-2.5 bg-[#232427] border border-[#F2495C]/40 rounded text-xs"
+                  className="flex items-center justify-between p-2.5 bg-[#232427] border border-[#F2495C]/40 rounded text-sm"
                 >
                   <div className="flex items-center space-x-2.5">
                     <span className="w-2 h-2 rounded-full bg-[#F2495C] animate-ping" />
@@ -244,12 +244,12 @@ export const ChaosControls: React.FC<ChaosControlsProps> = ({
                   </div>
 
                   <div className="flex items-center space-x-3">
-                    <span className="text-[13px] text-[#F2495C] font-mono">
+                    <span className="text-sm text-[#F2495C] font-mono">
                       {fault.remainingSeconds}s remaining
                     </span>
                     <button
                       onClick={() => stopChaosFault(fault.id)}
-                      className="px-2 py-0.5 bg-[#F2495C] hover:bg-[#E03E52] text-white rounded text-xs font-semibold"
+                      className="px-2 py-0.5 bg-[#F2495C] hover:bg-[#E03E52] text-white rounded text-sm font-semibold"
                     >
                       STOP
                     </button>

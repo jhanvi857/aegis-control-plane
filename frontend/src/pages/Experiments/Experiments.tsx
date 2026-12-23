@@ -20,7 +20,7 @@ export const Experiments: React.FC = () => {
       {experiments.length === 0 ? (
         <div className="rounded border border-[#33353A] bg-[#232427] p-8 text-center">
           <p className="text-sm font-semibold text-gray-200">No experiment scenarios are configured</p>
-          <p className="mt-2 text-xs text-gray-400">Connect an application and add a scenario before running an experiment.</p>
+          <p className="mt-2 text-sm text-gray-400">Connect an application and add a scenario before running an experiment.</p>
         </div>
       ) : (
         <div className="space-y-3">
@@ -28,10 +28,10 @@ export const Experiments: React.FC = () => {
             <div key={experiment.id} className="flex flex-wrap items-center justify-between gap-4 rounded border border-[#33353A] bg-[#232427] p-4">
               <div>
                 <h2 className="text-sm font-semibold text-white">{experiment.name}</h2>
-                <p className="mt-1 text-xs text-gray-400">{experiment.description}</p>
-                <p className="mt-2 font-mono text-[13px] text-gray-300">{experiment.faultType} · {experiment.targetService}</p>
+                <p className="mt-1 text-sm text-gray-400">{experiment.description}</p>
+                <p className="mt-2 font-mono text-sm text-gray-300">{experiment.faultType} · {experiment.targetService}</p>
               </div>
-              <button onClick={() => runExperimentScenario(experiment.id)} className="inline-flex items-center gap-2 rounded border border-[#3C8BCE] px-3 py-2 text-xs text-white hover:bg-[#232427]">
+              <button onClick={() => runExperimentScenario(experiment.id)} className="inline-flex items-center gap-2 rounded border border-[#3C8BCE] px-3 py-2 text-sm text-white hover:bg-[#232427]">
                 <Play className="h-3.5 w-3.5" /> Run scenario
               </button>
             </div>

@@ -58,10 +58,10 @@ export const EntityRingNode = memo(({ data }: { data: EntityRingNodeData }) => {
         <div
           className={`w-[104px] h-[104px] rounded-full bg-[#232427] border-2 ${ringClass} flex flex-col items-center justify-center text-center px-1.5`}
         >
-          <span className="font-mono text-[13px] font-medium text-[#E5E7EB] leading-tight">
+          <span className="font-mono text-sm font-medium text-[#E5E7EB] leading-tight">
             {latencyText}
           </span>
-          <span className="font-mono text-xs text-[#9CA3AF] leading-tight mt-0.5">
+          <span className="font-mono text-sm text-[#9CA3AF] leading-tight mt-0.5">
             {rpsText}
           </span>
         </div>
@@ -74,7 +74,7 @@ export const EntityRingNode = memo(({ data }: { data: EntityRingNodeData }) => {
       </div>
 
       <span
-        className="text-[13px] font-medium text-[#E5E7EB] text-center max-w-[170px] truncate"
+        className="text-sm font-medium text-[#E5E7EB] text-center max-w-[170px] truncate"
         title={data.label}
       >
         {data.label}

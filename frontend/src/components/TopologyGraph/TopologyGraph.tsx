@@ -260,16 +260,16 @@ export const TopologyGraph: React.FC<TopologyGraphProps> = ({
       <div className="flex flex-wrap items-center justify-between px-3.5 py-2.5 bg-[#232427] border-b border-[#33353A] gap-3 z-10">
         <div className="flex items-center space-x-2.5">
           <GitFork className="w-4 h-4 text-[#9CA3AF]" />
-          <span className="text-[13px] font-medium text-[#E5E7EB]">
+          <span className="text-sm font-medium text-[#E5E7EB]">
             Topology
           </span>
-          <span className="text-xs text-[#9CA3AF] font-mono">
+          <span className="text-sm text-[#9CA3AF] font-mono">
             {services.length} nodes · {edges.length} edges
           </span>
         </div>
 
         {/* Legend & Controls */}
-        <div className="flex items-center space-x-4 text-[13px] font-sans text-[#9CA3AF]">
+        <div className="flex items-center space-x-4 text-sm font-sans text-[#9CA3AF]">
           <div className="hidden sm:flex items-center space-x-3">
             <span className="flex items-center space-x-1.5">
               <span className="w-2 h-2 rounded-full bg-[#73BF69]" />
@@ -307,7 +307,7 @@ export const TopologyGraph: React.FC<TopologyGraphProps> = ({
                   value={selectedTopo}
                   onChange={(e) => handleSelectTopology(e.target.value)}
                   disabled={switchingTopo}
-                  className="bg-[#1D1D1F] text-[#E5E7EB] border border-[#33353A] rounded px-2 py-1 text-xs focus:outline-none focus:border-[#3C8BCE]"
+                  className="bg-[#1D1D1F] text-[#E5E7EB] border border-[#33353A] rounded px-2 py-1 text-sm focus:outline-none focus:border-[#3C8BCE]"
                 >
                   {topologies.length === 0 && (
                     <option value="">No preset topologies</option>
@@ -323,7 +323,7 @@ export const TopologyGraph: React.FC<TopologyGraphProps> = ({
               <button
                 type="button"
                 onClick={() => setImportModalOpen(true)}
-                className="flex items-center space-x-1 px-2.5 py-1 rounded text-xs bg-[#1D1D1F] hover:bg-[#2A2B2F] text-[#E5E7EB] border border-[#33353A] transition-colors cursor-pointer font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE]"
+                className="flex items-center space-x-1 px-2.5 py-1 rounded text-sm bg-[#1D1D1F] hover:bg-[#2A2B2F] text-[#E5E7EB] border border-[#33353A] transition-colors cursor-pointer font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE]"
                 title="Insert or upload YAML/JSON to define service dependencies"
               >
                 <Upload className="w-3 h-3 text-[#9CA3AF]" />
@@ -368,12 +368,12 @@ export const TopologyGraph: React.FC<TopologyGraphProps> = ({
 
         {/* Informative notice when services exist but no directed edges have been discovered yet */}
         {services.length > 0 && edges.length === 0 && (
-          <div className="absolute top-3 left-1/2 -translate-x-1/2 z-10 bg-[#232427] border border-[#33353A] border-l-2 border-l-[#FF9830] text-[#9CA3AF] text-xs px-3 py-1.5 rounded flex items-center gap-3">
+          <div className="absolute top-3 left-1/2 -translate-x-1/2 z-10 bg-[#232427] border border-[#33353A] border-l-2 border-l-[#FF9830] text-[#9CA3AF] text-sm px-3 py-1.5 rounded flex items-center gap-3">
             <span>0 directed edges recorded.</span>
             <button
               type="button"
               onClick={() => setImportModalOpen(true)}
-              className="text-xs font-medium text-[#3C8BCE] hover:underline flex items-center gap-1 cursor-pointer"
+              className="text-sm font-medium text-[#3C8BCE] hover:underline flex items-center gap-1 cursor-pointer"
             >
               <Upload className="w-3 h-3" />
               <span>Import YAML / JSON</span>
@@ -383,7 +383,7 @@ export const TopologyGraph: React.FC<TopologyGraphProps> = ({
 
         {/* Floating Root Cause Badge Banner if active fault */}
         {rootCauseId && (
-          <div className="absolute bottom-4 left-4 z-10 bg-[#232427] text-[#E5E7EB] px-3 py-1.5 rounded border border-[#33353A] border-l-2 border-l-[#F2495C] flex items-center space-x-2 text-xs">
+          <div className="absolute bottom-4 left-4 z-10 bg-[#232427] text-[#E5E7EB] px-3 py-1.5 rounded border border-[#33353A] border-l-2 border-l-[#F2495C] flex items-center space-x-2 text-sm">
             <ShieldAlert className="w-4 h-4 text-[#F2495C]" />
             <div>
               <span>Root cause: </span>

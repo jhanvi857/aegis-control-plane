@@ -168,7 +168,7 @@ export const Services: React.FC = () => {
         <div className="flex items-center space-x-2.5">
           <button
             onClick={() => setImportExportOpen(true)}
-            className="px-3 py-1.5 rounded bg-[#232427] hover:bg-[#2A2B2F] border border-[#33353A] text-[#E5E7EB] flex items-center space-x-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE]"
+            className="px-3 py-1.5 rounded bg-[#232427] hover:bg-[#2A2B2F] border border-[#33353A] text-[#E5E7EB] flex items-center space-x-1.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE]"
           >
             <Upload className="w-3.5 h-3.5 text-[#9CA3AF]" />
             <span>Import / Export</span>
@@ -188,7 +188,7 @@ export const Services: React.FC = () => {
                 setEditingService(null);
                 setWizardOpen(true);
               }}
-              className="px-4 py-1.5 rounded bg-[#3C8BCE] hover:bg-[#4E99D9] text-[#1D1D1F] flex items-center space-x-1.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE]"
+              className="px-4 py-1.5 rounded bg-[#3C8BCE] hover:bg-[#4E99D9] text-[#1D1D1F] flex items-center space-x-1.5 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE]"
             >
               <Plus className="w-4 h-4" />
               <span>Add Service</span>
@@ -212,7 +212,7 @@ export const Services: React.FC = () => {
 
       {/* Error State */}
       {error && (
-        <div className="p-3 rounded border border-[#F2495C]/50 bg-[#232427] text-xs text-[#F2495C] flex items-center gap-2">
+        <div className="p-3 rounded border border-[#F2495C]/50 bg-[#232427] text-sm text-[#F2495C] flex items-center gap-2">
           <AlertTriangle className="w-4 h-4 shrink-0" />
           <span>{error}</span>
         </div>
@@ -221,7 +221,7 @@ export const Services: React.FC = () => {
       {/* Test Notice Toast */}
       {testNotice && (
         <div
-          className={`p-3 rounded text-xs flex items-center space-x-2 border ${
+          className={`p-3 rounded text-sm flex items-center space-x-2 border ${
             testNotice.success
               ? 'bg-[#232427] border-[#73BF69]/40 text-[#73BF69]'
               : 'bg-[#232427] border-[#F2495C]/40 text-[#F2495C]'
@@ -239,7 +239,7 @@ export const Services: React.FC = () => {
 
       {/* Loading State */}
       {loading && services.length === 0 && (
-        <div className="p-6 rounded bg-[#232427] border border-[#33353A] text-xs text-[#9CA3AF]">
+        <div className="p-6 rounded bg-[#232427] border border-[#33353A] text-sm text-[#9CA3AF]">
           Loading registered services...
         </div>
       )}

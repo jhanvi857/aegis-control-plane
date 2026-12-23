@@ -12,7 +12,7 @@ export const SimulationBanner: React.FC = () => {
   return (
     <div
       role="status"
-      className="bg-[#232427] border-b border-[#FF9830]/40 px-5 py-1.5 flex items-center justify-center gap-2 text-xs font-sans text-[#FF9830]"
+      className="bg-[#232427] border-b border-[#FF9830]/40 px-5 py-1.5 flex items-center justify-center gap-2 text-sm font-sans text-[#FF9830]"
     >
       <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
       <span className="font-semibold">Simulated actions: no real changes are made</span>

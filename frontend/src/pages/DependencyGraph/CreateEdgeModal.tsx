@@ -27,9 +27,9 @@ export const CreateEdgeModal: React.FC<CreateEdgeModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#232427] p-4">
-      <div className="bg-[#232427] border border-[#33353A] rounded p-5 max-w-sm w-full text-xs text-[#E5E7EB] space-y-3.5">
+      <div className="bg-[#232427] border border-[#33353A] rounded p-5 max-w-sm w-full text-sm text-[#E5E7EB] space-y-3.5">
         <h3 className="font-semibold text-[#E5E7EB] text-sm">Create Service Dependency</h3>
-        <div className="p-2.5 rounded bg-[#1D1D1F] border border-[#33353A] font-mono text-[13px]">
+        <div className="p-2.5 rounded bg-[#1D1D1F] border border-[#33353A] font-mono text-sm">
           <div className="text-[#9CA3AF]">
             Source: <span className="text-[#E5E7EB] font-semibold">{pendingEdge.source}</span>
           </div>
@@ -54,7 +54,7 @@ export const CreateEdgeModal: React.FC<CreateEdgeModalProps> = ({
                     : 'bg-[#1D1D1F] border-[#33353A] text-[#9CA3AF] hover:text-[#E5E7EB]'
                 }`}
               >
-                <div className="font-semibold text-[13px] text-[#E5E7EB]">{t.label}</div>
+                <div className="font-semibold text-sm text-[#E5E7EB]">{t.label}</div>
                 <div className="text-[9px] text-[#9CA3AF]">{t.desc}</div>
               </button>
             ))}

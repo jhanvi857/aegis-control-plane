@@ -68,18 +68,18 @@ export const TopologyNode = memo(
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
             <span className={`w-2 h-2 rounded-full shrink-0 ${dotClass}`} />
-            <span className="font-sans text-[13px] font-medium text-[#E5E7EB] truncate">
+            <span className="font-sans text-sm font-medium text-[#E5E7EB] truncate">
               {data.label}
             </span>
           </div>
           {data.isRootCause && (
-            <span className="text-xs font-medium text-[#F2495C] shrink-0">
+            <span className="text-sm font-medium text-[#F2495C] shrink-0">
               Root
             </span>
           )}
         </div>
 
-        <div className="mt-1.5 flex items-center justify-between text-xs text-[#9CA3AF]">
+        <div className="mt-1.5 flex items-center justify-between text-sm text-[#9CA3AF]">
           <span>{data.type || 'service'}</span>
           <span className="font-mono text-[#E5E7EB]">{keyMetric}</span>
         </div>

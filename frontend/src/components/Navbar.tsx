@@ -22,6 +22,7 @@ export const Navbar: React.FC = () => {
     resetDemoState,
     isTimeTravelActive,
     setTimeTravelActive,
+    isConnectedToBackend,
   } = useTelemetryStore();
   const { user, logout } = useAuthStore();
   const { demoModeEnabled } = useDemoModeStore();
@@ -50,15 +51,17 @@ export const Navbar: React.FC = () => {
   const isCritical = hasFreshData && risk >= 80;
   const isDegraded = hasFreshData && risk >= 40 && risk < 80;
 
-  const statusLabel = !hasFreshData
-    ? 'No data'
-    : isCritical
-      ? 'Critical'
-      : isDegraded
-        ? 'Degraded'
-        : 'Operational';
+  const statusLabel = !isConnectedToBackend
+    ? 'Offline'
+    : !hasFreshData
+      ? 'Live · waiting'
+      : isCritical
+        ? 'Critical'
+        : isDegraded
+          ? 'Degraded'
+          : 'Live';
 
-  const statusDotClass = !hasFreshData
+  const statusDotClass = !isConnectedToBackend || !hasFreshData
     ? 'bg-[#9CA3AF]'
     : isCritical
       ? 'bg-[#F2495C]'
@@ -89,7 +92,7 @@ export const Navbar: React.FC = () => {
 
           {/* Single Global Status Pill */}
           <div
-            className="inline-flex items-center gap-2 px-3 py-1 rounded bg-[#1D1D1F] border border-[#33353A] text-[13px] text-[#E5E7EB]"
+            className="inline-flex items-center gap-2 px-3 py-1 rounded bg-[#1D1D1F] border border-[#33353A] text-sm text-[#E5E7EB]"
             title={`System status: ${statusLabel}`}
           >
             <span className={`w-2 h-2 rounded-full ${statusDotClass}`} />
@@ -97,7 +100,7 @@ export const Navbar: React.FC = () => {
           </div>
 
           {demoModeEnabled && (
-            <span className="px-2 py-0.5 rounded bg-[#1D1D1F] border border-[#33353A] text-[13px] font-medium text-[#FF9830]">
+            <span className="px-2 py-0.5 rounded bg-[#1D1D1F] border border-[#33353A] text-sm font-medium text-[#FF9830]">
               Demo
             </span>
           )}
@@ -111,7 +114,7 @@ export const Navbar: React.FC = () => {
             <button
               type="button"
               onClick={() => setShowMoreMenu((prev) => !prev)}
-              className="flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#1D1D1F] hover:bg-[#2A2B2F] border border-[#33353A] text-xs text-[#E5E7EB] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE]"
+              className="flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#1D1D1F] hover:bg-[#2A2B2F] border border-[#33353A] text-sm text-[#E5E7EB] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE]"
             >
               <MoreHorizontal className="w-3.5 h-3.5 text-[#9CA3AF]" />
               <span>More</span>
@@ -119,7 +122,7 @@ export const Navbar: React.FC = () => {
             </button>
 
             {showMoreMenu && (
-              <div className="absolute right-0 mt-1.5 w-44 bg-[#232427] border border-[#33353A] rounded py-1 z-50 text-xs">
+              <div className="absolute right-0 mt-1.5 w-44 bg-[#232427] border border-[#33353A] rounded py-1 z-50 text-sm">
                 <button
                   type="button"
                   onClick={() => {
@@ -167,14 +170,14 @@ export const Navbar: React.FC = () => {
             >
               <Bell className="w-4 h-4" />
               {activeAlertsCount > 0 && (
-                <span className="absolute -top-1 -right-1 bg-[#F2495C] text-white text-xs font-mono font-semibold w-4 h-4 rounded-full flex items-center justify-center border border-[#232427]">
+                <span className="absolute -top-1 -right-1 bg-[#F2495C] text-white text-sm font-mono font-semibold w-4 h-4 rounded-full flex items-center justify-center border border-[#232427]">
                   {activeAlertsCount}
                 </span>
               )}
             </button>
 
             {showAlertsDropdown && (
-              <div className="absolute right-0 mt-1.5 w-80 bg-[#232427] border border-[#33353A] rounded z-50 p-3 font-sans text-xs">
+              <div className="absolute right-0 mt-1.5 w-80 bg-[#232427] border border-[#33353A] rounded z-50 p-3 font-sans text-sm">
                 <div className="flex items-center justify-between border-b border-[#33353A] pb-2 mb-2.5">
                   <span className="font-medium text-[#E5E7EB]">
                     Alerts ({activeAlertsCount} active)
@@ -197,7 +200,7 @@ export const Navbar: React.FC = () => {
                         key={alert.id}
                         className="p-2.5 rounded bg-[#1D1D1F] border border-[#33353A]"
                       >
-                        <div className="flex justify-between items-center text-[13px] text-[#9CA3AF] mb-1">
+                        <div className="flex justify-between items-center text-sm text-[#9CA3AF] mb-1">
                           <span className="font-medium text-[#E5E7EB] flex items-center gap-1.5">
                             <span
                               className={`w-1.5 h-1.5 rounded-full ${alert.severity === 'critical'
@@ -223,10 +226,10 @@ export const Navbar: React.FC = () => {
           {/* User Menu */}
           {user && (
             <div className="flex items-center gap-2 bg-[#1D1D1F] border border-[#33353A] pl-2 pr-1.5 py-1 rounded">
-              <div className="w-5 h-5 rounded bg-[#2A2B2F] border border-[#33353A] flex items-center justify-center text-[#E5E7EB] text-xs font-semibold">
+              <div className="w-5 h-5 rounded bg-[#2A2B2F] border border-[#33353A] flex items-center justify-center text-[#E5E7EB] text-sm font-semibold">
                 {user.name.charAt(0).toUpperCase()}
               </div>
-              <span className="hidden lg:inline text-xs text-[#E5E7EB]">
+              <span className="hidden lg:inline text-sm text-[#E5E7EB]">
                 {user.name}
               </span>
               <button

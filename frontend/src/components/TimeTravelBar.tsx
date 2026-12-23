@@ -24,14 +24,14 @@ export const TimeTravelBar: React.FC = () => {
         </div>
         <div>
           <div className="flex items-center space-x-2">
-            <span className="font-semibold text-[#3C8BCE] text-[13px] uppercase tracking-[0.07em]">
+            <span className="font-semibold text-[#3C8BCE] text-sm uppercase tracking-[0.07em]">
               HISTORICAL TELEMETRY REPLAY
             </span>
-            <span className="text-xs bg-[#2A2B2F] text-[#E5E7EB] border border-[#33353A] px-1.5 py-0.5 rounded font-mono font-semibold uppercase">
+            <span className="text-sm bg-[#2A2B2F] text-[#E5E7EB] border border-[#33353A] px-1.5 py-0.5 rounded font-mono font-semibold uppercase">
               PAUSED
             </span>
           </div>
-          <p className="text-[13px] text-[#9CA3AF]">
+          <p className="text-sm text-[#9CA3AF]">
             Snapshot timestamp:{' '}
             <span className="font-mono text-[#E5E7EB] font-medium">
               {currentSnapshot?.timestamp || 'Now'}
@@ -42,7 +42,7 @@ export const TimeTravelBar: React.FC = () => {
 
       {/* Scrub Slider */}
       <div className="flex-1 max-w-xl mx-6 flex items-center space-x-3">
-        <span className="text-xs text-[#9CA3AF] font-mono">
+        <span className="text-sm text-[#9CA3AF] font-mono">
           {historySnapshots[0]?.timestamp || '-10m'}
         </span>
         <input
@@ -53,7 +53,7 @@ export const TimeTravelBar: React.FC = () => {
           onChange={(e) => setTimeTravelIndex(parseInt(e.target.value, 10))}
           className="w-full h-1.5 bg-[#1D1D1F] rounded appearance-none cursor-pointer accent-[#3C8BCE]"
         />
-        <span className="text-xs text-[#9CA3AF] font-mono">
+        <span className="text-sm text-[#9CA3AF] font-mono">
           {historySnapshots[maxIndex]?.timestamp || 'Live'}
         </span>
       </div>
@@ -61,7 +61,7 @@ export const TimeTravelBar: React.FC = () => {
       {/* Close button */}
       <button
         onClick={() => setTimeTravelActive(false)}
-        className="flex items-center space-x-1 px-3 py-1.5 bg-[#1D1D1F] hover:bg-[#2A2B2F] text-[#E5E7EB] border border-[#33353A] rounded text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE]"
+        className="flex items-center space-x-1 px-3 py-1.5 bg-[#1D1D1F] hover:bg-[#2A2B2F] text-[#E5E7EB] border border-[#33353A] rounded text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE]"
       >
         <span>EXIT</span>
         <X className="w-3.5 h-3.5" />

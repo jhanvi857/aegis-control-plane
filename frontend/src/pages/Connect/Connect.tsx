@@ -26,7 +26,7 @@ export const Connect: React.FC = () => {
       <div className="flex items-center gap-3 border-b border-[#33353A] pb-4">
         <PlugZap className="w-6 h-6 text-[#3C8BCE]" />
         <div><h1 className="text-xl font-bold text-white">Connect your app</h1>
-          <p className="text-xs text-gray-400">No registration is required. Push OTLP or expose Prometheus metrics.</p></div>
+          <p className="text-sm text-gray-400">No registration is required. Push OTLP or expose Prometheus metrics.</p></div>
       </div>
       {error && <p className="text-sm text-red-300">{error}</p>}
       {config && <div className="space-y-4">
@@ -44,6 +44,6 @@ const Snippet: React.FC<{ title: string; value: string; onCopy: (value: string) 
     <div className="flex justify-between items-center mb-2"><h2 className="text-sm font-semibold text-white">{title}</h2>
       <button onClick={() => onCopy(value)} className="text-gray-400 hover:text-white" title="Copy"><Copy className="w-4 h-4" /></button>
     </div>
-    <pre className="text-xs text-gray-300 whitespace-pre-wrap overflow-x-auto">{value}</pre>
+    <pre className="text-sm text-gray-300 whitespace-pre-wrap overflow-x-auto">{value}</pre>
   </section>
 );

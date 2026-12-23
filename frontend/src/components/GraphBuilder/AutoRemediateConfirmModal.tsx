@@ -47,11 +47,11 @@ export const AutoRemediateConfirmModal: React.FC<AutoRemediateConfirmModalProps>
             <div>
               <div className="flex items-center space-x-2">
                 <h2 className="text-base font-semibold text-white">Enable Autonomous Remediation</h2>
-                <span className="px-1.5 py-0.5 rounded text-xs font-mono font-bold bg-[#F2495C] text-white">
+                <span className="px-1.5 py-0.5 rounded text-sm font-mono font-bold bg-[#F2495C] text-white">
                   ADMIN ONLY
                 </span>
               </div>
-              <p className="text-xs text-[#F2495C]/80 mt-0.5">
+              <p className="text-sm text-[#F2495C]/80 mt-0.5">
                 Grant Aegis autonomous execution permissions on live cluster workloads
               </p>
             </div>
@@ -65,7 +65,7 @@ export const AutoRemediateConfirmModal: React.FC<AutoRemediateConfirmModalProps>
         </div>
 
         {/* Body content */}
-        <div className="p-5 space-y-4 text-xs">
+        <div className="p-5 space-y-4 text-sm">
           {/* Target Service Info */}
           <div className="p-3 rounded bg-[#1D1D1F] border border-[#33353A] space-y-1.5">
             <div className="flex justify-between">
@@ -88,7 +88,7 @@ export const AutoRemediateConfirmModal: React.FC<AutoRemediateConfirmModalProps>
                 allowedActions.map((action) => (
                   <span
                     key={action}
-                    className="px-2 py-1 rounded bg-[#33353A] border border-gray-700 font-mono text-[13px] text-gray-200 flex items-center space-x-1"
+                    className="px-2 py-1 rounded bg-[#33353A] border border-gray-700 font-mono text-sm text-gray-200 flex items-center space-x-1"
                   >
                     <Zap className="w-3 h-3 text-emerald-400" />
                     <span>{action}</span>
@@ -106,13 +106,13 @@ export const AutoRemediateConfirmModal: React.FC<AutoRemediateConfirmModalProps>
               <AlertTriangle className="w-4 h-4 shrink-0" />
               <span>Downstream Blast Radius:</span>
             </div>
-            <p className="text-gray-300 text-[13px] leading-relaxed">
+            <p className="text-gray-300 text-sm leading-relaxed">
               If autonomous remediation triggers a restart or traffic reroute on <span className="font-mono text-white">{service.id}</span>, the following dependent microservices may experience temporary transit delays:
             </p>
             <div className="flex flex-wrap gap-1 pt-1">
               {blastRadius.length > 0 ? (
                 blastRadius.map((dep) => (
-                  <span key={dep} className="px-1.5 py-0.5 rounded bg-[#232427] border border-amber-900/50 font-mono text-xs text-amber-200">
+                  <span key={dep} className="px-1.5 py-0.5 rounded bg-[#232427] border border-amber-900/50 font-mono text-sm text-amber-200">
                     {dep}
                   </span>
                 ))
@@ -130,7 +130,7 @@ export const AutoRemediateConfirmModal: React.FC<AutoRemediateConfirmModalProps>
               onChange={(e) => setAcknowledged(e.target.checked)}
               className="mt-0.5 rounded border-gray-700 text-[#3C8BCE] focus:ring-[#3C8BCE]"
             />
-            <span className="text-[13px] text-gray-300 leading-normal select-none">
+            <span className="text-sm text-gray-300 leading-normal select-none">
               I certify that I am an authorized Administrator and grant Aegis permission to autonomously execute recovery actions on this workload within configured cooldown gates.
             </span>
           </label>
@@ -141,7 +141,7 @@ export const AutoRemediateConfirmModal: React.FC<AutoRemediateConfirmModalProps>
           <button
             type="button"
             onClick={onClose}
-            className="px-3.5 py-1.5 rounded text-xs text-gray-400 hover:text-white transition-colors"
+            className="px-3.5 py-1.5 rounded text-sm text-gray-400 hover:text-white transition-colors"
           >
             Cancel
           </button>
@@ -149,7 +149,7 @@ export const AutoRemediateConfirmModal: React.FC<AutoRemediateConfirmModalProps>
             type="button"
             disabled={!acknowledged || submitting || allowedActions.length === 0}
             onClick={handleConfirm}
-            className="flex items-center space-x-1.5 px-4 py-1.5 rounded text-xs font-semibold bg-[#F2495C] hover:bg-[#3C8BCE] text-white disabled:opacity-40 disabled:cursor-not-allowed  transition-colors"
+            className="flex items-center space-x-1.5 px-4 py-1.5 rounded text-sm font-semibold bg-[#F2495C] hover:bg-[#3C8BCE] text-white disabled:opacity-40 disabled:cursor-not-allowed  transition-colors"
           >
             <Zap className="w-3.5 h-3.5" />
             <span>{submitting ? 'Applying...' : 'Authorize Auto-Remediate'}</span>

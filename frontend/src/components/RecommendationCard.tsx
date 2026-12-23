@@ -55,7 +55,7 @@ export const RecommendationCard: React.FC<RecommendationCardProps> = ({
         {/* Section Heading */}
         <div className="flex items-center justify-between border-b border-[#33353A] pb-2.5 mb-3">
           <div className="flex items-center space-x-2">
-            <span className="text-[13px] font-semibold text-[#3C8BCE] tracking-[0.07em] uppercase leading-[16px]">
+            <span className="text-sm font-semibold text-[#3C8BCE] tracking-[0.07em] uppercase leading-[16px]">
               RECOVERY DECISION
             </span>
             {faultFamily && (
@@ -65,7 +65,7 @@ export const RecommendationCard: React.FC<RecommendationCardProps> = ({
             )}
           </div>
           <span
-            className={`text-xs font-semibold tracking-[0.04em] uppercase px-2 py-0.5 rounded border leading-[16px] ${done
+            className={`text-sm font-semibold tracking-[0.04em] uppercase px-2 py-0.5 rounded border leading-[16px] ${done
                 ? 'bg-[#232427] text-[#73BF69] border-[#73BF69]/60'
                 : currentlyExecuting
                   ? 'bg-[#232427] text-[#f472b6] border-[#3C8BCE]'
@@ -78,13 +78,13 @@ export const RecommendationCard: React.FC<RecommendationCardProps> = ({
 
         {/* Authority Block */}
         <div className="mb-3">
-          <div className="text-xs font-semibold tracking-[0.06em] text-gray-400 uppercase leading-[14px]">
+          <div className="text-sm font-semibold tracking-[0.06em] text-gray-400 uppercase leading-[14px]">
             AUTHORITY
           </div>
           <div className={`text-[16px] font-bold tracking-[-0.02em] leading-[24px] ${needsApproval ? 'text-amber-300' : 'text-white'}`}>
             {needsApproval ? 'OPERATOR APPROVAL REQUIRED' : 'AUTOMATIC'}
           </div>
-          <div className="text-[13px] text-gray-400 font-normal leading-[16px] mt-0.5">
+          <div className="text-sm text-gray-400 font-normal leading-[16px] mt-0.5">
             {needsApproval
               ? `Safety gate: ${riskLevel} risk action requires human authorization before dispatch`
               : 'Policy allows autonomous recovery for this low-risk failure pattern'}
@@ -94,11 +94,11 @@ export const RecommendationCard: React.FC<RecommendationCardProps> = ({
         {/* Recommended Action */}
         <div className="mb-3">
           <div className="flex items-center justify-between">
-            <div className="text-xs font-semibold tracking-[0.06em] text-gray-400 uppercase leading-[14px]">
+            <div className="text-sm font-semibold tracking-[0.06em] text-gray-400 uppercase leading-[14px]">
               RECOMMENDED ACTION
             </div>
             {actionType && (
-              <span className="text-xs font-mono text-gray-300 uppercase bg-[#1D1D1F] px-1.5 py-0.5 rounded border border-[#33353A]">
+              <span className="text-sm font-mono text-gray-300 uppercase bg-[#1D1D1F] px-1.5 py-0.5 rounded border border-[#33353A]">
                 {actionType}
               </span>
             )}
@@ -109,13 +109,13 @@ export const RecommendationCard: React.FC<RecommendationCardProps> = ({
           <div className="font-mono text-[14px] font-semibold text-gray-200 mt-1 bg-[#1D1D1F] p-2 rounded border border-[#33353A]">
             {targetService}
           </div>
-          <p className="text-[13px] text-gray-400 font-normal leading-[16px] mt-1.5">{description}</p>
+          <p className="text-sm text-gray-400 font-normal leading-[16px] mt-1.5">{description}</p>
         </div>
 
         {/* Confidence & Risk Level */}
         <div className="grid grid-cols-2 gap-2 mb-4 bg-[#1D1D1F] p-2 rounded border border-[#33353A]">
           <div>
-            <div className="text-xs font-semibold tracking-[0.06em] text-gray-400 uppercase leading-[14px]">
+            <div className="text-sm font-semibold tracking-[0.06em] text-gray-400 uppercase leading-[14px]">
               CONFIDENCE
             </div>
             <div className="font-mono text-[14px] font-semibold text-[#73BF69] mt-0.5">
@@ -123,11 +123,11 @@ export const RecommendationCard: React.FC<RecommendationCardProps> = ({
             </div>
           </div>
           <div>
-            <div className="text-xs font-semibold tracking-[0.06em] text-gray-400 uppercase leading-[14px]">
+            <div className="text-sm font-semibold tracking-[0.06em] text-gray-400 uppercase leading-[14px]">
               RISK LEVEL
             </div>
             <div
-              className={`font-sans text-[13px] font-semibold tracking-[0.04em] uppercase mt-0.5 ${isHighRisk
+              className={`font-sans text-sm font-semibold tracking-[0.04em] uppercase mt-0.5 ${isHighRisk
                   ? 'text-[#F2495C]'
                   : isMedRisk
                     ? 'text-amber-400'
@@ -141,7 +141,7 @@ export const RecommendationCard: React.FC<RecommendationCardProps> = ({
       </div>
 
       {errorMessage && (
-        <div role="alert" className="mb-3 rounded border border-red-800 bg-[#232427] px-3 py-2 text-xs text-red-200">
+        <div role="alert" className="mb-3 rounded border border-red-800 bg-[#232427] px-3 py-2 text-sm text-red-200">
           {errorMessage}
         </div>
       )}
@@ -149,7 +149,7 @@ export const RecommendationCard: React.FC<RecommendationCardProps> = ({
       <button
         onClick={handleAction}
         disabled={currentlyExecuting || done}
-        className={`w-full py-2 px-3 rounded text-xs font-semibold font-sans border transition-all flex items-center justify-center space-x-2 ${done
+        className={`w-full py-2 px-3 rounded text-sm font-semibold font-sans border transition-all flex items-center justify-center space-x-2 ${done
             ? 'bg-[#232427] text-[#73BF69] border-[#73BF69]'
             : currentlyExecuting
               ? 'bg-[#3C8BCE] text-white border-[#3C8BCE]'
@@ -159,17 +159,17 @@ export const RecommendationCard: React.FC<RecommendationCardProps> = ({
         {done ? (
           <>
             <CheckCircle2 className="w-3.5 h-3.5 text-[#73BF69]" />
-            <span className="text-xs font-semibold uppercase tracking-[0.04em]">DISPATCHED (VERIFYING)</span>
+            <span className="text-sm font-semibold uppercase tracking-[0.04em]">DISPATCHED (VERIFYING)</span>
           </>
         ) : currentlyExecuting ? (
           <>
             <Loader2 className="w-3.5 h-3.5 animate-spin text-white" />
-            <span className="text-xs font-semibold uppercase tracking-[0.04em]">EXECUTING RECOVERY...</span>
+            <span className="text-sm font-semibold uppercase tracking-[0.04em]">EXECUTING RECOVERY...</span>
           </>
         ) : (
           <>
             <ShieldAlert className="w-3.5 h-3.5" />
-            <span className="text-xs font-semibold uppercase tracking-[0.04em]">
+            <span className="text-sm font-semibold uppercase tracking-[0.04em]">
               {needsApproval ? 'APPROVE & EXECUTE PLAN' : 'EXECUTE PLAN NOW'}
             </span>
             <ArrowRight className="w-3 h-3" />

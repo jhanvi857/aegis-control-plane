@@ -73,8 +73,8 @@ export const ServicesTable: React.FC<ServicesTableProps> = ({
   return (
     <div className="bg-[#232427] border border-[#33353A] rounded overflow-hidden">
       <div className="overflow-x-auto">
-        <table className="w-full text-left text-xs text-[#E5E7EB] divide-y divide-[#33353A]">
-          <thead className="bg-[#1D1D1F] text-xs font-medium text-[#9CA3AF] select-none">
+        <table className="w-full text-left text-sm text-[#E5E7EB] divide-y divide-[#33353A]">
+          <thead className="bg-[#1D1D1F] text-sm font-medium text-[#9CA3AF] select-none">
             <tr>
               <th className="px-4 py-2.5 font-medium">Service</th>
               <th className="px-3 py-2.5 font-medium">Namespace</th>
@@ -106,30 +106,30 @@ export const ServicesTable: React.FC<ServicesTableProps> = ({
                       </div>
                       <div className="min-w-0">
                         <div className="font-semibold text-[#E5E7EB] truncate">{svc.name}</div>
-                        <div className="font-mono text-xs text-[#9CA3AF] truncate">{svc.id}</div>
+                        <div className="font-mono text-sm text-[#9CA3AF] truncate">{svc.id}</div>
                       </div>
                     </div>
                   </td>
 
-                  <td className="px-3 py-3 font-mono text-[13px] text-[#9CA3AF]">
+                  <td className="px-3 py-3 font-mono text-sm text-[#9CA3AF]">
                     {svc.namespace || 'default'}
                   </td>
 
                   <td className="px-3 py-3">
-                    <span className="font-mono uppercase text-xs px-1.5 py-0.5 rounded bg-[#1D1D1F] border border-[#33353A] text-[#E5E7EB]">
+                    <span className="font-mono uppercase text-sm px-1.5 py-0.5 rounded bg-[#1D1D1F] border border-[#33353A] text-[#E5E7EB]">
                       {svc.tier || 'tier-2'}
                     </span>
                   </td>
 
                   <td className="px-3 py-3">
-                    <span className="font-mono text-xs px-1.5 py-0.5 rounded bg-[#1D1D1F] border border-[#33353A] text-[#E5E7EB]">
+                    <span className="font-mono text-sm px-1.5 py-0.5 rounded bg-[#1D1D1F] border border-[#33353A] text-[#E5E7EB]">
                       {adapter}
                     </span>
                   </td>
 
                   <td className="px-3 py-3">
                     {caps.length === 0 ? (
-                      <span className="font-mono text-xs text-[#9CA3AF]">unknown</span>
+                      <span className="font-mono text-sm text-[#9CA3AF]">unknown</span>
                     ) : (
                       <div className="flex flex-wrap gap-1 max-w-[180px]">
                         {caps.map((cap) => (
@@ -144,7 +144,7 @@ export const ServicesTable: React.FC<ServicesTableProps> = ({
                     )}
                   </td>
 
-                  <td className="px-3 py-3 font-mono text-[13px] text-[#9CA3AF]">
+                  <td className="px-3 py-3 font-mono text-sm text-[#9CA3AF]">
                     {svc.lastSeen || svc.lastTelemetryTime
                       ? new Date(svc.lastSeen || svc.lastTelemetryTime || '').toLocaleString()
                       : 'unknown'}
@@ -152,7 +152,7 @@ export const ServicesTable: React.FC<ServicesTableProps> = ({
 
                   <td className="px-3 py-3">
                     <span
-                      className={`text-xs font-semibold font-mono ${
+                      className={`text-sm font-semibold font-mono ${
                         svc.dataStatus === 'fresh'
                           ? 'text-[#73BF69]'
                           : svc.dataStatus === 'stale'
@@ -169,7 +169,7 @@ export const ServicesTable: React.FC<ServicesTableProps> = ({
                       disabled={!isOperator}
                       value={svc.monitoringMode || 'observe'}
                       onChange={(e) => onQuickModeChange(svc, e.target.value as MonitoringMode)}
-                      className={`rounded px-2 py-1 text-[13px] font-semibold border bg-[#1D1D1F] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE] ${
+                      className={`rounded px-2 py-1 text-sm font-semibold border bg-[#1D1D1F] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE] ${
                         isAuto
                           ? 'border-[#73BF69]/60 text-[#73BF69]'
                           : isRec
@@ -190,27 +190,27 @@ export const ServicesTable: React.FC<ServicesTableProps> = ({
 
                   <td className="px-3 py-2.5">
                     {svc.status === 'unknown' || svc.status === 'no_data' || svc.status === 'unconnected' ? (
-                      <span className="inline-flex items-center gap-1.5 text-xs text-[#9CA3AF]">
+                      <span className="inline-flex items-center gap-1.5 text-sm text-[#9CA3AF]">
                         <span className="w-2 h-2 rounded-full bg-[#9CA3AF]" />
                         <span>{svc.status === 'unknown' ? 'Unknown' : 'No data'}</span>
                       </span>
                     ) : svc.status === 'offline' ? (
-                      <span className="inline-flex items-center gap-1.5 text-xs text-[#9CA3AF]">
+                      <span className="inline-flex items-center gap-1.5 text-sm text-[#9CA3AF]">
                         <span className="w-2 h-2 rounded-full bg-[#9CA3AF]" />
                         <span>Offline</span>
                       </span>
                     ) : svc.status === 'critical' ? (
-                      <span className="inline-flex items-center gap-1.5 text-xs text-[#E5E7EB]">
+                      <span className="inline-flex items-center gap-1.5 text-sm text-[#E5E7EB]">
                         <span className="w-2 h-2 rounded-full bg-[#F2495C]" />
                         <span>Critical</span>
                       </span>
                     ) : svc.status === 'degraded' ? (
-                      <span className="inline-flex items-center gap-1.5 text-xs text-[#E5E7EB]">
+                      <span className="inline-flex items-center gap-1.5 text-sm text-[#E5E7EB]">
                         <span className="w-2 h-2 rounded-full bg-[#FF9830]" />
                         <span>Degraded</span>
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1.5 text-xs text-[#E5E7EB]">
+                      <span className="inline-flex items-center gap-1.5 text-sm text-[#E5E7EB]">
                         <span className="w-2 h-2 rounded-full bg-[#73BF69]" />
                         <span>Healthy</span>
                       </span>
@@ -219,17 +219,17 @@ export const ServicesTable: React.FC<ServicesTableProps> = ({
 
                   <td className="px-3 py-3">
                     {svc.recoveryBinding ? (
-                      <div className="flex items-center space-x-1 text-[#73BF69] text-[13px]">
+                      <div className="flex items-center space-x-1 text-[#73BF69] text-sm">
                         <Shield className="w-3.5 h-3.5 shrink-0" />
                         <span
-                          className="font-mono text-xs truncate max-w-28"
+                          className="font-mono text-sm truncate max-w-28"
                           title={`${svc.recoveryBinding.runtime}: ${svc.recoveryBinding.target}`}
                         >
                           {svc.recoveryBinding.target}
                         </span>
                       </div>
                     ) : (
-                      <span className="text-[#9CA3AF] text-xs">Observe-only</span>
+                      <span className="text-[#9CA3AF] text-sm">Observe-only</span>
                     )}
                   </td>
 
@@ -278,7 +278,7 @@ export const ServicesTable: React.FC<ServicesTableProps> = ({
       </div>
 
       {totalPages > 1 && (
-        <div className="px-4 py-3 bg-[#1D1D1F] border-t border-[#33353A] flex items-center justify-between text-xs text-[#9CA3AF]">
+        <div className="px-4 py-3 bg-[#1D1D1F] border-t border-[#33353A] flex items-center justify-between text-sm text-[#9CA3AF]">
           <div>
             Page <span className="font-mono font-semibold text-[#E5E7EB]">{currentPage}</span> of{' '}
             <span className="font-mono font-semibold text-[#E5E7EB]">{totalPages}</span>

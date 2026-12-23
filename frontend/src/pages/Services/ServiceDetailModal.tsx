@@ -87,11 +87,11 @@ export const ServiceDetailModal: React.FC<ServiceDetailModalProps> = ({
             <div>
               <h2 className="font-mono font-semibold text-white text-[16px] leading-[24px] flex items-center space-x-2">
                 <span>{service.name}</span>
-                <span className="text-xs text-gray-400 font-normal">
+                <span className="text-sm text-gray-400 font-normal">
                   ({service.id})
                 </span>
               </h2>
-              <p className="text-[13px] text-gray-400 font-normal">
+              <p className="text-sm text-gray-400 font-normal">
                 Type: <span className="font-mono text-gray-300">{service.type.toUpperCase()}</span> | Ver: <span className="font-mono text-gray-300">{service.version}</span> | Uptime: <span className="font-mono text-gray-300">{service.uptime}</span>
               </p>
             </div>
@@ -99,7 +99,7 @@ export const ServiceDetailModal: React.FC<ServiceDetailModalProps> = ({
 
           <div className="flex items-center space-x-3">
             <span
-              className={`text-xs font-semibold px-2 py-0.5 rounded border uppercase tracking-[0.04em] ${
+              className={`text-sm font-semibold px-2 py-0.5 rounded border uppercase tracking-[0.04em] ${
                 isCritical
                   ? 'bg-[#232427] text-[#F2495C] border-[#F2495C]/60'
                   : isDegraded
@@ -119,11 +119,11 @@ export const ServiceDetailModal: React.FC<ServiceDetailModalProps> = ({
         {/* Modal Scrollable Body */}
         <div className="p-5 overflow-y-auto space-y-4">
           {/* Quick Metrics Bar */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">
             <div className="bg-[#1D1D1F] p-3 rounded border border-[#33353A]">
               <div className="flex items-center space-x-1.5 text-gray-400 mb-1">
                 <Cpu className="w-3.5 h-3.5 text-gray-400" />
-                <span className="text-xs font-semibold tracking-[0.06em] uppercase">CPU LOAD</span>
+                <span className="text-sm font-semibold tracking-[0.06em] uppercase">CPU LOAD</span>
               </div>
               <span className={`font-mono text-[16px] font-semibold ${service.cpu > 80 ? 'text-[#F2495C]' : 'text-gray-100'}`}>
                 {Number(service.cpu || 0).toFixed(1)}%
@@ -133,7 +133,7 @@ export const ServiceDetailModal: React.FC<ServiceDetailModalProps> = ({
             <div className="bg-[#1D1D1F] p-3 rounded border border-[#33353A]">
               <div className="flex items-center space-x-1.5 text-gray-400 mb-1">
                 <Clock className="w-3.5 h-3.5 text-[#FF9830]" />
-                <span className="text-xs font-semibold tracking-[0.06em] uppercase">LATENCY (P95)</span>
+                <span className="text-sm font-semibold tracking-[0.06em] uppercase">LATENCY (P95)</span>
               </div>
               <span className={`font-mono text-[16px] font-semibold ${service.latency > 150 ? 'text-[#F2495C]' : 'text-gray-100'}`}>
                 {Number(service.latency || 0).toFixed(0)}ms
@@ -143,7 +143,7 @@ export const ServiceDetailModal: React.FC<ServiceDetailModalProps> = ({
             <div className="bg-[#1D1D1F] p-3 rounded border border-[#33353A]">
               <div className="flex items-center space-x-1.5 text-gray-400 mb-1">
                 <HardDrive className="w-3.5 h-3.5 text-[#3C8BCE]" />
-                <span className="text-xs font-semibold tracking-[0.06em] uppercase">MEMORY</span>
+                <span className="text-sm font-semibold tracking-[0.06em] uppercase">MEMORY</span>
               </div>
               <span className="font-mono text-[16px] font-semibold text-gray-100">
                 {Number(service.memory || 0).toFixed(1)}%
@@ -153,7 +153,7 @@ export const ServiceDetailModal: React.FC<ServiceDetailModalProps> = ({
             <div className="bg-[#1D1D1F] p-3 rounded border border-[#33353A]">
               <div className="flex items-center space-x-1.5 text-gray-400 mb-1">
                 <Layers className="w-3.5 h-3.5 text-[#73BF69]" />
-                <span className="text-xs font-semibold tracking-[0.06em] uppercase">POD REPLICAS</span>
+                <span className="text-sm font-semibold tracking-[0.06em] uppercase">POD REPLICAS</span>
               </div>
               <span className="font-mono text-[16px] font-semibold text-gray-100">
                 {service.replicas} / {service.maxReplicas}
@@ -198,20 +198,20 @@ export const ServiceDetailModal: React.FC<ServiceDetailModalProps> = ({
 
           {/* Dependency Topology Flow */}
           <div className="bg-[#1D1D1F] p-3.5 rounded border border-[#33353A]">
-            <h4 className="text-[13px] font-semibold text-gray-300 uppercase tracking-[0.07em] mb-2.5">
+            <h4 className="text-sm font-semibold text-gray-300 uppercase tracking-[0.07em] mb-2.5">
               DEPENDENCY LINKAGES
             </h4>
 
-            <div className="flex flex-wrap items-center gap-2.5 text-xs">
+            <div className="flex flex-wrap items-center gap-2.5 text-sm">
               <div className="flex items-center space-x-1.5">
-                <span className="text-[13px] text-gray-400">Callers:</span>
+                <span className="text-sm text-gray-400">Callers:</span>
                 {upstreamServices.length === 0 ? (
-                  <span className="text-gray-500 italic text-[13px]">None (Ingress)</span>
+                  <span className="text-gray-500 italic text-sm">None (Ingress)</span>
                 ) : (
                   upstreamServices.map((u) => (
                     <span
                       key={u.id}
-                      className="px-2 py-0.5 bg-[#232427] border border-[#33353A] rounded font-mono text-[13px] text-gray-200"
+                      className="px-2 py-0.5 bg-[#232427] border border-[#33353A] rounded font-mono text-sm text-gray-200"
                     >
                       {u.name}
                     </span>
@@ -221,21 +221,21 @@ export const ServiceDetailModal: React.FC<ServiceDetailModalProps> = ({
 
               <ArrowRight className="w-3.5 h-3.5 text-gray-500 shrink-0" />
 
-              <div className="px-2.5 py-0.5 bg-[#3C8BCE] text-white border border-[#3C8BCE] rounded font-mono text-[13px] font-semibold">
+              <div className="px-2.5 py-0.5 bg-[#3C8BCE] text-white border border-[#3C8BCE] rounded font-mono text-sm font-semibold">
                 {service.name}
               </div>
 
               <ArrowRight className="w-3.5 h-3.5 text-gray-500 shrink-0" />
 
               <div className="flex items-center space-x-1.5">
-                <span className="text-[13px] text-gray-400">Targets:</span>
+                <span className="text-sm text-gray-400">Targets:</span>
                 {downstreamServices.length === 0 ? (
-                  <span className="text-gray-500 italic text-[13px]">None (Leaf)</span>
+                  <span className="text-gray-500 italic text-sm">None (Leaf)</span>
                 ) : (
                   downstreamServices.map((d) => (
                     <span
                       key={d.id}
-                      className="px-2 py-0.5 bg-[#232427] border border-[#33353A] rounded font-mono text-[13px] text-gray-200"
+                      className="px-2 py-0.5 bg-[#232427] border border-[#33353A] rounded font-mono text-sm text-gray-200"
                     >
                       {d.name}
                     </span>
@@ -247,7 +247,7 @@ export const ServiceDetailModal: React.FC<ServiceDetailModalProps> = ({
 
           {/* Service Log Stream */}
           <div className="space-y-1.5">
-            <h4 className="text-[13px] font-semibold text-gray-300 uppercase tracking-[0.07em]">
+            <h4 className="text-sm font-semibold text-gray-300 uppercase tracking-[0.07em]">
               ISOLATED LOGS ({service.name})
             </h4>
             <LogStreamer logs={logs} serviceFilter={service.id} maxHeight="max-h-48" />
@@ -257,10 +257,10 @@ export const ServiceDetailModal: React.FC<ServiceDetailModalProps> = ({
         {/* Action Controls Footer */}
         <div className="bg-[#1D1D1F] px-5 py-3 border-t border-[#33353A] flex flex-wrap items-center justify-between gap-3">
           <div>
-            <span className="text-[13px] text-gray-300 font-semibold uppercase tracking-[0.05em] block">
+            <span className="text-sm text-gray-300 font-semibold uppercase tracking-[0.05em] block">
               Workload Remediation Controls
             </span>
-            <span className="text-xs text-gray-500 font-mono">
+            <span className="text-sm text-gray-500 font-mono">
               Type: {service.type.toUpperCase()} | Status: {service.status.toUpperCase()}
             </span>
           </div>
@@ -270,7 +270,7 @@ export const ServiceDetailModal: React.FC<ServiceDetailModalProps> = ({
               <button
                 onClick={() => handleAction(matchingRec.actionType, matchingRec.title)}
                 disabled={executing !== null}
-                className="flex items-center space-x-1.5 px-3 py-1.5 bg-[#3C8BCE] hover:bg-[#3C8BCE] text-white border border-[#3C8BCE] rounded text-xs font-semibold transition-all  ring-1 ring-[#3C8BCE]/40 disabled:opacity-50"
+                className="flex items-center space-x-1.5 px-3 py-1.5 bg-[#3C8BCE] hover:bg-[#3C8BCE] text-white border border-[#3C8BCE] rounded text-sm font-semibold transition-all  ring-1 ring-[#3C8BCE]/40 disabled:opacity-50"
               >
                 {executing === matchingRec.actionType ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin text-amber-300" />
@@ -284,7 +284,7 @@ export const ServiceDetailModal: React.FC<ServiceDetailModalProps> = ({
             <button
               onClick={() => handleAction('restart', `Restarted ${service.name} Pods`)}
               disabled={executing !== null}
-              className="flex items-center space-x-1 px-2.5 py-1.5 bg-[#232427] hover:bg-[#1f1f23] text-gray-200 border border-[#33353A] hover:border-gray-500 rounded text-xs font-semibold transition-colors disabled:opacity-50"
+              className="flex items-center space-x-1 px-2.5 py-1.5 bg-[#232427] hover:bg-[#1f1f23] text-gray-200 border border-[#33353A] hover:border-gray-500 rounded text-sm font-semibold transition-colors disabled:opacity-50"
             >
               {executing === 'restart' ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin text-[#FF9830]" />
@@ -297,7 +297,7 @@ export const ServiceDetailModal: React.FC<ServiceDetailModalProps> = ({
             <button
               onClick={() => handleAction('scale', `Scaled ${service.name} Replicas +2`)}
               disabled={executing !== null}
-              className="flex items-center space-x-1 px-2.5 py-1.5 bg-[#232427] hover:bg-[#1f1f23] text-gray-200 border border-[#33353A] hover:border-gray-500 rounded text-xs font-semibold transition-colors disabled:opacity-50"
+              className="flex items-center space-x-1 px-2.5 py-1.5 bg-[#232427] hover:bg-[#1f1f23] text-gray-200 border border-[#33353A] hover:border-gray-500 rounded text-sm font-semibold transition-colors disabled:opacity-50"
             >
               {executing === 'scale' ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin text-[#3C8BCE]" />
@@ -310,7 +310,7 @@ export const ServiceDetailModal: React.FC<ServiceDetailModalProps> = ({
             <button
               onClick={() => handleAction('increase_pool', `Expand Pool for ${service.name}`)}
               disabled={executing !== null}
-              className="flex items-center space-x-1 px-2.5 py-1.5 bg-[#232427] hover:bg-[#1f1f23] text-gray-200 border border-[#33353A] hover:border-gray-500 rounded text-xs font-semibold transition-colors disabled:opacity-50"
+              className="flex items-center space-x-1 px-2.5 py-1.5 bg-[#232427] hover:bg-[#1f1f23] text-gray-200 border border-[#33353A] hover:border-gray-500 rounded text-sm font-semibold transition-colors disabled:opacity-50"
             >
               {executing === 'increase_pool' ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin text-[#3C8BCE]" />
@@ -323,7 +323,7 @@ export const ServiceDetailModal: React.FC<ServiceDetailModalProps> = ({
             <button
               onClick={() => handleAction('flush_cache', `Flush Cache on ${service.name}`)}
               disabled={executing !== null}
-              className="flex items-center space-x-1 px-2.5 py-1.5 bg-[#232427] hover:bg-[#1f1f23] text-gray-200 border border-[#33353A] hover:border-gray-500 rounded text-xs font-semibold transition-colors disabled:opacity-50"
+              className="flex items-center space-x-1 px-2.5 py-1.5 bg-[#232427] hover:bg-[#1f1f23] text-gray-200 border border-[#33353A] hover:border-gray-500 rounded text-sm font-semibold transition-colors disabled:opacity-50"
             >
               {executing === 'flush_cache' ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin text-[#73BF69]" />
@@ -336,7 +336,7 @@ export const ServiceDetailModal: React.FC<ServiceDetailModalProps> = ({
             <button
               onClick={() => handleAction('reroute_traffic', `Reroute Ingress Traffic`)}
               disabled={executing !== null}
-              className="flex items-center space-x-1 px-2.5 py-1.5 bg-[#232427] hover:bg-[#1f1f23] text-gray-200 border border-[#33353A] hover:border-gray-500 rounded text-xs font-semibold transition-colors disabled:opacity-50"
+              className="flex items-center space-x-1 px-2.5 py-1.5 bg-[#232427] hover:bg-[#1f1f23] text-gray-200 border border-[#33353A] hover:border-gray-500 rounded text-sm font-semibold transition-colors disabled:opacity-50"
             >
               {executing === 'reroute_traffic' ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin text-amber-300" />
@@ -350,7 +350,7 @@ export const ServiceDetailModal: React.FC<ServiceDetailModalProps> = ({
           {/* Feedback Toast Banner */}
           {message && (
             <div
-              className={`mt-2.5 p-2 rounded text-xs flex items-center space-x-1.5 font-sans border ${
+              className={`mt-2.5 p-2 rounded text-sm flex items-center space-x-1.5 font-sans border ${
                 message.type === 'success'
                   ? 'bg-[#232427] text-[#86efac] border-[#73BF69]/60'
                   : 'bg-[#232427] text-[#fca5a5] border-[#F2495C]/60'

@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { useTelemetryStore, calculateSystemRisk, getMLPrediction } from '../../store/useTelemetryStore';
+import { useTelemetryStore, getMLPrediction } from '../../store/useTelemetryStore';
 import { useDemoModeStore } from '../../store/useDemoModeStore';
 import { recoveryApi } from '../../api/recovery';
-import { StatusCard, type DotStatus } from '../../components/StatusCard';
+import { StatusCard } from '../../components/StatusCard';
 import { EmptyOnboardingCard } from '../../components/EmptyOnboardingCard';
 import { TopologyGraph } from '../../components/TopologyGraph';
 import { MetricChart } from '../../components/MetricChart';
@@ -28,6 +28,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
     activeFaults,
     logs,
     recoveryHistory,
+    systemMode,
     injectChaosFault,
     clearAllChaosFaults,
   } = useTelemetryStore();
@@ -55,18 +56,11 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
 
   const prediction = getMLPrediction(services, activeFaults);
   const isIncident = prediction.incident === true && prediction.state === 'incident';
-  const risk = isIncident ? calculateSystemRisk(services, activeFaults) : 0;
-
-  const isCritical = isIncident && risk >= 80;
-  const isDegraded = isIncident && risk >= 40 && risk < 80;
 
   const hasFreshData = services.some((s) => s.dataStatus === 'fresh');
   const freshServiceCount = services.filter((s) => s.dataStatus === 'fresh').length;
   const runningServicesCount = services.filter(
     (s) => s.dataStatus === 'fresh' && (s.status === 'healthy' || s.status === 'degraded')
-  ).length;
-  const atRiskServicesCount = services.filter(
-    (s) => s.dataStatus === 'fresh' && (s.status === 'critical' || s.status === 'degraded')
   ).length;
 
   // Aggregate global metric trends from services history for sparklines
@@ -109,6 +103,19 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
   const cpuSpark = globalHistory.map((p) => p.cpu).filter((v): v is number => typeof v === 'number');
   const latSpark = globalHistory.map((p) => p.latency).filter((v): v is number => typeof v === 'number');
   const memSpark = globalHistory.map((p) => p.memory).filter((v): v is number => typeof v === 'number');
+  const rpsSpark = globalHistory.map((p) => p.rps).filter((v): v is number => typeof v === 'number');
+
+  const hasCpuData = cpuSpark.length > 0;
+  const hasLatData = latSpark.length > 0;
+  const hasMemData = memSpark.length > 0;
+  const hasRpsData = rpsSpark.length > 0;
+  const hasAnyChartData = hasCpuData || hasLatData || hasMemData || hasRpsData;
+
+  const currentModeLabel = systemMode?.simulationMode
+    ? 'Simulate'
+    : systemMode?.demoMode
+      ? 'Demo'
+      : systemMode?.modeLabel || (services.length > 0 ? 'Observe' : '—');
 
   const triggerDemoScenario = async (scenario: 'cpu' | 'latency' | 'leak' | 'reset') => {
     if (scenario === 'reset') {
@@ -137,14 +144,6 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
     setTimeout(() => setDemoBannerMessage(null), 5000);
   };
 
-  const healthDotStatus: DotStatus = !hasFreshData
-    ? 'unknown'
-    : isCritical
-      ? 'critical'
-      : isDegraded || atRiskServicesCount > 0
-        ? 'warning'
-        : 'healthy';
-
   return (
     <div className="p-6 space-y-5 font-sans">
       {/* Page Header */}
@@ -162,7 +161,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
             <button
               type="button"
               onClick={() => triggerDemoScenario('cpu')}
-              className="flex items-center gap-1.5 px-2.5 py-1 bg-[#232427] hover:bg-[#2A2B2F] text-[#E5E7EB] rounded text-xs border border-[#33353A] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE]"
+              className="flex items-center gap-1.5 px-2.5 py-1 bg-[#232427] hover:bg-[#2A2B2F] text-[#E5E7EB] rounded text-sm border border-[#33353A] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE]"
             >
               <Zap className="w-3.5 h-3.5 text-[#FF9830]" />
               <span>CPU Cascade</span>
@@ -170,7 +169,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
             <button
               type="button"
               onClick={() => triggerDemoScenario('latency')}
-              className="flex items-center gap-1.5 px-2.5 py-1 bg-[#232427] hover:bg-[#2A2B2F] text-[#E5E7EB] rounded text-xs border border-[#33353A] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE]"
+              className="flex items-center gap-1.5 px-2.5 py-1 bg-[#232427] hover:bg-[#2A2B2F] text-[#E5E7EB] rounded text-sm border border-[#33353A] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE]"
             >
               <Activity className="w-3.5 h-3.5 text-[#3C8BCE]" />
               <span>Latency Gate</span>
@@ -178,7 +177,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
             <button
               type="button"
               onClick={() => triggerDemoScenario('leak')}
-              className="flex items-center gap-1.5 px-2.5 py-1 bg-[#232427] hover:bg-[#2A2B2F] text-[#E5E7EB] rounded text-xs border border-[#33353A] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE]"
+              className="flex items-center gap-1.5 px-2.5 py-1 bg-[#232427] hover:bg-[#2A2B2F] text-[#E5E7EB] rounded text-sm border border-[#33353A] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE]"
             >
               <BrainCircuit className="w-3.5 h-3.5 text-[#3C8BCE]" />
               <span>Memory SCC</span>
@@ -186,7 +185,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
             <button
               type="button"
               onClick={() => triggerDemoScenario('reset')}
-              className="flex items-center gap-1.5 px-2.5 py-1 bg-[#232427] hover:bg-[#2A2B2F] text-[#9CA3AF] hover:text-[#E5E7EB] rounded text-xs border border-[#33353A] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE]"
+              className="flex items-center gap-1.5 px-2.5 py-1 bg-[#232427] hover:bg-[#2A2B2F] text-[#9CA3AF] hover:text-[#E5E7EB] rounded text-sm border border-[#33353A] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE]"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span>Reset</span>
@@ -197,7 +196,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
 
       {/* Slim Single-Line Demo Notice */}
       {demoModeEnabled && demoBannerMessage && (
-        <div className="bg-[#232427] border border-[#33353A] border-l-2 border-l-[#3C8BCE] rounded px-3 py-2 text-xs text-[#E5E7EB] font-mono">
+        <div className="bg-[#232427] border border-[#33353A] border-l-2 border-l-[#3C8BCE] rounded px-3 py-2 text-sm text-[#E5E7EB] font-mono">
           {demoBannerMessage}
         </div>
       )}
@@ -205,7 +204,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
       {/* Slim Single-Line Telemetry Warning */}
       {services.length > 0 && !hasFreshData && (
         <div
-          className="bg-[#232427] border border-[#33353A] border-l-2 border-l-[#FF9830] rounded px-3 py-1.5 text-xs text-[#9CA3AF] flex items-center justify-between gap-2"
+          className="bg-[#232427] border border-[#33353A] border-l-2 border-l-[#FF9830] rounded px-3 py-1.5 text-sm text-[#9CA3AF] flex items-center justify-between gap-2"
           role="status"
         >
           <span>
@@ -218,34 +217,40 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
       )}
       {services.length > 0 && hasFreshData && freshServiceCount < services.length && (
         <div
-          className="bg-[#232427] border border-[#33353A] border-l-2 border-l-[#FF9830] rounded px-3 py-1.5 text-xs text-[#9CA3AF]"
+          className="bg-[#232427] border border-[#33353A] border-l-2 border-l-[#FF9830] rounded px-3 py-1.5 text-sm text-[#9CA3AF]"
           role="status"
         >
           Partial telemetry: {freshServiceCount} of {services.length} registered services have fresh data.
         </div>
       )}
 
-      {/* Onboarding Card (only when 0 services) OR Compact Stat Row */}
+      {/* Onboarding Card (only when 0 services) OR Real-State Stat Row */}
       {services.length === 0 ? (
         <EmptyOnboardingCard
           title="Waiting for telemetry"
           description="No services are registered yet. Connect OpenTelemetry or Prometheus to begin monitoring."
         />
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <StatusCard
-            title="Health"
-            hasData={hasFreshData}
-            status={healthDotStatus}
-            value={isCritical ? 'Critical' : isDegraded ? 'Degraded' : 'Healthy'}
-            subText={`${runningServicesCount}/${services.length} reporting`}
-            tooltip="Overall cluster health based on fresh service telemetry"
+            title="Healthy services"
+            hasData={true}
+            status={
+              !hasFreshData
+                ? 'unknown'
+                : runningServicesCount === services.length
+                  ? 'healthy'
+                  : 'warning'
+            }
+            value={`${runningServicesCount}/${services.length}`}
+            subText={hasFreshData ? `${freshServiceCount} fresh` : 'Awaiting fresh telemetry'}
+            tooltip="Services reporting fresh healthy or degraded state out of total registered"
             sparkline={cpuSpark}
           />
 
           <StatusCard
-            title="Active incidents"
-            hasData={hasFreshData}
+            title="Open incidents"
+            hasData={true}
             status={isIncident ? 'critical' : 'healthy'}
             value={isIncident ? 1 : 0}
             subText={isIncident ? prediction.rootCauseServiceName : 'None active'}
@@ -254,66 +259,66 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
           />
 
           <StatusCard
-            title="At-risk services"
-            hasData={hasFreshData}
-            status={atRiskServicesCount > 0 ? 'warning' : 'healthy'}
-            value={atRiskServicesCount}
-            subText={atRiskServicesCount > 0 ? 'Degraded or critical' : 'All nominal'}
-            tooltip="Services currently in degraded or critical state"
-            sparkline={memSpark}
-          />
-
-          <StatusCard
-            title="Predicted ETA"
-            hasData={isIncident && typeof prediction.estimatedFailureSec === 'number' && prediction.estimatedFailureSec >= 0}
-            status={isIncident ? 'critical' : 'unknown'}
-            value={isIncident && prediction.estimatedFailureSec >= 0 ? `${prediction.estimatedFailureSec}s` : undefined}
-            subText={isIncident ? prediction.rootCauseServiceName : undefined}
-            tooltip="Estimated time to failure for active incident root cause"
-          />
-
-          <StatusCard
             title="Pending approvals"
-            hasData={hasFreshData}
+            hasData={true}
             status={pendingApprovalsCount > 0 ? 'warning' : 'healthy'}
             value={pendingApprovalsCount}
             subText={pendingApprovalsCount > 0 ? 'Awaiting operator' : 'Gate clear'}
             tooltip="Medium/high-risk recovery plans awaiting operator approval"
           />
+
+          <StatusCard
+            title="Current mode"
+            hasData={true}
+            status={systemMode?.simulationMode || systemMode?.demoMode ? 'warning' : 'healthy'}
+            value={currentModeLabel}
+            subText={systemMode?.clusterId || 'Control plane'}
+            tooltip="Active execution mode from /system/mode"
+          />
         </div>
       )}
 
-      {/* Monitoring Time-Series Graphs */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        <MetricChart
-          title="CPU utilization"
-          data={globalHistory}
-          dataKey="cpu"
-          lineColor="#F2495C"
-          unit="%"
-        />
-        <MetricChart
-          title="Latency (p95)"
-          data={globalHistory}
-          dataKey="latency"
-          lineColor="#FF9830"
-          unit="ms"
-        />
-        <MetricChart
-          title="Memory footprint"
-          data={globalHistory}
-          dataKey="memory"
-          lineColor="#3C8BCE"
-          unit="%"
-        />
-        <MetricChart
-          title="Throughput (RPS)"
-          data={globalHistory}
-          dataKey="rps"
-          lineColor="#73BF69"
-          unit="req/s"
-        />
-      </div>
+      {/* Monitoring Time-Series Graphs (hidden when empty) */}
+      {hasAnyChartData && (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          {hasCpuData && (
+            <MetricChart
+              title="CPU utilization"
+              data={globalHistory}
+              dataKey="cpu"
+              lineColor="#F2495C"
+              unit="%"
+            />
+          )}
+          {hasLatData && (
+            <MetricChart
+              title="Latency (p95)"
+              data={globalHistory}
+              dataKey="latency"
+              lineColor="#FF9830"
+              unit="ms"
+            />
+          )}
+          {hasMemData && (
+            <MetricChart
+              title="Memory footprint"
+              data={globalHistory}
+              dataKey="memory"
+              lineColor="#3C8BCE"
+              unit="%"
+            />
+          )}
+          {hasRpsData && (
+            <MetricChart
+              title="Throughput (RPS)"
+              data={globalHistory}
+              dataKey="rps"
+              lineColor="#73BF69"
+              unit="req/s"
+            />
+          )}
+        </div>
+      )}
 
       {/* Topology (Wide, Tall) */}
       <TopologyGraph
@@ -336,7 +341,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
           <button
             type="button"
             onClick={() => onNavigate('/incidents')}
-            className="inline-flex items-center gap-1 text-[13px] font-medium text-[#3C8BCE] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE] rounded px-1"
+            className="inline-flex items-center gap-1 text-sm font-medium text-[#3C8BCE] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE] rounded px-1"
           >
             <span>View incidents</span>
             <ChevronRight className="w-4 h-4" />
@@ -345,7 +350,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
 
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm text-[#E5E7EB] divide-y divide-[#33353A]">
-            <thead className="bg-[#1D1D1F] text-[13px] font-medium text-[#9CA3AF]">
+            <thead className="bg-[#1D1D1F] text-sm font-medium text-[#9CA3AF]">
               <tr>
                 <th className="px-4 py-3 font-medium">Time</th>
                 <th className="px-3 py-3 font-medium">Type</th>

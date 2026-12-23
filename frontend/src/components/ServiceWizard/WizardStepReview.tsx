@@ -31,7 +31,7 @@ export const WizardStepReview: React.FC<WizardStepReviewProps> = ({
 }) => {
   return (
     <div className="space-y-3.5">
-      <div className="p-4 rounded bg-[#1D1D1F] border border-[#33353A] space-y-2 text-xs">
+      <div className="p-4 rounded bg-[#1D1D1F] border border-[#33353A] space-y-2 text-sm">
         <h3 className="font-semibold text-[#E5E7EB] text-sm border-b border-[#33353A] pb-2">
           Service Configuration Review
         </h3>
@@ -70,7 +70,7 @@ export const WizardStepReview: React.FC<WizardStepReviewProps> = ({
       </div>
 
       {!testResult?.success && monitoringMode !== 'ignore' && (!isEditing || Boolean(testResult)) && (
-        <div className="p-3 bg-[#232427] border border-[#FF9830]/40 rounded text-[#FF9830] text-[13px] flex items-center space-x-2">
+        <div className="p-3 bg-[#232427] border border-[#FF9830]/40 rounded text-[#FF9830] text-sm flex items-center space-x-2">
           <AlertTriangle className="w-4 h-4 shrink-0" />
           <span>
             Warning: Telemetry source connection has not been verified yet. This service will show as &quot;Unconnected&quot; until telemetry samples arrive.

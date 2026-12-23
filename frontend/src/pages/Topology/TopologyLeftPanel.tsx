@@ -76,7 +76,7 @@ export const TopologyLeftPanel: React.FC<TopologyLeftPanelProps> = ({
     <aside className="w-[320px] bg-[#232427] border-r border-[#33353A] flex flex-col shrink-0 font-sans">
       {/* Header */}
       <div className="px-4 py-3 border-b border-[#33353A] flex items-center justify-between">
-        <span className="text-[13px] font-medium text-[#E5E7EB] font-mono">
+        <span className="text-sm font-medium text-[#E5E7EB] font-mono">
           {services.length} {services.length === 1 ? 'result' : 'results'}
         </span>
         <button
@@ -98,16 +98,16 @@ export const TopologyLeftPanel: React.FC<TopologyLeftPanelProps> = ({
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder="Search services..."
-            className="w-full bg-[#1D1D1F] border border-[#33353A] rounded pl-8 pr-3 py-1.5 text-[13px] text-[#E5E7EB] placeholder-[#9CA3AF] focus:outline-none focus:border-[#3C8BCE]"
+            className="w-full bg-[#1D1D1F] border border-[#33353A] rounded pl-8 pr-3 py-1.5 text-sm text-[#E5E7EB] placeholder-[#9CA3AF] focus:outline-none focus:border-[#3C8BCE]"
           />
         </div>
 
-        <div className="flex items-center justify-between text-[13px] text-[#9CA3AF]">
+        <div className="flex items-center justify-between text-sm text-[#9CA3AF]">
           <span>Sort by</span>
           <select
             value={sortBy}
             onChange={(e) => onSortChange(e.target.value as LeftPanelSort)}
-            className="bg-[#1D1D1F] border border-[#33353A] rounded px-2.5 py-1 text-[13px] text-[#E5E7EB] focus:outline-none focus:border-[#3C8BCE]"
+            className="bg-[#1D1D1F] border border-[#33353A] rounded px-2.5 py-1 text-sm text-[#E5E7EB] focus:outline-none focus:border-[#3C8BCE]"
           >
             <option value="health">Health</option>
             <option value="name">Name</option>
@@ -119,7 +119,7 @@ export const TopologyLeftPanel: React.FC<TopologyLeftPanelProps> = ({
       {/* Service Rows */}
       <div className="flex-1 overflow-y-auto divide-y divide-[#33353A]">
         {services.length === 0 ? (
-          <div className="p-4 text-xs text-[#9CA3AF] text-center">No matching services</div>
+          <div className="p-4 text-sm text-[#9CA3AF] text-center">No matching services</div>
         ) : (
           services.map((svc) => {
             const health = getServiceHealthKey(svc);
@@ -154,15 +154,15 @@ export const TopologyLeftPanel: React.FC<TopologyLeftPanelProps> = ({
                   <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${dotClass}`} />
                   <div className="min-w-0">
                     <div className="text-sm font-medium text-[#E5E7EB] truncate">{svc.name}</div>
-                    <div className="text-xs text-[#9CA3AF] truncate">{subtitle}</div>
+                    <div className="text-sm text-[#9CA3AF] truncate">{subtitle}</div>
                   </div>
                 </div>
 
                 <div className="flex items-center gap-1.5 shrink-0">
                   {typeof eta === 'number' && eta >= 0 && (
-                    <span className="font-mono text-xs text-[#FF9830]">{eta}s</span>
+                    <span className="font-mono text-sm text-[#FF9830]">{eta}s</span>
                   )}
-                  <span className="font-mono text-xs px-1.5 py-0.5 rounded bg-[#1D1D1F] border border-[#33353A] text-[#9CA3AF]">
+                  <span className="font-mono text-sm px-1.5 py-0.5 rounded bg-[#1D1D1F] border border-[#33353A] text-[#9CA3AF]">
                     {badge}
                   </span>
                 </div>

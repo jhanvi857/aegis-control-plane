@@ -52,7 +52,7 @@ export const MetricChart: React.FC<MetricChartProps> = ({
         <div className="font-mono text-base font-semibold text-[#E5E7EB] shrink-0">
           {latestValue}
           {hasLatestValue && unit && (
-            <span className="font-sans text-[13px] text-[#9CA3AF] font-normal ml-1">{unit}</span>
+            <span className="font-sans text-sm text-[#9CA3AF] font-normal ml-1">{unit}</span>
           )}
         </div>
       </div>
@@ -64,7 +64,7 @@ export const MetricChart: React.FC<MetricChartProps> = ({
             <XAxis
               dataKey="timestamp"
               stroke="#9CA3AF"
-              fontSize={11}
+              fontSize={12}
               tickLine={false}
               axisLine={false}
               minTickGap={36}
@@ -73,7 +73,7 @@ export const MetricChart: React.FC<MetricChartProps> = ({
             />
             <YAxis
               stroke="#9CA3AF"
-              fontSize={11}
+              fontSize={12}
               tickLine={false}
               axisLine={false}
               fontFamily="noto sans"

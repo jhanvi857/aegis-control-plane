@@ -33,7 +33,7 @@ export const Settings: React.FC = () => {
           <button
             type="button"
             onClick={() => setActiveTab('general')}
-            className={`px-3 py-1 rounded text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE] ${
+            className={`px-3 py-1 rounded text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE] ${
               activeTab === 'general'
                 ? 'bg-[#232427] text-[#3C8BCE]'
                 : 'text-[#9CA3AF] hover:text-[#E5E7EB]'
@@ -44,7 +44,7 @@ export const Settings: React.FC = () => {
           <button
             type="button"
             onClick={() => setActiveTab('permissions')}
-            className={`px-3 py-1 rounded text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE] ${
+            className={`px-3 py-1 rounded text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE] ${
               activeTab === 'permissions'
                 ? 'bg-[#232427] text-[#3C8BCE]'
                 : 'text-[#9CA3AF] hover:text-[#E5E7EB]'
@@ -59,37 +59,37 @@ export const Settings: React.FC = () => {
         <Permissions />
       ) : (
         <div className="p-4 bg-[#232427] border border-[#33353A] rounded space-y-4">
-          <h2 className="text-[13px] font-medium text-[#9CA3AF] border-b border-[#33353A] pb-2">
+          <h2 className="text-sm font-medium text-[#9CA3AF] border-b border-[#33353A] pb-2">
             Gateway connection
           </h2>
 
-          <div className="space-y-4 text-xs">
+          <div className="space-y-4 text-sm">
             <div>
-              <label className="block text-[#E5E7EB] text-[13px] font-semibold uppercase tracking-[0.06em] mb-1.5">
+              <label className="block text-[#E5E7EB] text-sm font-semibold uppercase tracking-[0.06em] mb-1.5">
                 REST API Base Endpoint URL
               </label>
               <input
                 type="text"
                 value={apiUrl}
                 onChange={(e) => setApiUrl(e.target.value)}
-                className="w-full bg-[#1D1D1F] border border-[#33353A] rounded p-2 font-mono text-xs text-[#E5E7EB] focus:outline-none focus:border-[#3C8BCE]"
+                className="w-full bg-[#1D1D1F] border border-[#33353A] rounded p-2 font-mono text-sm text-[#E5E7EB] focus:outline-none focus:border-[#3C8BCE]"
               />
-              <p className="text-[13px] text-[#9CA3AF] mt-1">
+              <p className="text-sm text-[#9CA3AF] mt-1">
                 Used for fetching historical metrics, service details, ML predictions, and executing recovery actions.
               </p>
             </div>
 
             <div>
-              <label className="block text-[#E5E7EB] text-[13px] font-semibold uppercase tracking-[0.06em] mb-1.5">
+              <label className="block text-[#E5E7EB] text-sm font-semibold uppercase tracking-[0.06em] mb-1.5">
                 WebSocket Telemetry Gateway URL
               </label>
               <input
                 type="text"
                 value={wsUrl}
                 onChange={(e) => setWsUrl(e.target.value)}
-                className="w-full bg-[#1D1D1F] border border-[#33353A] rounded p-2 font-mono text-xs text-[#E5E7EB] focus:outline-none focus:border-[#3C8BCE]"
+                className="w-full bg-[#1D1D1F] border border-[#33353A] rounded p-2 font-mono text-sm text-[#E5E7EB] focus:outline-none focus:border-[#3C8BCE]"
               />
-              <p className="text-[13px] text-[#9CA3AF] mt-1">
+              <p className="text-sm text-[#9CA3AF] mt-1">
                 Streams telemetry metrics ticks into the control plane state store.
               </p>
             </div>
@@ -97,10 +97,10 @@ export const Settings: React.FC = () => {
             {/* Demo Mode Toggle */}
             <div className="pt-3 border-t border-[#33353A] flex items-center justify-between gap-4">
               <div>
-                <span className="font-semibold text-[#E5E7EB] text-xs">
+                <span className="font-semibold text-[#E5E7EB] text-sm">
                   Demo Mode (Chaos &amp; Fault Injection)
                 </span>
-                <p className="text-[13px] text-[#9CA3AF] mt-0.5">
+                <p className="text-sm text-[#9CA3AF] mt-0.5">
                   Show Chaos and Experiments controls in the sidebar and Overview for local fault injection testing.
                 </p>
               </div>
@@ -126,17 +126,17 @@ export const Settings: React.FC = () => {
             {/* Human Approval Authority Boundary Config */}
             <div className="pt-3 border-t border-[#33353A] flex items-center justify-between gap-4">
               <div>
-                <span className="font-semibold text-[#E5E7EB] text-xs flex items-center gap-2">
+                <span className="font-semibold text-[#E5E7EB] text-sm flex items-center gap-2">
                   Human Approval Gate (Authority Boundary)
                   <span className="px-1.5 py-0.5 text-[9px] font-semibold tracking-[0.04em] uppercase rounded bg-[#232427] text-[#FF9830] border border-[#FF9830]/40">
                     HIGH-RISK ACTIONS
                   </span>
                 </span>
-                <p className="text-[13px] text-[#9CA3AF] mt-0.5">
+                <p className="text-sm text-[#9CA3AF] mt-0.5">
                   Requires manual operator sign-off in the Recovery console before executing high-risk actions.
                 </p>
               </div>
-              <span className="px-2 py-0.5 bg-[#232427] text-[#73BF69] border border-[#73BF69]/40 rounded text-xs font-semibold tracking-[0.04em] uppercase shrink-0">
+              <span className="px-2 py-0.5 bg-[#232427] text-[#73BF69] border border-[#73BF69]/40 rounded text-sm font-semibold tracking-[0.04em] uppercase shrink-0">
                 ENFORCED
               </span>
             </div>
@@ -145,7 +145,7 @@ export const Settings: React.FC = () => {
           <div className="pt-3 border-t border-[#33353A] flex items-center justify-between">
             <button
               onClick={resetDemoState}
-              className="flex items-center space-x-1.5 px-3.5 py-1.5 bg-[#1D1D1F] hover:bg-[#2A2B2F] text-[#E5E7EB] border border-[#33353A] rounded text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE]"
+              className="flex items-center space-x-1.5 px-3.5 py-1.5 bg-[#1D1D1F] hover:bg-[#2A2B2F] text-[#E5E7EB] border border-[#33353A] rounded text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE]"
             >
               <RotateCcw className="w-3.5 h-3.5 text-[#9CA3AF]" />
               <span>RESET STATE</span>
@@ -153,7 +153,7 @@ export const Settings: React.FC = () => {
 
             <button
               onClick={handleSave}
-              className="flex items-center space-x-1.5 px-4 py-1.5 bg-[#3C8BCE] hover:bg-[#4E99D9] text-[#1D1D1F] rounded text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE]"
+              className="flex items-center space-x-1.5 px-4 py-1.5 bg-[#3C8BCE] hover:bg-[#4E99D9] text-[#1D1D1F] rounded text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE]"
             >
               {saved ? (
                 <>
