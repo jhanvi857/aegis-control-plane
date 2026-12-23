@@ -158,6 +158,8 @@ class PredictionEngine:
                 service_id, observed, observed_at_by_service.get(service_id, now),
                 observed_metric_at.get(service_id)
             )
+        # Prediction-only statistical anomalies cannot open incident workflows.
+        # The shared detector's info score is deliberately capped below the gate.
         anomalies = [d for d in detections.values() if d["status"] == "SATURATION"]
         anomalies.sort(key=lambda item: (-item["score"], item["observed_at"], item["service_id"]))
         graph = nx.DiGraph()

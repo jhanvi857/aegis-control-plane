@@ -67,6 +67,7 @@ class ServiceDetector:
         )
         self._last_result: Dict[str, Dict[str, Any]] = {}
         self._anomaly_onset: Dict[str, datetime] = {}
+        self._breach_streak: Dict[tuple[str, str], tuple[datetime, int]] = {}
 
     @classmethod
     def from_yaml(cls, path: str | Path) -> "ServiceDetector":
@@ -76,14 +77,18 @@ class ServiceDetector:
         if not isinstance(config, Mapping):
             raise ValueError("detector configuration must be a mapping")
         raw_rules = config.get("signals", {})
-        if not isinstance(raw_rules, Mapping):
+        if not isinstance(raw_rules, Mapping) or not raw_rules:
             raise ValueError("signals must be a mapping")
         rules = dict(DEFAULT_RULES)
         for raw_name, raw_rule in raw_rules.items():
             if not isinstance(raw_rule, Mapping) or "threshold" not in raw_rule:
                 raise ValueError(f"signal {raw_name!r} requires a threshold")
             direction = str(raw_rule.get("direction", "high")).lower()
-            threshold = float(raw_rule["threshold"])
+            env_key = "AEGIS_SIGNAL_" + str(raw_name).strip().upper().replace(".", "_").replace("-", "_") + "_THRESHOLD"
+            try:
+                threshold = float(os.environ.get(env_key, raw_rule["threshold"]))
+            except (TypeError, ValueError) as exc:
+                raise ValueError(f"signal {raw_name!r} has an invalid threshold") from exc
             if direction not in {"high", "low"} or not math.isfinite(threshold):
                 raise ValueError(f"signal {raw_name!r} has an invalid threshold or direction")
             rules[cls._canonical_name(str(raw_name))] = SignalRule(threshold, direction, str(raw_rule.get("unit", "")))
@@ -119,6 +124,8 @@ class ServiceDetector:
         observed_at: Optional[datetime] = None,
         window_start: Optional[datetime] = None,
         window_seconds: Optional[float] = None,
+        data_fresh: bool = True,
+        request_count: Optional[int] = None,
     ) -> Dict[str, Any]:
         if not service_id or not service_id.strip():
             raise ValueError("service_id is required")
@@ -126,8 +133,14 @@ class ServiceDetector:
         if end.tzinfo is None:
             raise ValueError("observed_at must be timezone-aware")
 
+        if not data_fresh or request_count is not None and request_count < 20:
+            return {"service_id": service_id, "observed_at": end.isoformat(), "severity": "unknown",
+                    "status": "insufficient_data", "score": 0.0, "evidence": [],
+                    "signals_observed": [], "signals_missing": sorted(self.rules)}
+
         rules = {**self.rules, **self.service_rules.get(service_id, {})}
         evidence = []
+        breached = []
         valid_signal_observed = False
         for raw_name, raw_value in values.items():
             name = self._canonical_name(raw_name, self._metric_mapping)
@@ -145,6 +158,13 @@ class ServiceDetector:
             history = self._history[(service_id, name)]
             baseline = list(history)
             threshold_exceeded = value >= rule.threshold if rule.direction == "high" else value <= rule.threshold
+            previous = self._breach_streak.get((service_id, name))
+            if threshold_exceeded:
+                streak = previous[1] if previous and previous[0] == end else (previous[1] + 1 if previous else 1)
+                self._breach_streak[(service_id, name)] = (end, streak)
+                breached.append((name, rule, value, streak))
+            else:
+                self._breach_streak.pop((service_id, name), None)
             threshold_severity = max(0.0, (value - rule.threshold) / max(abs(rule.threshold), 1e-9)) if rule.direction == "high" else max(0.0, (rule.threshold - value) / max(abs(rule.threshold), 1e-9))
             robust_z = None
             if len(baseline) >= self.min_baseline_samples:
@@ -179,7 +199,15 @@ class ServiceDetector:
                 z = item.get("robust_z")
                 if z is not None:
                     score = max(score, min(1.0, z / (2 * self.robust_z_threshold)))
-        severity = "critical" if score >= 1.0 else "warning" if evidence else "nominal"
+        impact = {"latency_ms", "p95_latency_ms", "p99_latency_ms", "error_rate"}
+        resource = {"cpu_usage", "memory_usage", "queue_depth", "db_connection_wait_ms", "active_threads"}
+        sustained = [x for x in breached if x[3] >= 3]
+        has_impact = any(x[0] in impact for x in sustained)
+        has_resource = any(x[0] in resource for x in sustained)
+        severe_impact = any(x[0] in impact and (x[2] >= x[1].threshold * 2 if x[1].direction == "high" else x[2] <= x[1].threshold / 2) and x[3] >= 3 for x in breached)
+        severity = "critical" if has_impact and has_resource or severe_impact else "warning" if sustained else "info" if evidence else "nominal"
+        if severity == "info":
+            score = min(score, 0.49)
         if evidence:
             self._anomaly_onset.setdefault(service_id, end)
         else:
@@ -200,6 +228,7 @@ class ServiceDetector:
             "anomaly_onset": self._anomaly_onset.get(service_id).isoformat() if service_id in self._anomaly_onset else None,
             "score": round(score, 4),
             "severity": severity,
+            "breach_streaks": {name: streak for name, _, _, streak in breached},
             "status": "scored" if known else "insufficient_data",
             "method": sorted({item["method"] for item in evidence}) or ["threshold"],
             "evidence": evidence,

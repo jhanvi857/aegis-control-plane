@@ -15,7 +15,7 @@ class TestServiceDetector(unittest.TestCase):
     def test_cold_start_uses_only_configured_threshold_evidence(self):
         result = self.detector.observe("svc-a", {"cpu_usage": 95}, self.start, window_seconds=10)
         self.assertEqual(result["status"], "scored")
-        self.assertEqual(result["severity"], "warning")
+        self.assertEqual(result["severity"], "info")
         self.assertEqual(result["evidence"][0]["method"], "threshold")
         self.assertEqual(result["evidence"][0]["baseline_samples"], 0)
         self.assertNotIn("error_rate", result["signals_observed"])
@@ -24,7 +24,7 @@ class TestServiceDetector(unittest.TestCase):
         for i, value in enumerate((48, 49, 50, 51)):
             self.detector.observe("svc-a", {"latency_ms": value}, self.start + timedelta(seconds=i))
         result = self.detector.observe("svc-a", {"latency_ms": 56}, self.start + timedelta(seconds=4))
-        self.assertEqual(result["severity"], "warning")
+        self.assertEqual(result["severity"], "info")
         self.assertEqual(result["evidence"][0]["method"], "threshold+rolling_mad")
         self.assertEqual(result["evidence"][0]["baseline_samples"], 4)
 
@@ -76,7 +76,7 @@ class TestServiceDetector(unittest.TestCase):
             )
             result = ServiceDetector.from_yaml(config).observe("arbitrary", {"healthy_workers": 1}, self.start)
         self.assertEqual(result["status"], "scored")
-        self.assertEqual(result["severity"], "warning")
+        self.assertEqual(result["severity"], "info")
         self.assertEqual(result["evidence"][0]["threshold"], 2.0)
 
     def test_yaml_thresholds_reject_invalid_direction(self):
@@ -105,6 +105,23 @@ class TestServiceDetector(unittest.TestCase):
             defaulted = detector.observe("api-two", {"latency_ms": 150}, self.start)
         self.assertEqual(overridden["evidence"][0]["threshold"], 100)
         self.assertEqual(defaulted["evidence"], [])
+
+    def test_three_new_breaches_are_warning_and_repeated_sample_does_not_advance(self):
+        first = self.detector.observe("svc", {"latency_ms": 400}, self.start)
+        repeated = self.detector.observe("svc", {"latency_ms": 400}, self.start)
+        second = self.detector.observe("svc", {"latency_ms": 400}, self.start + timedelta(seconds=1))
+        third = self.detector.observe("svc", {"latency_ms": 400}, self.start + timedelta(seconds=2))
+        self.assertEqual(first["severity"], "info")
+        self.assertLess(first["score"], 0.5)
+        self.assertEqual(repeated["breach_streaks"]["latency_ms"], 1)
+        self.assertEqual(second["severity"], "info")
+        self.assertEqual(third["severity"], "warning")
+
+    def test_impact_and_resource_sustained_is_critical(self):
+        result = None
+        for i in range(3):
+            result = self.detector.observe("svc", {"latency_ms": 700, "cpu_usage": 95}, self.start + timedelta(seconds=i))
+        self.assertEqual(result["severity"], "critical")
 
 
 if __name__ == "__main__":
