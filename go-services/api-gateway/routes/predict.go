@@ -93,83 +93,6 @@ func isMetricBreached(svc *Microservice, cfg IncidentGateConfig) bool {
 		(observed("active_threads") && svc.ActiveThreads >= cfg.ActiveThreadsThreshold)
 }
 
-var CanonicalFaultFamilyActions = map[string][]struct {
-	ActionType     string
-	RiskLevel      string
-	ReqApproval    bool
-	ExpectedEffect string
-	Reason         string
-}{
-	"database": {
-		{"increase_pool", "LOW", false, "Reduce db_connection_wait_ms below threshold", "Expand connection pool to relieve lock contention"},
-		{"kill_blocking_query", "MEDIUM", true, "Terminate blocking query holding row locks", "Cancel blocking transactions"},
-	},
-	"db_lock": {
-		{"increase_pool", "LOW", false, "Reduce db_connection_wait_ms below threshold", "Expand connection pool to relieve lock contention"},
-		{"kill_blocking_query", "MEDIUM", true, "Terminate blocking query holding row locks", "Cancel blocking transactions"},
-	},
-	"db_contention": {
-		{"increase_pool", "LOW", false, "Reduce db_connection_wait_ms below threshold", "Expand connection pool to relieve lock contention"},
-		{"kill_blocking_query", "MEDIUM", true, "Terminate blocking query holding row locks", "Cancel blocking transactions"},
-	},
-	"slow_query": {
-		{"increase_pool", "LOW", false, "Expand pool to absorb query latency", "Expand connection pool"},
-		{"kill_blocking_query", "MEDIUM", true, "Cancel long-running slow query execution", "Terminate slow queries"},
-	},
-	"cache": {
-		{"flush_cache", "MEDIUM", true, "Purge corrupted or stale cache keys", "Purge cache"},
-		{"failover", "MEDIUM", true, "Failover to replica cache cluster", "Failover cache cluster"},
-	},
-	"cache_down": {
-		{"flush_cache", "MEDIUM", true, "Purge corrupted or stale cache keys", "Purge cache"},
-		{"failover", "MEDIUM", true, "Failover to replica cache cluster", "Failover cache cluster"},
-	},
-	"cpu_stress": {
-		{"scale", "LOW", false, "Scale replicas to distribute CPU load below 80%", "Scale replicas"},
-		{"restart", "MEDIUM", true, "Restart container to terminate runaway CPU loop", "Restart CPU-bound container"},
-	},
-	"cpu_saturation": {
-		{"scale", "LOW", false, "Scale replicas to distribute CPU load below 80%", "Scale replicas"},
-		{"restart", "MEDIUM", true, "Restart container to terminate runaway CPU loop", "Restart CPU-bound container"},
-	},
-	"latency": {
-		{"reroute_traffic", "MEDIUM", true, "Divert transit traffic away from high-latency path", "Reroute ingress traffic"},
-		{"circuit_break", "HIGH", true, "Trip circuit breaker to isolate degraded link", "Open circuit breaker"},
-	},
-	"network_latency": {
-		{"reroute_traffic", "MEDIUM", true, "Divert transit traffic away from high-latency path", "Reroute ingress traffic"},
-		{"circuit_break", "HIGH", true, "Trip circuit breaker to isolate degraded link", "Open circuit breaker"},
-	},
-	"packet_loss": {
-		{"reroute_traffic", "MEDIUM", true, "Divert traffic away from packet loss interface", "Reroute traffic around link"},
-		{"circuit_break", "HIGH", true, "Trip circuit breaker to isolate packet-dropping link", "Isolate degraded link"},
-	},
-	"crash": {
-		{"restart", "HIGH", true, "Restart crashed service process to restore availability", "Rolling container restart"},
-		{"scale", "MEDIUM", true, "Add replicas to ensure capacity during recovery", "Scale replicas for redundancy"},
-	},
-	"kill_service": {
-		{"restart", "HIGH", true, "Restart crashed service process to restore availability", "Rolling container restart"},
-		{"scale", "MEDIUM", true, "Add replicas to ensure capacity during recovery", "Scale replicas for redundancy"},
-	},
-	"memory_leak": {
-		{"restart", "HIGH", true, "Restart container to release leaked heap memory", "Restart leaking container"},
-		{"scale", "MEDIUM", true, "Distribute memory pressure across replicas", "Scale replicas"},
-	},
-	"queue": {
-		{"scale", "LOW", false, "Scale consumer replicas to drain message backlog", "Scale consumers"},
-		{"drain_queue", "MEDIUM", true, "Route messages to dead letter queue", "Drain queue backlog"},
-	},
-	"mq_lag": {
-		{"scale", "LOW", false, "Scale consumer replicas to drain message backlog", "Scale consumers"},
-		{"drain_queue", "MEDIUM", true, "Route messages to dead letter queue", "Drain queue backlog"},
-	},
-	"thread_exhaustion": {
-		{"scale", "LOW", false, "Scale service replicas to distribute thread pool pressure", "Scale replicas"},
-		{"circuit_break", "HIGH", true, "Shed incoming traffic to relieve thread pool", "Shed load"},
-	},
-}
-
 func GetLatestPredictionHandler(w http.ResponseWriter, r *http.Request) {
 	key := strings.TrimSpace(r.URL.Query().Get("app_id")) + "/" + strings.TrimSpace(r.URL.Query().Get("service_id"))
 	if strings.Trim(key, "/") != "" {
@@ -640,54 +563,6 @@ func ComputePredictionOutput() PredictionOutput {
 				rawConf = 0.0 // uncalibrated / evidence mode
 				confLabel = "model unavailable, evidence-only mode"
 
-				// Populate ranked 2-3 actions from CanonicalFaultFamilyActions
-				if acts, ok := CanonicalFaultFamilyActions[chosenFaultFamily]; ok && len(acts) > 0 {
-					evidenceList := make([]ActionEvidence, 0)
-					if rcSvc.DBWait > 0 {
-						evidenceList = append(evidenceList, ActionEvidence{Metric: "db_connection_wait_ms", Value: rcSvc.DBWait, Threshold: cfg.DBWaitThreshold, Unit: "ms"})
-					}
-					if rcSvc.CacheMiss > 0 {
-						evidenceList = append(evidenceList, ActionEvidence{Metric: "cache_miss_rate", Value: rcSvc.CacheMiss, Threshold: cfg.CacheMissThreshold, Unit: "ratio"})
-					}
-					if rcSvc.CPU > 0 {
-						evidenceList = append(evidenceList, ActionEvidence{Metric: "cpu_usage", Value: rcSvc.CPU, Threshold: cfg.CPUThreshold, Unit: "%"})
-					}
-					if rcSvc.Latency > 0 {
-						evidenceList = append(evidenceList, ActionEvidence{Metric: "p95_latency_ms", Value: rcSvc.Latency, Threshold: cfg.LatencyThreshold, Unit: "ms"})
-					}
-					if rcSvc.ErrorRate > 0 {
-						evidenceList = append(evidenceList, ActionEvidence{Metric: "error_rate", Value: rcSvc.ErrorRate, Threshold: cfg.ErrorThreshold, Unit: "ratio"})
-					}
-					if rcSvc.PacketLoss > 0 {
-						evidenceList = append(evidenceList, ActionEvidence{Metric: "packet_loss_rate", Value: rcSvc.PacketLoss, Threshold: cfg.PacketLossThreshold, Unit: "ratio"})
-					}
-					if rcSvc.QueueDepth > 0 {
-						evidenceList = append(evidenceList, ActionEvidence{Metric: "queue_depth", Value: float64(rcSvc.QueueDepth), Threshold: float64(cfg.QueueDepthThreshold), Unit: "messages"})
-					}
-
-					for idx, actDef := range acts {
-						actID := fmt.Sprintf("act-%s-%s-%d", actDef.ActionType, rcSvc.ID, idx+1)
-						title := fmt.Sprintf("%s on %s", strings.ToUpper(actDef.ActionType), rcSvc.Name)
-						desc := fmt.Sprintf("%s. Expected effect: %s", actDef.Reason, actDef.ExpectedEffect)
-						chosenActions = append(chosenActions, RecoveryAction{
-							ID:               actID,
-							Title:            title,
-							Description:      desc,
-							TargetServiceID:  rcSvc.ID,
-							Target:           rcSvc.ID,
-							ActionType:       actDef.ActionType,
-							Confidence:       0.0,
-							Status:           "idle",
-							RiskLevel:        actDef.RiskLevel,
-							Risk:             actDef.RiskLevel,
-							RequiresApproval: actDef.ReqApproval,
-							FaultFamily:      chosenFaultFamily,
-							Evidence:         evidenceList,
-							WhyThisTarget:    fmt.Sprintf("Diagnosed root cause %s exhibiting %s fault signature", rcSvc.ID, chosenFaultFamily),
-							ExpectedEffect:   actDef.ExpectedEffect,
-						})
-					}
-				}
 			}
 		}
 	}

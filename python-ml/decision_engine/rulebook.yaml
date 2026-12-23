@@ -130,6 +130,24 @@ rules:
       parameters:
         circuit_break: "open"
 
+# Deterministic multi-signal incident decisions. This is the action source for
+# the production detection-state path; legacy fault-family mappings below are
+# retained for offline diagnosis utilities only.
+detection_states:
+  SATURATION:
+    action:
+      type: "SCALE_UP"
+      risk: "MEDIUM"
+      approval_required: true
+      parameters:
+        replica_increment: 1
+        max_replicas: 10
+      expected_effect: "Reduce per-replica CPU pressure and restore the latency or error SLO"
+  DEGRADED_UNKNOWN_CAUSE:
+    action: null
+  UNKNOWN:
+    action: null
+
 # Ranked 2-3 candidate actions per fault family.
 # Invariant: Never RESTART for contention or latency families!
 # Unknown family -> empty list (advisory only, no executable action).

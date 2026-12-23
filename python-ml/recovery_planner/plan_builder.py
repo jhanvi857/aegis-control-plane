@@ -8,6 +8,7 @@ import time
 import uuid
 from typing import Dict, Any, List, Optional, Set
 import networkx as nx
+import yaml
 
 try:
     from .dependency_order import compute_recovery_groups, compute_recovery_order
@@ -25,6 +26,54 @@ class RecoveryPlanBuilder:
 
     def __init__(self, rulebook_path: Optional[str] = None):
         self.risk_engine = RiskAssessmentEngine(rulebook_path=rulebook_path)
+        self.rulebook_path = self.risk_engine.rulebook_path
+
+    def build_detection_plan(self, detection: Dict[str, Any], graph: nx.DiGraph) -> Optional[Dict[str, Any]]:
+        """Build only the action declared for an explicit deterministic detection state."""
+        if not self.rulebook_path or not detection:
+            return None
+        with open(self.rulebook_path, encoding="utf-8") as stream:
+            book = yaml.safe_load(stream) or {}
+        state = book.get("detection_states", {}).get(detection.get("status"), {})
+        action = state.get("action") if isinstance(state, dict) else None
+        if not isinstance(action, dict):
+            return None
+        node_id = str(detection.get("service_id", ""))
+        if not node_id or not graph.has_node(node_id):
+            return None
+        node = graph.nodes[node_id]
+        metadata = node.get("metadata", {})
+        metadata = metadata if isinstance(metadata, dict) else {}
+        try:
+            current = max(1, int(node.get("replicas", metadata.get("replicas", 1))))
+            maximum = max(1, int(node.get("max_replicas", metadata.get("max_replicas", action.get("parameters", {}).get("max_replicas", 10)))))
+            increment = max(1, int(action.get("parameters", {}).get("replica_increment", 1)))
+        except (TypeError, ValueError):
+            return None
+        desired = min(current + increment, maximum)
+        if desired <= current:
+            return None
+        risk = str(action.get("risk", "MEDIUM")).upper()
+        requires_approval = bool(action.get("approval_required", True))
+        evidence = [dict(item) for item in detection.get("evidence", []) if isinstance(item, dict)]
+        evidence.append({"metric": "consecutive_windows", "value": int(detection.get("windows", 0)),
+                         "threshold": 3, "unit": "10s windows", "status": "satisfied"})
+        action_plan = {
+            "action_id": f"act-{uuid.uuid4().hex[:8]}", "action_type": str(action.get("type", "")),
+            "target_node_id": node_id, "target": node_id, "fault_family": "saturation",
+            "evidence": evidence, "risk": risk, "risk_level": risk, "risk_score": 0.5,
+            "expected_effect": action.get("expected_effect", ""),
+            "why_this_target": f"{node_id} met the SATURATION multi-signal rule for {detection.get('windows', 0)} consecutive windows",
+            "execution_order": 1, "parameters": {"replicas": desired, "replica_increment": desired - current},
+            "requires_approval": requires_approval,
+        }
+        return {
+            "plan_id": f"plan-{uuid.uuid4().hex[:8]}", "status": "pending_approval",
+            "actions": [action_plan], "created_at_unix_nano": int(time.time() * 1e9),
+            "risk": {"risk_level": risk, "risk_score": 0.5,
+                     "requires_approval": requires_approval,
+                     "justification": "SATURATION matched the rulebook action; one replica is proposed within the configured maximum."},
+        }
 
     def build_plan(
         self,
