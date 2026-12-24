@@ -84,9 +84,9 @@ export const TopToolbar: React.FC<TopToolbarProps> = ({ currentRoute, incidentId
 
   const formattedSync = lastBackendSync
     ? (() => {
-        const d = new Date(lastBackendSync);
-        return Number.isNaN(d.getTime()) ? lastBackendSync : d.toLocaleTimeString();
-      })()
+      const d = new Date(lastBackendSync);
+      return Number.isNaN(d.getTime()) ? lastBackendSync : d.toLocaleTimeString();
+    })()
     : '—';
 
   return (
@@ -119,7 +119,7 @@ export const TopToolbar: React.FC<TopToolbarProps> = ({ currentRoute, incidentId
         {/* Filter chips (only rendered when registry/store data has those fields) */}
         <div className="flex flex-wrap items-center gap-1.5">
           {envOptions.length > 0 && (
-            <label className="inline-flex items-center gap-1 bg-[#1D1D1F] border border-[#33353A] rounded px-2 py-0.5 text-sm text-[#9CA3AF]">
+            <label className="inline-flex items-center gap-1 bg-[#121114] border border-[#33353A] rounded px-2 py-0.5 text-sm text-[#9CA3AF]">
               <span>env:</span>
               <select
                 value={filterEnv}
@@ -135,7 +135,7 @@ export const TopToolbar: React.FC<TopToolbarProps> = ({ currentRoute, incidentId
           )}
 
           {nsOptions.length > 0 && (
-            <label className="inline-flex items-center gap-1 bg-[#1D1D1F] border border-[#33353A] rounded px-2 py-0.5 text-sm text-[#9CA3AF]">
+            <label className="inline-flex items-center gap-1 bg-[#121114] border border-[#33353A] rounded px-2 py-0.5 text-sm text-[#9CA3AF]">
               <span>ns:</span>
               <select
                 value={filterNamespace}
@@ -151,7 +151,7 @@ export const TopToolbar: React.FC<TopToolbarProps> = ({ currentRoute, incidentId
           )}
 
           {typeOptions.length > 0 && (
-            <label className="inline-flex items-center gap-1 bg-[#1D1D1F] border border-[#33353A] rounded px-2 py-0.5 text-sm text-[#9CA3AF]">
+            <label className="inline-flex items-center gap-1 bg-[#121114] border border-[#33353A] rounded px-2 py-0.5 text-sm text-[#9CA3AF]">
               <span>type:</span>
               <select
                 value={filterType}
@@ -171,7 +171,7 @@ export const TopToolbar: React.FC<TopToolbarProps> = ({ currentRoute, incidentId
       {/* Right: Time range, Zoom out, Refresh, Live/Paused, Last updated */}
       <div className="flex flex-wrap items-center gap-2">
         <div
-          className="inline-flex items-center gap-1.5 bg-[#1D1D1F] border border-[#33353A] rounded px-2.5 py-1.5 text-sm text-[#9CA3AF]"
+          className="inline-flex items-center gap-1.5 bg-[#121114] border border-[#33353A] rounded px-2.5 py-1.5 text-sm text-[#9CA3AF]"
           title={`Buffered history snapshots: ${historySnapshots.length}`}
         >
           <Clock className="w-3.5 h-3.5" />
@@ -193,7 +193,7 @@ export const TopToolbar: React.FC<TopToolbarProps> = ({ currentRoute, incidentId
           type="button"
           onClick={triggerZoomOut}
           title="Zoom out graph"
-          className="inline-flex items-center gap-1.5 bg-[#1D1D1F] hover:bg-[#2A2B2F] border border-[#33353A] rounded px-2.5 py-1.5 text-sm text-[#E5E7EB] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE]"
+          className="inline-flex items-center gap-1.5 bg-[#121114] hover:bg-[#2A2B2F] border border-[#33353A] rounded px-2.5 py-1.5 text-sm text-[#E5E7EB] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE]"
         >
           <ZoomOut className="w-3.5 h-3.5 text-[#9CA3AF]" />
           <span className="hidden md:inline">Zoom out</span>
@@ -203,7 +203,7 @@ export const TopToolbar: React.FC<TopToolbarProps> = ({ currentRoute, incidentId
           type="button"
           onClick={handleManualRefresh}
           title="Refresh telemetry now"
-          className="inline-flex items-center gap-1.5 bg-[#1D1D1F] hover:bg-[#2A2B2F] border border-[#33353A] rounded px-2.5 py-1.5 text-sm text-[#E5E7EB] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE]"
+          className="inline-flex items-center gap-1.5 bg-[#121114] hover:bg-[#2A2B2F] border border-[#33353A] rounded px-2.5 py-1.5 text-sm text-[#E5E7EB] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE]"
         >
           <RefreshCw className={`w-3.5 h-3.5 text-[#9CA3AF] ${refreshing ? 'animate-spin text-[#3C8BCE]' : ''}`} />
           <span className="hidden md:inline">Refresh</span>
@@ -213,7 +213,7 @@ export const TopToolbar: React.FC<TopToolbarProps> = ({ currentRoute, incidentId
           type="button"
           onClick={togglePaused}
           title={isPaused ? 'Resume live polling' : 'Pause live polling'}
-          className="inline-flex items-center gap-1.5 bg-[#1D1D1F] hover:bg-[#2A2B2F] border border-[#33353A] rounded px-3 py-1.5 text-sm text-[#E5E7EB] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE]"
+          className="inline-flex items-center gap-1.5 bg-[#121114] hover:bg-[#2A2B2F] border border-[#33353A] rounded px-3 py-1.5 text-sm text-[#E5E7EB] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE]"
         >
           <span
             className={`w-2 h-2 rounded-full ${isPaused ? 'bg-[#FF9830]' : 'bg-[#73BF69]'}`}

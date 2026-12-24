@@ -47,14 +47,14 @@ export const EmptyOnboardingCard: React.FC<EmptyOnboardingCardProps> = ({
             href={DOCS_ACTION_CONTRACT_URL}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 px-3.5 py-2 rounded text-lg font-medium bg-[#1D1D1F] border border-[#33353A] text-[#3C8BCE] hover:bg-[#2A2B2F] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE]"
+            className="inline-flex items-center gap-2 px-3.5 py-2 rounded text-lg font-medium bg-[#121114] border border-[#33353A] text-[#3C8BCE] hover:bg-[#2A2B2F] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE]"
           >
             <BookOpen className="w-4 h-4" />
             <span>Action Contract Docs</span>
           </a>
           <a
             href="#/connections"
-            className="inline-flex items-center gap-2 px-3.5 py-2 rounded text-sm font-semibold bg-[#3C8BCE] hover:bg-[#4E99D9] text-[#1D1D1F] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE]"
+            className="inline-flex items-center gap-2 px-3.5 py-2 rounded text-sm font-semibold bg-[#3C8BCE] hover:bg-[#4E99D9] text-[#121114] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE]"
           >
             <PlugZap className="w-4 h-4" />
             <span>Go to Connections</span>
@@ -68,7 +68,7 @@ export const EmptyOnboardingCard: React.FC<EmptyOnboardingCardProps> = ({
           return (
             <div
               key={step.num}
-              className="p-3.5 rounded bg-[#1D1D1F] border border-[#33353A] space-y-1.5"
+              className="p-3.5 rounded bg-[#121114] border border-[#33353A] space-y-1.5"
             >
               <div className="flex items-center gap-2">
                 <span className="w-5 h-5 rounded bg-[#232427] border border-[#33353A] text-[#3C8BCE] font-mono text-sm font-medium flex items-center justify-center">

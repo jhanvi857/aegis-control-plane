@@ -80,7 +80,7 @@ export const Navbar: React.FC = () => {
             href="#/overview"
             className="flex items-center gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE] rounded"
           >
-            <div className="w-8 h-8 bg-[#1D1D1F] border border-[#33353A] rounded flex items-center justify-center">
+            <div className="w-8 h-8 bg-[#121114] border border-[#33353A] rounded flex items-center justify-center">
               <Shield className="w-4.5 h-4.5 text-[#3C8BCE]" />
             </div>
             <span className="font-inter font-semibold text-white tracking-tight text-[#E5E7EB] text-lg">
@@ -92,7 +92,7 @@ export const Navbar: React.FC = () => {
 
           {/* Single Global Status Pill */}
           <div
-            className="inline-flex items-center gap-2 px-3 py-1 rounded bg-[#1D1D1F] border border-[#33353A] text-sm text-[#E5E7EB]"
+            className="inline-flex items-center gap-2 px-3 py-1 rounded bg-[#121114] border border-[#33353A] text-sm text-[#E5E7EB]"
             title={`System status: ${statusLabel}`}
           >
             <span className={`w-2 h-2 rounded-full ${statusDotClass}`} />
@@ -100,7 +100,7 @@ export const Navbar: React.FC = () => {
           </div>
 
           {demoModeEnabled && (
-            <span className="px-2 py-0.5 rounded bg-[#1D1D1F] border border-[#33353A] text-sm font-medium text-[#FF9830]">
+            <span className="px-2 py-0.5 rounded bg-[#121114] border border-[#33353A] text-sm font-medium text-[#FF9830]">
               Demo
             </span>
           )}
@@ -114,7 +114,7 @@ export const Navbar: React.FC = () => {
             <button
               type="button"
               onClick={() => setShowMoreMenu((prev) => !prev)}
-              className="flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#1D1D1F] hover:bg-[#2A2B2F] border border-[#33353A] text-sm text-[#E5E7EB] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE]"
+              className="flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#121114] hover:bg-[#2A2B2F] border border-[#33353A] text-sm text-[#E5E7EB] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE]"
             >
               <MoreHorizontal className="w-3.5 h-3.5 text-[#9CA3AF]" />
               <span>More</span>
@@ -166,7 +166,7 @@ export const Navbar: React.FC = () => {
               type="button"
               onClick={() => setShowAlertsDropdown(!showAlertsDropdown)}
               aria-label="Toggle live alerts"
-              className="relative p-1.5 text-[#9CA3AF] hover:text-[#E5E7EB] bg-[#1D1D1F] border border-[#33353A] hover:bg-[#2A2B2F] rounded transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE]"
+              className="relative p-1.5 text-[#9CA3AF] hover:text-[#E5E7EB] bg-[#121114] border border-[#33353A] hover:bg-[#2A2B2F] rounded transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE]"
             >
               <Bell className="w-4 h-4" />
               {activeAlertsCount > 0 && (
@@ -198,7 +198,7 @@ export const Navbar: React.FC = () => {
                     safeAlerts.map((alert) => (
                       <div
                         key={alert.id}
-                        className="p-2.5 rounded bg-[#1D1D1F] border border-[#33353A]"
+                        className="p-2.5 rounded bg-[#121114] border border-[#33353A]"
                       >
                         <div className="flex justify-between items-center text-sm text-[#9CA3AF] mb-1">
                           <span className="font-medium text-[#E5E7EB] flex items-center gap-1.5">
@@ -225,7 +225,7 @@ export const Navbar: React.FC = () => {
 
           {/* User Menu */}
           {user && (
-            <div className="flex items-center gap-2 bg-[#1D1D1F] border border-[#33353A] pl-2 pr-1.5 py-1 rounded">
+            <div className="flex items-center gap-2 bg-[#121114] border border-[#33353A] pl-2 pr-1.5 py-1 rounded">
               <div className="w-5 h-5 rounded bg-[#2A2B2F] border border-[#33353A] flex items-center justify-center text-[#E5E7EB] text-sm font-semibold">
                 {user.name.charAt(0).toUpperCase()}
               </div>

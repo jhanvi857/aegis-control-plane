@@ -113,7 +113,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentRoute }) => {
       </div>
 
       {/* Telemetry Connection Footer */}
-      <div className="p-4 border-t border-[#33353A] bg-[#1D1D1F]">
+      <div className="p-4 border-t border-[#33353A] bg-[#121114]">
         <div className="text-sm text-[#9CA3AF] space-y-2">
           {systemMode?.clusterId && (
             <div className="flex justify-between items-center">

@@ -51,7 +51,7 @@ export const TimeTravelBar: React.FC = () => {
           max={maxIndex}
           value={timeTravelIndex}
           onChange={(e) => setTimeTravelIndex(parseInt(e.target.value, 10))}
-          className="w-full h-1.5 bg-[#1D1D1F] rounded appearance-none cursor-pointer accent-[#3C8BCE]"
+          className="w-full h-1.5 bg-[#121114] rounded appearance-none cursor-pointer accent-[#3C8BCE]"
         />
         <span className="text-sm text-[#9CA3AF] font-mono">
           {historySnapshots[maxIndex]?.timestamp || 'Live'}
@@ -61,7 +61,7 @@ export const TimeTravelBar: React.FC = () => {
       {/* Close button */}
       <button
         onClick={() => setTimeTravelActive(false)}
-        className="flex items-center space-x-1 px-3 py-1.5 bg-[#1D1D1F] hover:bg-[#2A2B2F] text-[#E5E7EB] border border-[#33353A] rounded text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE]"
+        className="flex items-center space-x-1 px-3 py-1.5 bg-[#121114] hover:bg-[#2A2B2F] text-[#E5E7EB] border border-[#33353A] rounded text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE]"
       >
         <span>EXIT</span>
         <X className="w-3.5 h-3.5" />
