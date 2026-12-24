@@ -679,6 +679,114 @@ func (x *ActionRecommendation) GetBlastRadiusServices() []string {
 	return nil
 }
 
+type MemoryLeakAssessment struct {
+	state                       protoimpl.MessageState `protogen:"open.v1"`
+	ServiceId                   string                 `protobuf:"bytes,1,opt,name=service_id,json=serviceId,proto3" json:"service_id,omitempty"`
+	Status                      string                 `protobuf:"bytes,2,opt,name=status,proto3" json:"status,omitempty"`
+	Points                      int32                  `protobuf:"varint,3,opt,name=points,proto3" json:"points,omitempty"`
+	Increase                    float64                `protobuf:"fixed64,4,opt,name=increase,proto3" json:"increase,omitempty"`
+	RSquared                    float64                `protobuf:"fixed64,5,opt,name=r_squared,json=rSquared,proto3" json:"r_squared,omitempty"`
+	Limit                       float64                `protobuf:"fixed64,6,opt,name=limit,proto3" json:"limit,omitempty"`
+	EstimatedTimeToLimitSeconds float64                `protobuf:"fixed64,7,opt,name=estimated_time_to_limit_seconds,json=estimatedTimeToLimitSeconds,proto3" json:"estimated_time_to_limit_seconds,omitempty"`
+	SupportingSignals           []string               `protobuf:"bytes,8,rep,name=supporting_signals,json=supportingSignals,proto3" json:"supporting_signals,omitempty"`
+	SlopePerSecond              float64                `protobuf:"fixed64,9,opt,name=slope_per_second,json=slopePerSecond,proto3" json:"slope_per_second,omitempty"`
+	unknownFields               protoimpl.UnknownFields
+	sizeCache                   protoimpl.SizeCache
+}
+
+func (x *MemoryLeakAssessment) Reset() {
+	*x = MemoryLeakAssessment{}
+	mi := &file_predict_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *MemoryLeakAssessment) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MemoryLeakAssessment) ProtoMessage() {}
+
+func (x *MemoryLeakAssessment) ProtoReflect() protoreflect.Message {
+	mi := &file_predict_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use MemoryLeakAssessment.ProtoReflect.Descriptor instead.
+func (*MemoryLeakAssessment) Descriptor() ([]byte, []int) {
+	return file_predict_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *MemoryLeakAssessment) GetServiceId() string {
+	if x != nil {
+		return x.ServiceId
+	}
+	return ""
+}
+
+func (x *MemoryLeakAssessment) GetStatus() string {
+	if x != nil {
+		return x.Status
+	}
+	return ""
+}
+
+func (x *MemoryLeakAssessment) GetPoints() int32 {
+	if x != nil {
+		return x.Points
+	}
+	return 0
+}
+
+func (x *MemoryLeakAssessment) GetIncrease() float64 {
+	if x != nil {
+		return x.Increase
+	}
+	return 0
+}
+
+func (x *MemoryLeakAssessment) GetRSquared() float64 {
+	if x != nil {
+		return x.RSquared
+	}
+	return 0
+}
+
+func (x *MemoryLeakAssessment) GetLimit() float64 {
+	if x != nil {
+		return x.Limit
+	}
+	return 0
+}
+
+func (x *MemoryLeakAssessment) GetEstimatedTimeToLimitSeconds() float64 {
+	if x != nil {
+		return x.EstimatedTimeToLimitSeconds
+	}
+	return 0
+}
+
+func (x *MemoryLeakAssessment) GetSupportingSignals() []string {
+	if x != nil {
+		return x.SupportingSignals
+	}
+	return nil
+}
+
+func (x *MemoryLeakAssessment) GetSlopePerSecond() float64 {
+	if x != nil {
+		return x.SlopePerSecond
+	}
+	return 0
+}
+
 type PredictRequest struct {
 	state         protoimpl.MessageState     `protogen:"open.v1"`
 	Graph         *graph.GraphRepresentation `protobuf:"bytes,1,opt,name=graph,proto3" json:"graph,omitempty"`
@@ -690,7 +798,7 @@ type PredictRequest struct {
 
 func (x *PredictRequest) Reset() {
 	*x = PredictRequest{}
-	mi := &file_predict_proto_msgTypes[8]
+	mi := &file_predict_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -702,7 +810,7 @@ func (x *PredictRequest) String() string {
 func (*PredictRequest) ProtoMessage() {}
 
 func (x *PredictRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_predict_proto_msgTypes[8]
+	mi := &file_predict_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -715,7 +823,7 @@ func (x *PredictRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PredictRequest.ProtoReflect.Descriptor instead.
 func (*PredictRequest) Descriptor() ([]byte, []int) {
-	return file_predict_proto_rawDescGZIP(), []int{8}
+	return file_predict_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *PredictRequest) GetGraph() *graph.GraphRepresentation {
@@ -752,13 +860,14 @@ type PredictResponse struct {
 	CalibratedConfidence float64                 `protobuf:"fixed64,9,opt,name=calibrated_confidence,json=calibratedConfidence,proto3" json:"calibrated_confidence,omitempty"`
 	FallbackReason       string                  `protobuf:"bytes,10,opt,name=fallback_reason,json=fallbackReason,proto3" json:"fallback_reason,omitempty"`
 	ServiceEtaSec        map[string]int32        `protobuf:"bytes,11,rep,name=service_eta_sec,json=serviceEtaSec,proto3" json:"service_eta_sec,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"varint,2,opt,name=value"`
+	MemoryLeaks          []*MemoryLeakAssessment `protobuf:"bytes,12,rep,name=memory_leaks,json=memoryLeaks,proto3" json:"memory_leaks,omitempty"`
 	unknownFields        protoimpl.UnknownFields
 	sizeCache            protoimpl.SizeCache
 }
 
 func (x *PredictResponse) Reset() {
 	*x = PredictResponse{}
-	mi := &file_predict_proto_msgTypes[9]
+	mi := &file_predict_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -770,7 +879,7 @@ func (x *PredictResponse) String() string {
 func (*PredictResponse) ProtoMessage() {}
 
 func (x *PredictResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_predict_proto_msgTypes[9]
+	mi := &file_predict_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -783,7 +892,7 @@ func (x *PredictResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PredictResponse.ProtoReflect.Descriptor instead.
 func (*PredictResponse) Descriptor() ([]byte, []int) {
-	return file_predict_proto_rawDescGZIP(), []int{9}
+	return file_predict_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *PredictResponse) GetFailurePredictions() []*FailurePrediction {
@@ -863,6 +972,13 @@ func (x *PredictResponse) GetServiceEtaSec() map[string]int32 {
 	return nil
 }
 
+func (x *PredictResponse) GetMemoryLeaks() []*MemoryLeakAssessment {
+	if x != nil {
+		return x.MemoryLeaks
+	}
+	return nil
+}
+
 var File_predict_proto protoreflect.FileDescriptor
 
 const file_predict_proto_rawDesc = "" +
@@ -937,11 +1053,22 @@ const file_predict_proto_rawDesc = "" +
 	"\x15blast_radius_services\x18\t \x03(\tR\x13blastRadiusServices\x1a=\n" +
 	"\x0fParametersEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\xad\x01\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\xd3\x02\n" +
+	"\x14MemoryLeakAssessment\x12\x1d\n" +
+	"\n" +
+	"service_id\x18\x01 \x01(\tR\tserviceId\x12\x16\n" +
+	"\x06status\x18\x02 \x01(\tR\x06status\x12\x16\n" +
+	"\x06points\x18\x03 \x01(\x05R\x06points\x12\x1a\n" +
+	"\bincrease\x18\x04 \x01(\x01R\bincrease\x12\x1b\n" +
+	"\tr_squared\x18\x05 \x01(\x01R\brSquared\x12\x14\n" +
+	"\x05limit\x18\x06 \x01(\x01R\x05limit\x12D\n" +
+	"\x1festimated_time_to_limit_seconds\x18\a \x01(\x01R\x1bestimatedTimeToLimitSeconds\x12-\n" +
+	"\x12supporting_signals\x18\b \x03(\tR\x11supportingSignals\x12(\n" +
+	"\x10slope_per_second\x18\t \x01(\x01R\x0eslopePerSecond\"\xad\x01\n" +
 	"\x0ePredictRequest\x126\n" +
 	"\x05graph\x18\x01 \x01(\v2 .aegis.graph.GraphRepresentationR\x05graph\x12=\n" +
 	"\ttelemetry\x18\x02 \x01(\v2\x1f.aegis.telemetry.TelemetryBatchR\ttelemetry\x12$\n" +
-	"\x0etarget_node_id\x18\x03 \x01(\tR\ftargetNodeId\"\xee\x05\n" +
+	"\x0etarget_node_id\x18\x03 \x01(\tR\ftargetNodeId\"\xb6\x06\n" +
 	"\x0fPredictResponse\x12Q\n" +
 	"\x13failure_predictions\x18\x01 \x03(\v2 .aegis.predict.FailurePredictionR\x12failurePredictions\x129\n" +
 	"\vroot_causes\x18\x02 \x03(\v2\x18.aegis.predict.RootCauseR\n" +
@@ -955,7 +1082,8 @@ const file_predict_proto_rawDesc = "" +
 	"\x15calibrated_confidence\x18\t \x01(\x01R\x14calibratedConfidence\x12'\n" +
 	"\x0ffallback_reason\x18\n" +
 	" \x01(\tR\x0efallbackReason\x12Y\n" +
-	"\x0fservice_eta_sec\x18\v \x03(\v21.aegis.predict.PredictResponse.ServiceEtaSecEntryR\rserviceEtaSec\x1a@\n" +
+	"\x0fservice_eta_sec\x18\v \x03(\v21.aegis.predict.PredictResponse.ServiceEtaSecEntryR\rserviceEtaSec\x12F\n" +
+	"\fmemory_leaks\x18\f \x03(\v2#.aegis.predict.MemoryLeakAssessmentR\vmemoryLeaks\x1a@\n" +
 	"\x12ServiceEtaSecEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\x05R\x05value:\x028\x012]\n" +
@@ -974,7 +1102,7 @@ func file_predict_proto_rawDescGZIP() []byte {
 	return file_predict_proto_rawDescData
 }
 
-var file_predict_proto_msgTypes = make([]protoimpl.MessageInfo, 12)
+var file_predict_proto_msgTypes = make([]protoimpl.MessageInfo, 13)
 var file_predict_proto_goTypes = []any{
 	(*FailurePrediction)(nil),         // 0: aegis.predict.FailurePrediction
 	(*MetricEvidence)(nil),            // 1: aegis.predict.MetricEvidence
@@ -984,33 +1112,35 @@ var file_predict_proto_goTypes = []any{
 	(*PropagationPath)(nil),           // 5: aegis.predict.PropagationPath
 	(*AffectedNode)(nil),              // 6: aegis.predict.AffectedNode
 	(*ActionRecommendation)(nil),      // 7: aegis.predict.ActionRecommendation
-	(*PredictRequest)(nil),            // 8: aegis.predict.PredictRequest
-	(*PredictResponse)(nil),           // 9: aegis.predict.PredictResponse
-	nil,                               // 10: aegis.predict.ActionRecommendation.ParametersEntry
-	nil,                               // 11: aegis.predict.PredictResponse.ServiceEtaSecEntry
-	(*graph.GraphRepresentation)(nil), // 12: aegis.graph.GraphRepresentation
-	(*telemetry.TelemetryBatch)(nil),  // 13: aegis.telemetry.TelemetryBatch
+	(*MemoryLeakAssessment)(nil),      // 8: aegis.predict.MemoryLeakAssessment
+	(*PredictRequest)(nil),            // 9: aegis.predict.PredictRequest
+	(*PredictResponse)(nil),           // 10: aegis.predict.PredictResponse
+	nil,                               // 11: aegis.predict.ActionRecommendation.ParametersEntry
+	nil,                               // 12: aegis.predict.PredictResponse.ServiceEtaSecEntry
+	(*graph.GraphRepresentation)(nil), // 13: aegis.graph.GraphRepresentation
+	(*telemetry.TelemetryBatch)(nil),  // 14: aegis.telemetry.TelemetryBatch
 }
 var file_predict_proto_depIdxs = []int32{
 	1,  // 0: aegis.predict.RootCause.evidence:type_name -> aegis.predict.MetricEvidence
 	2,  // 1: aegis.predict.RootCause.trace_refs:type_name -> aegis.predict.TraceRef
 	3,  // 2: aegis.predict.RootCause.log_refs:type_name -> aegis.predict.LogRef
-	10, // 3: aegis.predict.ActionRecommendation.parameters:type_name -> aegis.predict.ActionRecommendation.ParametersEntry
-	12, // 4: aegis.predict.PredictRequest.graph:type_name -> aegis.graph.GraphRepresentation
-	13, // 5: aegis.predict.PredictRequest.telemetry:type_name -> aegis.telemetry.TelemetryBatch
+	11, // 3: aegis.predict.ActionRecommendation.parameters:type_name -> aegis.predict.ActionRecommendation.ParametersEntry
+	13, // 4: aegis.predict.PredictRequest.graph:type_name -> aegis.graph.GraphRepresentation
+	14, // 5: aegis.predict.PredictRequest.telemetry:type_name -> aegis.telemetry.TelemetryBatch
 	0,  // 6: aegis.predict.PredictResponse.failure_predictions:type_name -> aegis.predict.FailurePrediction
 	4,  // 7: aegis.predict.PredictResponse.root_causes:type_name -> aegis.predict.RootCause
 	5,  // 8: aegis.predict.PredictResponse.propagation_paths:type_name -> aegis.predict.PropagationPath
 	6,  // 9: aegis.predict.PredictResponse.affected_nodes:type_name -> aegis.predict.AffectedNode
 	7,  // 10: aegis.predict.PredictResponse.recommended_actions:type_name -> aegis.predict.ActionRecommendation
-	11, // 11: aegis.predict.PredictResponse.service_eta_sec:type_name -> aegis.predict.PredictResponse.ServiceEtaSecEntry
-	8,  // 12: aegis.predict.PredictionService.Predict:input_type -> aegis.predict.PredictRequest
-	9,  // 13: aegis.predict.PredictionService.Predict:output_type -> aegis.predict.PredictResponse
-	13, // [13:14] is the sub-list for method output_type
-	12, // [12:13] is the sub-list for method input_type
-	12, // [12:12] is the sub-list for extension type_name
-	12, // [12:12] is the sub-list for extension extendee
-	0,  // [0:12] is the sub-list for field type_name
+	12, // 11: aegis.predict.PredictResponse.service_eta_sec:type_name -> aegis.predict.PredictResponse.ServiceEtaSecEntry
+	8,  // 12: aegis.predict.PredictResponse.memory_leaks:type_name -> aegis.predict.MemoryLeakAssessment
+	9,  // 13: aegis.predict.PredictionService.Predict:input_type -> aegis.predict.PredictRequest
+	10, // 14: aegis.predict.PredictionService.Predict:output_type -> aegis.predict.PredictResponse
+	14, // [14:15] is the sub-list for method output_type
+	13, // [13:14] is the sub-list for method input_type
+	13, // [13:13] is the sub-list for extension type_name
+	13, // [13:13] is the sub-list for extension extendee
+	0,  // [0:13] is the sub-list for field type_name
 }
 
 func init() { file_predict_proto_init() }
@@ -1024,7 +1154,7 @@ func file_predict_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_predict_proto_rawDesc), len(file_predict_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   12,
+			NumMessages:   13,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
