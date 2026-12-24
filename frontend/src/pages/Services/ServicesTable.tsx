@@ -74,7 +74,7 @@ export const ServicesTable: React.FC<ServicesTableProps> = ({
     <div className="bg-[#232427] border border-[#33353A] rounded overflow-hidden">
       <div className="overflow-x-auto">
         <table className="w-full text-left text-sm text-[#E5E7EB] divide-y divide-[#33353A]">
-          <thead className="bg-[#1D1D1F] text-sm font-medium text-[#9CA3AF] select-none">
+          <thead className="bg-[#121114] text-sm font-medium text-[#9CA3AF] select-none">
             <tr>
               <th className="px-4 py-2.5 font-medium">Service</th>
               <th className="px-3 py-2.5 font-medium">Namespace</th>
@@ -101,7 +101,7 @@ export const ServicesTable: React.FC<ServicesTableProps> = ({
                 <tr key={svc.id} className="hover:bg-[#2A2B2F] transition-colors">
                   <td className="px-4 py-3">
                     <div className="flex items-center space-x-2.5">
-                      <div className="p-1.5 rounded bg-[#1D1D1F] border border-[#33353A] shrink-0">
+                      <div className="p-1.5 rounded bg-[#121114] border border-[#33353A] shrink-0">
                         {getTypeIcon(svc.type)}
                       </div>
                       <div className="min-w-0">
@@ -116,13 +116,13 @@ export const ServicesTable: React.FC<ServicesTableProps> = ({
                   </td>
 
                   <td className="px-3 py-3">
-                    <span className="font-mono uppercase text-sm px-1.5 py-0.5 rounded bg-[#1D1D1F] border border-[#33353A] text-[#E5E7EB]">
+                    <span className="font-mono uppercase text-sm px-1.5 py-0.5 rounded bg-[#121114] border border-[#33353A] text-[#E5E7EB]">
                       {svc.tier || 'tier-2'}
                     </span>
                   </td>
 
                   <td className="px-3 py-3">
-                    <span className="font-mono text-sm px-1.5 py-0.5 rounded bg-[#1D1D1F] border border-[#33353A] text-[#E5E7EB]">
+                    <span className="font-mono text-sm px-1.5 py-0.5 rounded bg-[#121114] border border-[#33353A] text-[#E5E7EB]">
                       {adapter}
                     </span>
                   </td>
@@ -135,7 +135,7 @@ export const ServicesTable: React.FC<ServicesTableProps> = ({
                         {caps.map((cap) => (
                           <span
                             key={cap}
-                            className="font-mono text-[9px] px-1.5 py-0.5 rounded bg-[#1D1D1F] border border-[#33353A] text-[#9CA3AF]"
+                            className="font-mono text-[9px] px-1.5 py-0.5 rounded bg-[#121114] border border-[#33353A] text-[#9CA3AF]"
                           >
                             {cap}
                           </span>
@@ -152,13 +152,12 @@ export const ServicesTable: React.FC<ServicesTableProps> = ({
 
                   <td className="px-3 py-3">
                     <span
-                      className={`text-sm font-semibold font-mono ${
-                        svc.dataStatus === 'fresh'
+                      className={`text-sm font-semibold font-mono ${svc.dataStatus === 'fresh'
                           ? 'text-[#73BF69]'
                           : svc.dataStatus === 'stale'
-                          ? 'text-[#FF9830]'
-                          : 'text-[#9CA3AF]'
-                      }`}
+                            ? 'text-[#FF9830]'
+                            : 'text-[#9CA3AF]'
+                        }`}
                     >
                       {svc.dataStatus || 'unknown'}
                     </span>
@@ -169,15 +168,14 @@ export const ServicesTable: React.FC<ServicesTableProps> = ({
                       disabled={!isOperator}
                       value={svc.monitoringMode || 'observe'}
                       onChange={(e) => onQuickModeChange(svc, e.target.value as MonitoringMode)}
-                      className={`rounded px-2 py-1 text-sm font-semibold border bg-[#1D1D1F] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE] ${
-                        isAuto
+                      className={`rounded px-2 py-1 text-sm font-semibold border bg-[#121114] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE] ${isAuto
                           ? 'border-[#73BF69]/60 text-[#73BF69]'
                           : isRec
-                          ? 'border-[#FF9830]/60 text-[#FF9830]'
-                          : isIgn
-                          ? 'border-[#33353A] text-[#9CA3AF]'
-                          : 'border-[#3C8BCE]/60 text-[#3C8BCE]'
-                      }`}
+                            ? 'border-[#FF9830]/60 text-[#FF9830]'
+                            : isIgn
+                              ? 'border-[#33353A] text-[#9CA3AF]'
+                              : 'border-[#3C8BCE]/60 text-[#3C8BCE]'
+                        }`}
                     >
                       <option value="observe">Observe</option>
                       <option value="recommend">Recommend</option>
@@ -278,7 +276,7 @@ export const ServicesTable: React.FC<ServicesTableProps> = ({
       </div>
 
       {totalPages > 1 && (
-        <div className="px-4 py-3 bg-[#1D1D1F] border-t border-[#33353A] flex items-center justify-between text-sm text-[#9CA3AF]">
+        <div className="px-4 py-3 bg-[#121114] border-t border-[#33353A] flex items-center justify-between text-sm text-[#9CA3AF]">
           <div>
             Page <span className="font-mono font-semibold text-[#E5E7EB]">{currentPage}</span> of{' '}
             <span className="font-mono font-semibold text-[#E5E7EB]">{totalPages}</span>

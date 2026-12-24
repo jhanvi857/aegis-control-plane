@@ -34,14 +34,14 @@ export const ServicesFilterBar: React.FC<ServicesFilterBarProps> = ({
             placeholder="Filter by name, ID, owner..."
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
-            className="bg-[#1D1D1F] border border-[#33353A] rounded pl-7 pr-3 py-1.5 text-sm text-[#E5E7EB] placeholder-[#9CA3AF] focus:outline-none focus:border-[#3C8BCE] w-48 sm:w-64"
+            className="bg-[#121114] border border-[#33353A] rounded pl-7 pr-3 py-1.5 text-sm text-[#E5E7EB] placeholder-[#9CA3AF] focus:outline-none focus:border-[#3C8BCE] w-48 sm:w-64"
           />
         </div>
 
         <select
           value={filterMode}
           onChange={(e) => onFilterModeChange(e.target.value)}
-          className="bg-[#1D1D1F] border border-[#33353A] rounded px-2.5 py-1.5 text-sm text-[#E5E7EB] focus:outline-none focus:border-[#3C8BCE]"
+          className="bg-[#121114] border border-[#33353A] rounded px-2.5 py-1.5 text-sm text-[#E5E7EB] focus:outline-none focus:border-[#3C8BCE]"
         >
           <option value="ALL">All Modes</option>
           <option value="observe">Observe</option>
@@ -53,7 +53,7 @@ export const ServicesFilterBar: React.FC<ServicesFilterBarProps> = ({
         <select
           value={filterStatus}
           onChange={(e) => onFilterStatusChange(e.target.value)}
-          className="bg-[#1D1D1F] border border-[#33353A] rounded px-2.5 py-1.5 text-sm text-[#E5E7EB] focus:outline-none focus:border-[#3C8BCE]"
+          className="bg-[#121114] border border-[#33353A] rounded px-2.5 py-1.5 text-sm text-[#E5E7EB] focus:outline-none focus:border-[#3C8BCE]"
         >
           <option value="ALL">All Statuses</option>
           <option value="CONNECTED">Connected</option>
@@ -64,7 +64,7 @@ export const ServicesFilterBar: React.FC<ServicesFilterBarProps> = ({
         <select
           value={filterTier}
           onChange={(e) => onFilterTierChange(e.target.value)}
-          className="bg-[#1D1D1F] border border-[#33353A] rounded px-2.5 py-1.5 text-sm text-[#E5E7EB] focus:outline-none focus:border-[#3C8BCE]"
+          className="bg-[#121114] border border-[#33353A] rounded px-2.5 py-1.5 text-sm text-[#E5E7EB] focus:outline-none focus:border-[#3C8BCE]"
         >
           <option value="ALL">All Tiers</option>
           <option value="tier-1">Tier 1</option>

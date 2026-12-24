@@ -62,27 +62,26 @@ export const ServiceDetailModal: React.FC<ServiceDetailModalProps> = ({
     latestPrediction?.recommendedActions?.find((a) => a.targetServiceId === service.id) ||
     (hasConfirmedIncident && latestPrediction?.rootCauseServiceId === service.id && latestPrediction?.recommendedActionId !== 'act-none'
       ? {
-          title: latestPrediction.recommendedAction,
-          description: latestPrediction.rootCauseReason,
-          actionType: latestPrediction.recommendedActionId?.replace('act-', '') || 'scale',
-          riskLevel: 'LOW' as const,
-        }
+        title: latestPrediction.recommendedAction,
+        description: latestPrediction.rootCauseReason,
+        actionType: latestPrediction.recommendedActionId?.replace('act-', '') || 'scale',
+        riskLevel: 'LOW' as const,
+      }
       : null);
 
   return (
     <div className="fixed inset-0 bg-[#232427]  z-50 flex items-center justify-center p-4 font-sans">
       <div className="bg-[#232427] border border-[#33353A] rounded-[10px] max-w-4xl w-full max-h-[90vh] overflow-hidden  flex flex-col">
         {/* Header */}
-        <div className="bg-[#1D1D1F] px-5 py-3.5 border-b border-[#33353A] flex items-center justify-between">
+        <div className="bg-[#121114] px-5 py-3.5 border-b border-[#33353A] flex items-center justify-between">
           <div className="flex items-center space-x-3">
             <span
-              className={`w-2 h-2 rounded-full ${
-                isCritical
+              className={`w-2 h-2 rounded-full ${isCritical
                   ? 'bg-[#F2495C]'
                   : isDegraded
-                  ? 'bg-[#FF9830]'
-                  : 'bg-[#73BF69]'
-              }`}
+                    ? 'bg-[#FF9830]'
+                    : 'bg-[#73BF69]'
+                }`}
             />
             <div>
               <h2 className="font-mono font-semibold text-white text-[16px] leading-[24px] flex items-center space-x-2">
@@ -99,13 +98,12 @@ export const ServiceDetailModal: React.FC<ServiceDetailModalProps> = ({
 
           <div className="flex items-center space-x-3">
             <span
-              className={`text-sm font-semibold px-2 py-0.5 rounded border uppercase tracking-[0.04em] ${
-                isCritical
+              className={`text-sm font-semibold px-2 py-0.5 rounded border uppercase tracking-[0.04em] ${isCritical
                   ? 'bg-[#232427] text-[#F2495C] border-[#F2495C]/60'
                   : isDegraded
-                  ? 'bg-[#232427] text-[#FF9830] border-[#FF9830]/60'
-                  : 'bg-[#232427] text-[#73BF69] border-[#73BF69]/60'
-              }`}
+                    ? 'bg-[#232427] text-[#FF9830] border-[#FF9830]/60'
+                    : 'bg-[#232427] text-[#73BF69] border-[#73BF69]/60'
+                }`}
             >
               {service.status === 'degraded' ? 'WARNING' : service.status.toUpperCase()}
             </span>
@@ -120,7 +118,7 @@ export const ServiceDetailModal: React.FC<ServiceDetailModalProps> = ({
         <div className="p-5 overflow-y-auto space-y-4">
           {/* Quick Metrics Bar */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">
-            <div className="bg-[#1D1D1F] p-3 rounded border border-[#33353A]">
+            <div className="bg-[#121114] p-3 rounded border border-[#33353A]">
               <div className="flex items-center space-x-1.5 text-gray-400 mb-1">
                 <Cpu className="w-3.5 h-3.5 text-gray-400" />
                 <span className="text-sm font-semibold tracking-[0.06em] uppercase">CPU LOAD</span>
@@ -130,7 +128,7 @@ export const ServiceDetailModal: React.FC<ServiceDetailModalProps> = ({
               </span>
             </div>
 
-            <div className="bg-[#1D1D1F] p-3 rounded border border-[#33353A]">
+            <div className="bg-[#121114] p-3 rounded border border-[#33353A]">
               <div className="flex items-center space-x-1.5 text-gray-400 mb-1">
                 <Clock className="w-3.5 h-3.5 text-[#FF9830]" />
                 <span className="text-sm font-semibold tracking-[0.06em] uppercase">LATENCY (P95)</span>
@@ -140,7 +138,7 @@ export const ServiceDetailModal: React.FC<ServiceDetailModalProps> = ({
               </span>
             </div>
 
-            <div className="bg-[#1D1D1F] p-3 rounded border border-[#33353A]">
+            <div className="bg-[#121114] p-3 rounded border border-[#33353A]">
               <div className="flex items-center space-x-1.5 text-gray-400 mb-1">
                 <HardDrive className="w-3.5 h-3.5 text-[#3C8BCE]" />
                 <span className="text-sm font-semibold tracking-[0.06em] uppercase">MEMORY</span>
@@ -150,7 +148,7 @@ export const ServiceDetailModal: React.FC<ServiceDetailModalProps> = ({
               </span>
             </div>
 
-            <div className="bg-[#1D1D1F] p-3 rounded border border-[#33353A]">
+            <div className="bg-[#121114] p-3 rounded border border-[#33353A]">
               <div className="flex items-center space-x-1.5 text-gray-400 mb-1">
                 <Layers className="w-3.5 h-3.5 text-[#73BF69]" />
                 <span className="text-sm font-semibold tracking-[0.06em] uppercase">POD REPLICAS</span>
@@ -197,7 +195,7 @@ export const ServiceDetailModal: React.FC<ServiceDetailModalProps> = ({
           </div>
 
           {/* Dependency Topology Flow */}
-          <div className="bg-[#1D1D1F] p-3.5 rounded border border-[#33353A]">
+          <div className="bg-[#121114] p-3.5 rounded border border-[#33353A]">
             <h4 className="text-sm font-semibold text-gray-300 uppercase tracking-[0.07em] mb-2.5">
               DEPENDENCY LINKAGES
             </h4>
@@ -255,7 +253,7 @@ export const ServiceDetailModal: React.FC<ServiceDetailModalProps> = ({
         </div>
 
         {/* Action Controls Footer */}
-        <div className="bg-[#1D1D1F] px-5 py-3 border-t border-[#33353A] flex flex-wrap items-center justify-between gap-3">
+        <div className="bg-[#121114] px-5 py-3 border-t border-[#33353A] flex flex-wrap items-center justify-between gap-3">
           <div>
             <span className="text-sm text-gray-300 font-semibold uppercase tracking-[0.05em] block">
               Workload Remediation Controls
@@ -350,11 +348,10 @@ export const ServiceDetailModal: React.FC<ServiceDetailModalProps> = ({
           {/* Feedback Toast Banner */}
           {message && (
             <div
-              className={`mt-2.5 p-2 rounded text-sm flex items-center space-x-1.5 font-sans border ${
-                message.type === 'success'
+              className={`mt-2.5 p-2 rounded text-sm flex items-center space-x-1.5 font-sans border ${message.type === 'success'
                   ? 'bg-[#232427] text-[#86efac] border-[#73BF69]/60'
                   : 'bg-[#232427] text-[#fca5a5] border-[#F2495C]/60'
-              }`}
+                }`}
             >
               {message.type === 'success' ? (
                 <CheckCircle2 className="w-3.5 h-3.5 text-[#73BF69] shrink-0" />

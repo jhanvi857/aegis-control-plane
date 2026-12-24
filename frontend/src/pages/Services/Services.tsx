@@ -188,7 +188,7 @@ export const Services: React.FC = () => {
                 setEditingService(null);
                 setWizardOpen(true);
               }}
-              className="px-4 py-1.5 rounded bg-[#3C8BCE] hover:bg-[#4E99D9] text-[#1D1D1F] flex items-center space-x-1.5 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE]"
+              className="px-4 py-1.5 rounded bg-[#3C8BCE] hover:bg-[#4E99D9] text-[#121114] flex items-center space-x-1.5 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE]"
             >
               <Plus className="w-4 h-4" />
               <span>Add Service</span>
@@ -221,11 +221,10 @@ export const Services: React.FC = () => {
       {/* Test Notice Toast */}
       {testNotice && (
         <div
-          className={`p-3 rounded text-sm flex items-center space-x-2 border ${
-            testNotice.success
+          className={`p-3 rounded text-sm flex items-center space-x-2 border ${testNotice.success
               ? 'bg-[#232427] border-[#73BF69]/40 text-[#73BF69]'
               : 'bg-[#232427] border-[#F2495C]/40 text-[#F2495C]'
-          }`}
+            }`}
         >
           {testNotice.success ? (
             <CheckCircle2 className="w-4 h-4 shrink-0" />
