@@ -66,7 +66,7 @@ export const ChaosControls: React.FC<ChaosControlsProps> = ({
   };
 
   return (
-    <div className={`bg-[#1D1D1F] border border-[#33353A] rounded overflow-hidden flex flex-col font-sans ${className}`}>
+    <div className={`bg-[#121114] border border-[#33353A] rounded overflow-hidden flex flex-col font-sans ${className}`}>
       {/* Header */}
       <div className="flex items-center justify-between px-4 py-2.5 bg-[#232427] border-b border-[#33353A]">
         <div className="flex items-center space-x-2.5">
@@ -167,7 +167,7 @@ export const ChaosControls: React.FC<ChaosControlsProps> = ({
               <select
                 value={selectedFault}
                 onChange={(e) => setSelectedFault(e.target.value as FaultType)}
-                className="w-full bg-[#1D1D1F] text-gray-200 border border-[#33353A] rounded px-2.5 py-1.5 text-sm focus:outline-none focus:border-[#F2495C]"
+                className="w-full bg-[#121114] text-gray-200 border border-[#33353A] rounded px-2.5 py-1.5 text-sm focus:outline-none focus:border-[#F2495C]"
               >
                 {faultCatalog.map((f) => (
                   <option key={f.type} value={f.type}>
@@ -182,7 +182,7 @@ export const ChaosControls: React.FC<ChaosControlsProps> = ({
               <select
                 value={effectiveTarget}
                 onChange={(e) => setSelectedTarget(e.target.value)}
-                className="w-full bg-[#1D1D1F] text-gray-200 border border-[#33353A] rounded px-2.5 py-1.5 text-sm focus:outline-none focus:border-[#F2495C]"
+                className="w-full bg-[#121114] text-gray-200 border border-[#33353A] rounded px-2.5 py-1.5 text-sm focus:outline-none focus:border-[#F2495C]"
               >
                 {services.map((s) => (
                   <option key={s.id} value={s.id}>
@@ -197,7 +197,7 @@ export const ChaosControls: React.FC<ChaosControlsProps> = ({
               <select
                 value={durationSec}
                 onChange={(e) => setDurationSec(Number(e.target.value))}
-                className="w-full bg-[#1D1D1F] text-gray-200 border border-[#33353A] rounded px-2.5 py-1.5 text-sm focus:outline-none focus:border-[#F2495C]"
+                className="w-full bg-[#121114] text-gray-200 border border-[#33353A] rounded px-2.5 py-1.5 text-sm focus:outline-none focus:border-[#F2495C]"
               >
                 <option value={15}>15 Seconds</option>
                 <option value={30}>30 Seconds</option>

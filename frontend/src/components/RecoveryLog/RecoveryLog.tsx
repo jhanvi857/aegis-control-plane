@@ -53,7 +53,7 @@ export const RecoveryLog: React.FC<RecoveryLogProps> = ({
   const displayedHistory = recoveryHistory.slice(0, maxItems);
 
   return (
-    <div className={`bg-[#1D1D1F] border border-[#33353A] rounded overflow-hidden flex flex-col font-sans ${className}`}>
+    <div className={`bg-[#121114] border border-[#33353A] rounded overflow-hidden flex flex-col font-sans ${className}`}>
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between px-4 py-2.5 bg-[#232427] border-b border-[#33353A] gap-2">
         <div className="flex items-center space-x-2.5">
@@ -81,11 +81,10 @@ export const RecoveryLog: React.FC<RecoveryLogProps> = ({
 
           <button
             onClick={handleToggleAutonomous}
-            className={`flex items-center space-x-1 px-2.5 py-1 rounded text-sm font-semibold border transition-colors ${
-              isAutonomousEnabled
+            className={`flex items-center space-x-1 px-2.5 py-1 rounded text-sm font-semibold border transition-colors ${isAutonomousEnabled
                 ? 'bg-[#232427] hover:bg-[#202024] text-gray-300 border-[#33353A]'
                 : 'bg-[#232427] hover:bg-[#232427] text-emerald-300 border-emerald-700'
-            }`}
+              }`}
           >
             {isAutonomousEnabled ? (
               <>
@@ -133,7 +132,7 @@ export const RecoveryLog: React.FC<RecoveryLogProps> = ({
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center space-x-2">
                     <span className="font-semibold text-white text-sm">{item.actionTitle}</span>
-                    <span className="text-sm font-mono bg-[#1D1D1F] text-gray-300 px-2 py-0.5 rounded border border-[#33353A]">
+                    <span className="text-sm font-mono bg-[#121114] text-gray-300 px-2 py-0.5 rounded border border-[#33353A]">
                       {item.targetService}
                     </span>
                   </div>
@@ -141,15 +140,14 @@ export const RecoveryLog: React.FC<RecoveryLogProps> = ({
                   {/* Status Badge */}
                   <div className="flex items-center space-x-2">
                     <span
-                      className={`text-sm font-mono px-2 py-0.5 rounded font-semibold uppercase flex items-center space-x-1 ${
-                        isVerified
+                      className={`text-sm font-mono px-2 py-0.5 rounded font-semibold uppercase flex items-center space-x-1 ${isVerified
                           ? 'bg-[#232427] text-emerald-400 border border-emerald-800'
                           : isIneffective
-                          ? 'bg-[#232427] text-red-400 border border-red-800'
-                          : isRolledBack
-                          ? 'bg-[#232427] text-[#E5E7EB] border border-[#33353A]'
-                          : 'bg-[#232427] text-amber-400 border border-amber-800'
-                      }`}
+                            ? 'bg-[#232427] text-red-400 border border-red-800'
+                            : isRolledBack
+                              ? 'bg-[#232427] text-[#E5E7EB] border border-[#33353A]'
+                              : 'bg-[#232427] text-amber-400 border border-amber-800'
+                        }`}
                     >
                       {isVerifying && <Loader2 className="w-2.5 h-2.5 animate-spin mr-1" />}
                       <span>{item.status}</span>
@@ -160,7 +158,7 @@ export const RecoveryLog: React.FC<RecoveryLogProps> = ({
                       <button
                         onClick={() => handleRollback(item.id)}
                         disabled={rollingBackId === item.id}
-                        className="flex items-center space-x-1 px-2 py-0.5 bg-[#1D1D1F] hover:bg-[#2A2B2F] text-[#E5E7EB] border border-[#33353A] hover:border-[#3C8BCE] rounded text-sm font-semibold transition-colors"
+                        className="flex items-center space-x-1 px-2 py-0.5 bg-[#121114] hover:bg-[#2A2B2F] text-[#E5E7EB] border border-[#33353A] hover:border-[#3C8BCE] rounded text-sm font-semibold transition-colors"
                       >
                         <RotateCcw className="w-2.5 h-2.5 text-[#3C8BCE]" />
                         <span>{rollingBackId === item.id ? 'Reverting...' : 'Rollback'}</span>

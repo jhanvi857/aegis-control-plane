@@ -80,7 +80,7 @@ export const PredictionPanel: React.FC<PredictionPanelProps> = ({
   };
 
   return (
-    <div className={`bg-[#1D1D1F] border border-surface-border rounded overflow-hidden flex flex-col font-sans ${className}`}>
+    <div className={`bg-[#121114] border border-surface-border rounded overflow-hidden flex flex-col font-sans ${className}`}>
       {/* Header */}
       <div className="flex items-center justify-between px-4 py-2.5 bg-surface border-b border-[#33353A]">
         <div className="flex items-center space-x-2.5">
@@ -131,6 +131,23 @@ export const PredictionPanel: React.FC<PredictionPanelProps> = ({
       </div>
 
       <div className="p-4 space-y-4">
+        {prediction.memoryLeaks?.map((leak) => (
+          <section key={leak.serviceId} aria-label={`Memory trend for ${leak.serviceId}`}
+            className={`rounded border p-3 ${leak.status === 'warning' ? 'border-amber-500/70 bg-amber-950/20' : 'border-sky-500/50 bg-sky-950/20'}`}>
+            <div className="flex items-center justify-between gap-3">
+              <div className="font-semibold text-white">Memory trend · {leak.serviceId}</div>
+              <span className={`text-xs font-bold uppercase ${leak.status === 'warning' ? 'text-amber-300' : 'text-sky-300'}`}>{leak.status}</span>
+            </div>
+            <div className="mt-2 grid grid-cols-2 gap-2 text-sm text-gray-200 md:grid-cols-4">
+              <span>Rise: +{leak.increase.toFixed(1)}%</span>
+              <span>R²: {leak.rSquared.toFixed(3)}</span>
+              <span>Limit: {leak.limit.toFixed(1)}%</span>
+              <span>Est. time: {leak.estimatedTimeToLimitSeconds > 0 ? `${Math.ceil(leak.estimatedTimeToLimitSeconds)}s` : 'unknown'}</span>
+            </div>
+            <p className="mt-2 text-xs text-gray-400">{leak.points} samples · slope {leak.slopePerSecond.toFixed(4)}%/s · supporting signals: {leak.supportingSignals.join(', ') || 'none; trend only'}</p>
+            {leak.status === 'warning' && <a href="#/recovery" className="mt-2 inline-block text-sm font-semibold text-amber-200 underline">Review approval required restart plan</a>}
+          </section>
+        ))}
         {/* Top 3 Metric Gauges */}
         <div className="grid grid-cols-3 gap-2">
           {/* Failure Prob */}
@@ -219,7 +236,7 @@ export const PredictionPanel: React.FC<PredictionPanelProps> = ({
                 return (
                   <span
                     key={srvId}
-                    className="rounded border border-[#33353A] bg-[#1D1D1F] px-1.5 py-0.5 font-mono text-sm text-gray-200"
+                    className="rounded border border-[#33353A] bg-[#121114] px-1.5 py-0.5 font-mono text-sm text-gray-200"
                   >
                     {srvId}
                     {eta >= 0 ? ` · fails in ~${eta}s` : ''}
@@ -233,7 +250,7 @@ export const PredictionPanel: React.FC<PredictionPanelProps> = ({
             <div className="space-y-2 border-t border-[#33353A] pt-2">
               <div className="text-sm font-semibold uppercase tracking-wider text-gray-400">Candidate evidence and alternatives</div>
               {prediction.rootCauseCandidates.slice(0, 4).map((candidate) => (
-                <div key={`${candidate.serviceId}-${candidate.faultFamily}`} className="rounded border border-[#33353A] bg-[#1D1D1F] p-2">
+                <div key={`${candidate.serviceId}-${candidate.faultFamily}`} className="rounded border border-[#33353A] bg-[#121114] p-2">
                   <div className="flex items-center justify-between gap-2 text-sm">
                     <span className="font-mono text-gray-200">{candidate.serviceId} Â· {candidate.faultFamily}</span>
                     <span className="text-gray-500">ranking {Number(candidate.rankingScore).toFixed(2)} Â· uncalibrated</span>
@@ -263,28 +280,28 @@ export const PredictionPanel: React.FC<PredictionPanelProps> = ({
           {/* Root Node Telemetry Evidence */}
           {rootService && (
             <div className="grid grid-cols-4 gap-1.5 pt-2 border-t border-[#33353A] text-sm">
-              <div className="p-1.5 bg-[#1D1D1F] rounded border border-[#33353A]">
+              <div className="p-1.5 bg-[#121114] rounded border border-[#33353A]">
                 <div className="text-gray-400 text-sm">CPU</div>
                 <div className={`font-mono font-semibold ${rootService.cpu > 80 ? 'text-[#F2495C]' : 'text-gray-200'}`}>
                   {rootService.observedSignals?.includes('cpu') ? `${Number(rootService.cpu).toFixed(0)}%` : 'â€”'}
                 </div>
               </div>
 
-              <div className="p-1.5 bg-[#1D1D1F] rounded border border-[#33353A]">
+              <div className="p-1.5 bg-[#121114] rounded border border-[#33353A]">
                 <div className="text-gray-400 text-sm">Memory</div>
                 <div className={`font-mono font-semibold ${rootService.memory > 80 ? 'text-[#F2495C]' : 'text-gray-200'}`}>
                   {rootService.observedSignals?.includes('memory') ? `${Number(rootService.memory).toFixed(0)}%` : 'â€”'}
                 </div>
               </div>
 
-              <div className="p-1.5 bg-[#1D1D1F] rounded border border-[#33353A]">
+              <div className="p-1.5 bg-[#121114] rounded border border-[#33353A]">
                 <div className="text-gray-400 text-sm">Latency</div>
                 <div className={`font-mono font-semibold ${rootService.latency > 150 ? 'text-[#F2495C]' : 'text-gray-200'}`}>
                   {rootService.observedSignals?.includes('latency') ? `${Number(rootService.latency).toFixed(0)}ms` : 'â€”'}
                 </div>
               </div>
 
-              <div className="p-1.5 bg-[#1D1D1F] rounded border border-[#33353A]">
+              <div className="p-1.5 bg-[#121114] rounded border border-[#33353A]">
                 <div className="text-gray-400 text-sm">Error Rate</div>
                 <div className={`font-mono font-semibold ${rootService.errorRate > 0.05 ? 'text-[#F2495C]' : 'text-gray-200'}`}>
                   {rootService.observedSignals?.includes('error_rate') ? `${(Number(rootService.errorRate) * 100).toFixed(1)}%` : 'â€”'}
