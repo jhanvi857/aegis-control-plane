@@ -110,7 +110,7 @@ export const Chaos: React.FC = () => {
           <select
             value={effectiveTargetId}
             onChange={(e) => setSelectedTargetId(e.target.value)}
-            className="bg-[#1D1D1F] text-white border border-[#33353A] rounded px-3 py-1.5 text-sm font-mono focus:border-[#3C8BCE] focus:outline-none"
+            className="bg-[#121114] text-white border border-[#33353A] rounded px-3 py-1.5 text-sm font-mono focus:border-[#3C8BCE] focus:outline-none"
           >
             {services.map((s) => (
               <option key={s.id} value={s.id}>
@@ -133,7 +133,7 @@ export const Chaos: React.FC = () => {
             {activeFaults.map((fault) => (
               <div
                 key={fault.id}
-                className="p-3 bg-[#1D1D1F] border border-[#F2495C]/60 rounded flex items-center justify-between text-sm"
+                className="p-3 bg-[#121114] border border-[#F2495C]/60 rounded flex items-center justify-between text-sm"
               >
                 <div>
                   <div className="flex items-center space-x-2">
@@ -184,16 +184,16 @@ export const Chaos: React.FC = () => {
               <div
                 key={item.type}
                 className={`p-4 bg-[#232427] border rounded flex flex-col justify-between transition-all ${isThisRunning
-                    ? 'border-[#F2495C] ring-1 ring-[#F2495C] bg-[#232427]'
-                    : isNodeBusy
-                      ? 'border-[#33353A] opacity-75'
-                      : 'border-[#33353A] hover:border-[#44474E]'
+                  ? 'border-[#F2495C] ring-1 ring-[#F2495C] bg-[#232427]'
+                  : isNodeBusy
+                    ? 'border-[#33353A] opacity-75'
+                    : 'border-[#33353A] hover:border-[#44474E]'
                   }`}
               >
                 <div>
                   <div className="flex items-center justify-between mb-2">
                     <h4 className="font-semibold text-[14px] text-gray-100">{item.label}</h4>
-                    <span className="text-sm font-mono bg-[#1D1D1F] text-gray-400 border border-[#33353A] px-1.5 py-0.5 rounded uppercase">
+                    <span className="text-sm font-mono bg-[#121114] text-gray-400 border border-[#33353A] px-1.5 py-0.5 rounded uppercase">
                       {item.type}
                     </span>
                   </div>
@@ -204,10 +204,10 @@ export const Chaos: React.FC = () => {
                   onClick={() => injectChaosFault(item.type, effectiveTargetId, 60)}
                   disabled={isNodeBusy}
                   className={`w-full py-2 px-3 rounded text-sm font-semibold border transition-all flex items-center justify-center space-x-2 ${isThisRunning
-                      ? 'bg-[#232427] text-[#F2495C] border-[#F2495C] cursor-not-allowed'
-                      : isNodeBusy
-                        ? 'bg-[#232427] text-gray-500 border-[#33353A] cursor-not-allowed'
-                        : 'bg-[#3C8BCE] hover:bg-[#3C8BCE] text-white border-[#3C8BCE]'
+                    ? 'bg-[#232427] text-[#F2495C] border-[#F2495C] cursor-not-allowed'
+                    : isNodeBusy
+                      ? 'bg-[#232427] text-gray-500 border-[#33353A] cursor-not-allowed'
+                      : 'bg-[#3C8BCE] hover:bg-[#3C8BCE] text-white border-[#3C8BCE]'
                     }`}
                 >
                   <Play className="w-3.5 h-3.5" />

@@ -94,8 +94,8 @@ export const IncidentDetail: React.FC<IncidentDetailProps> = ({ incident, incide
       latestRec && latestRec.status === 'Verified'
         ? latestRec.timestamp
         : latestRec
-        ? latestRec.status
-        : 'Pending';
+          ? latestRec.status
+          : 'Pending';
 
     return [
       {
@@ -163,21 +163,19 @@ export const IncidentDetail: React.FC<IncidentDetailProps> = ({ incident, incide
               Incident: <span className="font-mono">{incident.rootCauseServiceName}</span>
             </h1>
             <span
-              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-sm font-semibold uppercase border ${
-                incident.status === 'incident'
+              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-sm font-semibold uppercase border ${incident.status === 'incident'
                   ? 'bg-[#232427] text-[#F2495C] border-[#F2495C]/50'
                   : 'bg-[#232427] text-[#FF9830] border-[#FF9830]/50'
-              }`}
+                }`}
             >
               <ShieldAlert className="w-3 h-3" />
               {incident.status}
             </span>
             <span
-              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-sm font-semibold uppercase border ${
-                isCritical
+              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-sm font-semibold uppercase border ${isCritical
                   ? 'bg-[#232427] text-[#F2495C] border-[#F2495C]/50'
                   : 'bg-[#232427] text-[#FF9830] border-[#FF9830]/50'
-              }`}
+                }`}
             >
               <AlertTriangle className="w-3 h-3" />
               {incident.severity}
@@ -236,7 +234,7 @@ export const IncidentDetail: React.FC<IncidentDetailProps> = ({ incident, incide
                   {affectedNodes.map((node) => (
                     <div
                       key={node.nodeId}
-                      className="flex items-center justify-between p-2 rounded bg-[#1D1D1F] border border-[#33353A] text-sm"
+                      className="flex items-center justify-between p-2 rounded bg-[#121114] border border-[#33353A] text-sm"
                     >
                       <span className="font-mono text-[#E5E7EB] truncate">{node.nodeId}</span>
                       <div className="flex items-center gap-3 font-mono text-sm">
@@ -268,7 +266,7 @@ export const IncidentDetail: React.FC<IncidentDetailProps> = ({ incident, incide
                 {Object.entries(prediction.evidence).map(([metric, value]) => (
                   <div
                     key={metric}
-                    className="p-2 rounded bg-[#1D1D1F] border border-[#33353A] flex items-center justify-between text-sm"
+                    className="p-2 rounded bg-[#121114] border border-[#33353A] flex items-center justify-between text-sm"
                   >
                     <span className="text-[#9CA3AF] truncate">{metric}</span>
                     <span className="font-mono text-[#E5E7EB]">
@@ -284,7 +282,7 @@ export const IncidentDetail: React.FC<IncidentDetailProps> = ({ incident, incide
                   (c.evidence || []).map((ev, idx) => (
                     <div
                       key={`${c.serviceId}-${ev.metric}-${idx}`}
-                      className="p-2 rounded bg-[#1D1D1F] border border-[#33353A] flex items-center justify-between text-sm"
+                      className="p-2 rounded bg-[#121114] border border-[#33353A] flex items-center justify-between text-sm"
                     >
                       <span className="font-mono text-[#9CA3AF]">
                         {c.serviceId} · {ev.metric}
@@ -321,7 +319,7 @@ export const IncidentDetail: React.FC<IncidentDetailProps> = ({ incident, incide
                 {sortedCandidates.map((cand, idx) => (
                   <div
                     key={`${cand.serviceId}-${idx}`}
-                    className="p-3 rounded bg-[#1D1D1F] border border-[#33353A] space-y-1.5"
+                    className="p-3 rounded bg-[#121114] border border-[#33353A] space-y-1.5"
                   >
                     <div className="flex items-center justify-between">
                       <span className="font-mono text-sm font-semibold text-[#E5E7EB]">
@@ -350,7 +348,7 @@ export const IncidentDetail: React.FC<IncidentDetailProps> = ({ incident, incide
             </h2>
 
             {actionFeedback && (
-              <div className="p-2 rounded bg-[#1D1D1F] border border-[#33353A] text-sm text-[#E5E7EB]">
+              <div className="p-2 rounded bg-[#121114] border border-[#33353A] text-sm text-[#E5E7EB]">
                 {actionFeedback}
               </div>
             )}
@@ -383,7 +381,7 @@ export const IncidentDetail: React.FC<IncidentDetailProps> = ({ incident, incide
                                 setActionFeedback(`Reject failed: ${err instanceof Error ? err.message : err}`);
                               }
                             }}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded text-sm font-medium bg-[#1D1D1F] hover:bg-[#2A2B2F] border border-[#33353A] text-[#E5E7EB] disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE]"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded text-sm font-medium bg-[#121114] hover:bg-[#2A2B2F] border border-[#33353A] text-[#E5E7EB] disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE]"
                           >
                             <XCircle className="w-3.5 h-3.5 text-[#F2495C]" />
                             <span>{isRejected ? 'Rejected' : 'Reject'}</span>
@@ -498,11 +496,10 @@ export const IncidentDetail: React.FC<IncidentDetailProps> = ({ incident, incide
           {timeline.map((step) => (
             <div
               key={step.stage}
-              className={`p-3 rounded border ${
-                step.completed
+              className={`p-3 rounded border ${step.completed
                   ? 'bg-[#232427] border-[#73BF69]/40'
-                  : 'bg-[#1D1D1F] border-[#33353A]'
-              }`}
+                  : 'bg-[#121114] border-[#33353A]'
+                }`}
             >
               <div className="flex items-center justify-between mb-1">
                 <span className="text-sm font-semibold text-[#E5E7EB]">{step.stage}</span>

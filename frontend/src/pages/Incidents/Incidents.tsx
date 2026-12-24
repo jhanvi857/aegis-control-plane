@@ -71,22 +71,20 @@ export const Incidents: React.FC<IncidentsProps> = ({ incidentId }) => {
           <button
             type="button"
             onClick={() => setActiveView('list')}
-            className={`px-3 py-1 rounded text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE] ${
-              activeView === 'list'
+            className={`px-3 py-1 rounded text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE] ${activeView === 'list'
                 ? 'bg-[#232427] text-[#3C8BCE]'
                 : 'text-[#9CA3AF] hover:text-[#E5E7EB]'
-            }`}
+              }`}
           >
             Incidents ({incidents.length})
           </button>
           <button
             type="button"
             onClick={() => setActiveView('analytics')}
-            className={`inline-flex items-center gap-1.5 px-3 py-1 rounded text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE] ${
-              activeView === 'analytics'
+            className={`inline-flex items-center gap-1.5 px-3 py-1 rounded text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE] ${activeView === 'analytics'
                 ? 'bg-[#232427] text-[#3C8BCE]'
                 : 'text-[#9CA3AF] hover:text-[#E5E7EB]'
-            }`}
+              }`}
           >
             <BrainCircuit className="w-3.5 h-3.5" />
             <span>Prediction &amp; RCA</span>
@@ -127,7 +125,7 @@ export const Incidents: React.FC<IncidentsProps> = ({ incidentId }) => {
             <div className="bg-[#232427] border border-[#33353A] rounded overflow-hidden">
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-sm text-[#E5E7EB] divide-y divide-[#33353A]">
-                  <thead className="bg-[#1D1D1F] text-sm font-medium text-[#9CA3AF]">
+                  <thead className="bg-[#121114] text-sm font-medium text-[#9CA3AF]">
                     <tr>
                       <th className="px-4 py-2.5 font-medium">Status</th>
                       <th className="px-3 py-2.5 font-medium">Severity</th>
@@ -151,11 +149,10 @@ export const Incidents: React.FC<IncidentsProps> = ({ incidentId }) => {
                         >
                           <td className="px-4 py-3">
                             <span
-                              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-sm font-semibold uppercase border ${
-                                item.status === 'incident'
+                              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-sm font-semibold uppercase border ${item.status === 'incident'
                                   ? 'bg-[#232427] text-[#F2495C] border-[#F2495C]/50'
                                   : 'bg-[#232427] text-[#FF9830] border-[#FF9830]/50'
-                              }`}
+                                }`}
                             >
                               <ShieldAlert className="w-3 h-3" />
                               {item.status}
@@ -163,9 +160,8 @@ export const Incidents: React.FC<IncidentsProps> = ({ incidentId }) => {
                           </td>
                           <td className="px-3 py-3">
                             <span
-                              className={`font-mono text-sm font-semibold ${
-                                isCritical ? 'text-[#F2495C]' : 'text-[#FF9830]'
-                              }`}
+                              className={`font-mono text-sm font-semibold ${isCritical ? 'text-[#F2495C]' : 'text-[#FF9830]'
+                                }`}
                             >
                               {item.severity}
                             </span>

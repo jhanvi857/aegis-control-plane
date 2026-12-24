@@ -40,10 +40,10 @@ export const Predictions: React.FC = () => {
           <div className="flex items-baseline space-x-2">
             <span
               className={`text-[28px] font-semibold tracking-[-0.03em] leading-[32px] font-mono ${isCriticalProb
-                  ? 'text-[#F2495C]'
-                  : isDegradedProb
-                    ? 'text-[#FF9830]'
-                    : 'text-[#73BF69]'
+                ? 'text-[#F2495C]'
+                : isDegradedProb
+                  ? 'text-[#FF9830]'
+                  : 'text-[#73BF69]'
                 }`}
             >
               {hasConfirmedIncident ? `${prediction.failureProbability}%` : '—'}
@@ -117,7 +117,7 @@ export const Predictions: React.FC = () => {
           </div>
 
           {!hasConfirmedIncident || prediction.blastRadius.length === 0 ? (
-            <div className="p-6 bg-[#1D1D1F] rounded border border-[#33353A] text-center text-gray-500 text-sm">
+            <div className="p-6 bg-[#121114] rounded border border-[#33353A] text-center text-gray-500 text-sm">
               No cascading blast radius detected. All downstream nodes nominal.
             </div>
           ) : (
@@ -126,7 +126,7 @@ export const Predictions: React.FC = () => {
                 Primary failure origin propagating upstream through dependency chain:
               </p>
 
-              <div className="flex flex-wrap items-center gap-2 p-3 bg-[#1D1D1F] rounded border border-[#33353A]">
+              <div className="flex flex-wrap items-center gap-2 p-3 bg-[#121114] rounded border border-[#33353A]">
                 {prediction.blastRadius.map((srvId, idx) => {
                   const srv = services.find((s) => s.id === srvId);
                   const isOrigin = idx === 0;
@@ -137,8 +137,8 @@ export const Predictions: React.FC = () => {
                     <React.Fragment key={srvId}>
                       <div
                         className={`px-2.5 py-1.5 rounded text-sm font-semibold flex items-center space-x-2 border ${isOrigin
-                            ? 'bg-[#232427] text-[#F2495C] border-[#F2495C]'
-                            : 'bg-[#232427] text-[#FF9830] border-[#FF9830]/70'
+                          ? 'bg-[#232427] text-[#F2495C] border-[#F2495C]'
+                          : 'bg-[#232427] text-[#FF9830] border-[#FF9830]/70'
                           }`}
                       >
                         <span className="font-mono text-[12px]">{srv ? srv.name : srvId}</span>
@@ -162,7 +162,7 @@ export const Predictions: React.FC = () => {
                 })}
               </div>
 
-              <div className="bg-[#1D1D1F] p-3 rounded border border-[#33353A] text-sm text-gray-300 space-y-1">
+              <div className="bg-[#121114] p-3 rounded border border-[#33353A] text-sm text-gray-300 space-y-1">
                 <span className="text-sm font-semibold tracking-[0.06em] text-gray-400 uppercase">
                   ROOT CAUSE DIAGNOSTICS:
                 </span>
@@ -194,7 +194,7 @@ export const Predictions: React.FC = () => {
 
             if (isNominal) {
               return (
-                <div className="p-6 bg-[#1D1D1F] border border-[#33353A] rounded text-center space-y-2">
+                <div className="p-6 bg-[#121114] border border-[#33353A] rounded text-center space-y-2">
                   <div className="inline-flex p-2 bg-[#232427] border border-emerald-800/60 rounded-full text-emerald-400 mb-1">
                     <CheckCircle2 className="w-5 h-5" />
                   </div>
@@ -214,7 +214,7 @@ export const Predictions: React.FC = () => {
                 : null;
             if (!primaryAction) {
               return (
-                <div className="p-6 bg-[#1D1D1F] border border-amber-800/50 rounded text-center text-sm text-amber-200">
+                <div className="p-6 bg-[#121114] border border-amber-800/50 rounded text-center text-sm text-amber-200">
                   The decision service did not return an executable recovery recommendation. No action was dispatched.
                 </div>
               );
