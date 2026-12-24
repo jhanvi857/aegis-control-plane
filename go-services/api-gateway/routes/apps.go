@@ -1,6 +1,7 @@
 package routes
 
 import (
+	"context"
 	"crypto/hmac"
 	"crypto/rand"
 	"crypto/sha256"
@@ -11,6 +12,7 @@ import (
 	"os"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/aegis/go-services/api-gateway/storage"
@@ -24,8 +26,10 @@ type appRegistrationRequest struct {
 	TopologyYAML string                       `json:"topology_yaml,omitempty"`
 }
 
+var appUniqueSeq atomic.Uint64
+
 func appID(name string) string {
-	sum := sha256.Sum256([]byte(strings.ToLower(strings.TrimSpace(name)) + fmt.Sprint(time.Now().UnixNano())))
+	sum := sha256.Sum256([]byte(fmt.Sprintf("%s-%d-%d", strings.ToLower(strings.TrimSpace(name)), time.Now().UnixNano(), appUniqueSeq.Add(1))))
 	return "app-" + hex.EncodeToString(sum[:])[:16]
 }
 
@@ -34,7 +38,7 @@ func newAppKey() (string, string, string) {
 	_, _ = rand.Read(raw)
 	key := "aegis_app_" + hex.EncodeToString(raw)
 	sum := sha256.Sum256([]byte(key))
-	return key, hex.EncodeToString(sum[:]), key[:20]
+	return key, hex.EncodeToString(sum[:]), key[:16]
 }
 
 func normalizeAppService(service storage.ApplicationService) storage.ApplicationService {
@@ -233,8 +237,83 @@ func actionSignature(action *storage.QueuedAction) string {
 		secret = "development-only-action-secret"
 	}
 	mac := hmac.New(sha256.New, []byte(secret))
-	_, _ = mac.Write([]byte(action.ID + "|" + action.AppID + "|" + action.ServiceID + "|" + action.Action + "|" + action.ExpiresAt.UTC().Format(time.RFC3339Nano)))
+	params := action.Parameters
+	if params == nil {
+		params = map[string]string{}
+	}
+	parameters, _ := json.Marshal(params)
+	_, _ = mac.Write([]byte(action.ID + "|" + action.AppID + "|" + action.ServiceID + "|" + action.Action + "|" + action.ExpiresAt.UTC().Truncate(time.Microsecond).Format(time.RFC3339Nano) + "|" + string(parameters)))
 	return hex.EncodeToString(mac.Sum(nil))
+}
+
+// QueueApprovedRecoveryAction routes an already-approved recovery plan into
+// the existing app-scoped pull queue. The app registration is the owner-side
+// authorization boundary; the agent applies its separate local allowlist.
+func QueueApprovedRecoveryAction(ctx context.Context, store storage.Store, queueID, actionID, serviceID, actionType, appIDValue, appServiceID, approver string, parameters map[string]string) (*storage.QueuedAction, error) {
+	if store == nil || queueID == "" || actionID == "" {
+		return nil, fmt.Errorf("recovery action and store are required")
+	}
+	apps, err := store.ListApplications(ctx, "")
+	if err != nil {
+		return nil, fmt.Errorf("load agent applications: %w", err)
+	}
+	var matchedApp *storage.Application
+	var matchedService *storage.ApplicationService
+	for _, app := range apps {
+		if appIDValue != "" && app.ID != appIDValue {
+			continue
+		}
+		for i := range app.Services {
+			service := &app.Services[i]
+			if service.ID != appServiceID {
+				continue
+			}
+			if matchedApp != nil {
+				return nil, fmt.Errorf("agent service mapping is ambiguous")
+			}
+			matchedApp, matchedService = app, service
+		}
+	}
+	if matchedApp == nil || matchedService == nil {
+		return nil, fmt.Errorf("no application agent is registered for service %q", appServiceID)
+	}
+	mode := strings.ToLower(strings.TrimSpace(matchedService.Mode))
+	if mode != "execute" && mode != "auto_low" {
+		return nil, fmt.Errorf("application service %q is not enabled for execution", appServiceID)
+	}
+	allowed := false
+	for _, candidate := range matchedService.AllowedActions {
+		if strings.EqualFold(strings.TrimSpace(candidate), strings.TrimSpace(actionType)) || strings.EqualFold(NormalizeActionType(candidate), NormalizeActionType(actionType)) {
+			allowed = true
+			break
+		}
+	}
+	if !allowed {
+		return nil, fmt.Errorf("application service %q does not allow %s", appServiceID, actionType)
+	}
+	actions, err := store.ListQueuedActions(ctx, matchedApp.ID, nil)
+	if err != nil {
+		return nil, fmt.Errorf("check existing agent actions: %w", err)
+	}
+	for _, existing := range actions {
+		if existing.ID == queueID {
+			if existing.ServiceID == appServiceID && existing.Action == strings.ToUpper(strings.TrimSpace(actionType)) && (existing.State == "APPROVED" || existing.State == "DISPATCHED") {
+				return existing, nil
+			}
+			return nil, fmt.Errorf("recovery action ID already exists in agent queue")
+		}
+	}
+	now := time.Now().UTC().Truncate(time.Microsecond)
+	queued := &storage.QueuedAction{
+		ID: queueID, AppID: matchedApp.ID, ServiceID: appServiceID, Action: strings.ToUpper(strings.TrimSpace(actionType)),
+		RiskLevel: riskForAppAction(actionType), State: "APPROVED", ExpiresAt: now.Add(10 * time.Minute), ApprovedBy: approver,
+		ApprovedAt: &now, SignedToken: "", Parameters: parameters, CreatedAt: now,
+	}
+	queued.SignedToken = actionSignature(queued)
+	if err := store.CreateQueuedAction(ctx, queued); err != nil {
+		return nil, fmt.Errorf("queue approved recovery action: %w", err)
+	}
+	return queued, nil
 }
 
 type proposeActionRequest struct {
@@ -285,7 +364,8 @@ func ProposeApplicationActionHandler(w http.ResponseWriter, r *http.Request) {
 	if ttl <= 0 || ttl > time.Hour {
 		ttl = 10 * time.Minute
 	}
-	queued := &storage.QueuedAction{ID: "act-" + fmt.Sprint(time.Now().UnixNano()), AppID: appIDValue, ServiceID: req.ServiceID, Action: action, RiskLevel: riskForAppAction(action), Evidence: req.Evidence, ExpectedEffect: req.ExpectedEffect, State: "PROPOSED", ExpiresAt: time.Now().UTC().Add(ttl), Parameters: req.Parameters, CreatedAt: time.Now().UTC()}
+	now := time.Now().UTC().Truncate(time.Microsecond)
+	queued := &storage.QueuedAction{ID: fmt.Sprintf("act-%d-%d", time.Now().UnixNano(), appUniqueSeq.Add(1)), AppID: appIDValue, ServiceID: req.ServiceID, Action: action, RiskLevel: riskForAppAction(action), Evidence: req.Evidence, ExpectedEffect: req.ExpectedEffect, State: "PROPOSED", ExpiresAt: now.Add(ttl), Parameters: req.Parameters, CreatedAt: now}
 	queued.ETASeconds = 30
 	if service.Mode == "auto_low" && queued.RiskLevel == "LOW" {
 		queued.State = "APPROVED"

@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/aegis/go-services/api-gateway/storage"
+	recoveryagent "github.com/aegis/go-services/recovery-agent"
 	predictpb "github.com/aegis/go-services/shared/pb/predict"
 	"github.com/gorilla/mux"
 	"google.golang.org/grpc"
@@ -93,6 +94,60 @@ func TestAgentResultRequiresDispatchedSignedAction(t *testing.T) {
 	AgentResultHandler(rr, req)
 	if rr.Code != http.StatusForbidden {
 		t.Fatalf("missing signature status=%d body=%s", rr.Code, rr.Body.String())
+	}
+}
+
+func TestApprovedRecoveryPlanQueuesSignedActionForAgentPoll(t *testing.T) {
+	t.Setenv("AEGIS_ACTION_SIGNING_SECRET", "recovery-agent-test-secret")
+	store := storage.NewMemoryStore()
+	SetAuthStore(store)
+	app := &storage.Application{ID: "app-agent-test", Name: "Remote app", Services: []storage.ApplicationService{{
+		ID: "remote-api", Name: "Remote API", Mode: "execute", AllowedActions: []string{"RESTART", "SCALE_UP"},
+	}}}
+	if err := store.CreateApplication(context.Background(), app); err != nil {
+		t.Fatal(err)
+	}
+	queued, err := QueueApprovedRecoveryAction(context.Background(), store, "plan-agent-test", "recovery-restart-test", "topology-api", "RESTART", app.ID, "remote-api", "operator@example.com", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if queued.State != "APPROVED" || queued.AppID != app.ID || queued.ServiceID != "remote-api" {
+		t.Fatalf("recovery action was not queued as approved for its app: %#v", queued)
+	}
+	if !recoveryagent.VerifySignature(recoveryagent.Action{
+		ID: queued.ID, AppID: queued.AppID, ServiceID: queued.ServiceID, Action: queued.Action,
+		ExpiresAt: queued.ExpiresAt, SignedToken: queued.SignedToken, Parameters: queued.Parameters,
+	}, "recovery-agent-test-secret") {
+		t.Fatal("queued recovery action signature did not match the agent contract")
+	}
+	if err := store.CreateRecoveryExecution(context.Background(), &storage.RecoveryExecution{
+		ID: queued.ID, PlanID: queued.ID, ActionID: "recovery-restart-test", TargetServiceID: "topology-api", Status: "Queued",
+	}); err != nil {
+		t.Fatal(err)
+	}
+	agentContext := context.WithValue(context.Background(), CallerCtxKey, &storage.CallerContext{
+		IsAPIKey: true, Email: "remote app", APIKeyObj: &storage.APIKey{AppID: app.ID, Scopes: "agent:poll,agent:result"},
+	})
+	poll := httptest.NewRequest(http.MethodGet, "/agent/poll", nil).WithContext(agentContext)
+	pollRR := httptest.NewRecorder()
+	AgentPollHandler(pollRR, poll)
+	var dispatched []storage.QueuedAction
+	if err := json.Unmarshal(pollRR.Body.Bytes(), &dispatched); err != nil || pollRR.Code != http.StatusOK || len(dispatched) != 1 || dispatched[0].State != "DISPATCHED" {
+		t.Fatalf("approved recovery action was not dispatched to the pull agent: status=%d body=%s err=%v", pollRR.Code, pollRR.Body.String(), err)
+	}
+	resultBody, _ := json.Marshal(map[string]string{"action_id": queued.ID, "status": "SUCCEEDED", "signed_token": queued.SignedToken})
+	result := httptest.NewRequest(http.MethodPost, "/agent/result", bytes.NewReader(resultBody)).WithContext(agentContext)
+	resultRR := httptest.NewRecorder()
+	AgentResultHandler(resultRR, result)
+	if resultRR.Code != http.StatusOK {
+		t.Fatalf("agent result status=%d body=%s", resultRR.Code, resultRR.Body.String())
+	}
+	updated, err := store.GetRecoveryExecution(context.Background(), queued.ID)
+	if err != nil {
+		t.Fatalf("agent result execution lookup: %v", err)
+	}
+	if updated.Status != "AgentSucceeded" {
+		t.Fatalf("agent result did not update the attempt record without claiming verification: status=%q", updated.Status)
 	}
 }
 
