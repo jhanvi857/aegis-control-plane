@@ -29,7 +29,7 @@ export const CreateEdgeModal: React.FC<CreateEdgeModalProps> = ({
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#232427] p-4">
       <div className="bg-[#232427] border border-[#33353A] rounded p-5 max-w-sm w-full text-sm text-[#E5E7EB] space-y-3.5">
         <h3 className="font-semibold text-[#E5E7EB] text-sm">Create Service Dependency</h3>
-        <div className="p-2.5 rounded bg-[#1D1D1F] border border-[#33353A] font-mono text-sm">
+        <div className="p-2.5 rounded bg-[#121114] border border-[#33353A] font-mono text-sm">
           <div className="text-[#9CA3AF]">
             Source: <span className="text-[#E5E7EB] font-semibold">{pendingEdge.source}</span>
           </div>
@@ -48,11 +48,10 @@ export const CreateEdgeModal: React.FC<CreateEdgeModalProps> = ({
                 key={t.id}
                 type="button"
                 onClick={() => onSelectEdgeType(t.id)}
-                className={`p-2 rounded border text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE] ${
-                  selectedEdgeType === t.id
+                className={`p-2 rounded border text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE] ${selectedEdgeType === t.id
                     ? 'bg-[#232427] border-[#3C8BCE] text-[#E5E7EB]'
-                    : 'bg-[#1D1D1F] border-[#33353A] text-[#9CA3AF] hover:text-[#E5E7EB]'
-                }`}
+                    : 'bg-[#121114] border-[#33353A] text-[#9CA3AF] hover:text-[#E5E7EB]'
+                  }`}
               >
                 <div className="font-semibold text-sm text-[#E5E7EB]">{t.label}</div>
                 <div className="text-[9px] text-[#9CA3AF]">{t.desc}</div>
@@ -72,7 +71,7 @@ export const CreateEdgeModal: React.FC<CreateEdgeModalProps> = ({
           <button
             type="button"
             onClick={onConfirm}
-            className="px-4 py-1.5 rounded bg-[#3C8BCE] hover:bg-[#4E99D9] text-[#1D1D1F] font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE]"
+            className="px-4 py-1.5 rounded bg-[#3C8BCE] hover:bg-[#4E99D9] text-[#121114] font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE]"
           >
             Create Edge
           </button>

@@ -364,7 +364,7 @@ const DependencyGraphContent: React.FC = () => {
   }, [services]);
 
   return (
-    <div className="flex h-[calc(100vh-4rem)] w-full overflow-hidden bg-[#1D1D1F] font-sans">
+    <div className="flex h-[calc(100vh-4rem)] w-full overflow-hidden bg-[#121114] font-sans">
       {/* Left Palette & Workspace */}
       <div className="flex-1 flex flex-col relative h-full">
         {/* Top Workbench Toolbar */}
@@ -388,7 +388,7 @@ const DependencyGraphContent: React.FC = () => {
 
             <button
               onClick={handleAutoLayout}
-              className="px-2.5 py-1 rounded bg-[#1D1D1F] border border-[#33353A] hover:bg-[#202024] text-gray-300 flex items-center space-x-1 text-sm transition-colors"
+              className="px-2.5 py-1 rounded bg-[#121114] border border-[#33353A] hover:bg-[#202024] text-gray-300 flex items-center space-x-1 text-sm transition-colors"
               title="Organize nodes into hierarchical DAG levels"
             >
               <Layout className="w-3.5 h-3.5 text-[#3C8BCE]" />
@@ -417,11 +417,10 @@ const DependencyGraphContent: React.FC = () => {
             {/* Neighborhood Focus Toggle */}
             <button
               onClick={() => setNeighborhoodFocus(!neighborhoodFocus)}
-              className={`px-2.5 py-1 rounded text-sm flex items-center space-x-1 border transition-colors ${
-                neighborhoodFocus
+              className={`px-2.5 py-1 rounded text-sm flex items-center space-x-1 border transition-colors ${neighborhoodFocus
                   ? 'bg-[#232427] border-amber-500 text-amber-300 font-semibold'
-                  : 'bg-[#1D1D1F] border-[#33353A] text-gray-400 hover:text-gray-200'
-              }`}
+                  : 'bg-[#121114] border-[#33353A] text-gray-400 hover:text-gray-200'
+                }`}
               title="Highlight 1 & 2 hop neighborhood of selected node, dimming others"
             >
               <Focus className="w-3.5 h-3.5" />
@@ -438,7 +437,7 @@ const DependencyGraphContent: React.FC = () => {
                 <select
                   value={selectedNamespace}
                   onChange={(e) => setSelectedNamespace(e.target.value)}
-                  className="bg-[#1D1D1F] border border-[#33353A] rounded px-2 py-0.5 text-sm text-gray-300 focus:outline-none"
+                  className="bg-[#121114] border border-[#33353A] rounded px-2 py-0.5 text-sm text-gray-300 focus:outline-none"
                 >
                   <option value="ALL">All Namespaces</option>
                   {namespaces.map((ns) => (
@@ -451,11 +450,10 @@ const DependencyGraphContent: React.FC = () => {
             {/* Validation Drawer Button */}
             <button
               onClick={() => setValidationOpen(!validationOpen)}
-              className={`px-2.5 py-1 rounded text-sm font-semibold flex items-center space-x-1.5 border transition-colors ${
-                validation?.valid
+              className={`px-2.5 py-1 rounded text-sm font-semibold flex items-center space-x-1.5 border transition-colors ${validation?.valid
                   ? 'bg-[#232427] border-emerald-800 text-emerald-300'
                   : 'bg-[#232427] border-[#F2495C]/50 text-[#F2495C]'
-              }`}
+                }`}
             >
               {validation?.valid ? (
                 <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
@@ -470,7 +468,7 @@ const DependencyGraphContent: React.FC = () => {
             {/* Import / Export */}
             <button
               onClick={() => setImportExportOpen(true)}
-              className="px-2.5 py-1 rounded bg-[#1D1D1F] border border-[#33353A] hover:bg-[#202024] text-gray-300 flex items-center space-x-1 text-sm transition-colors"
+              className="px-2.5 py-1 rounded bg-[#121114] border border-[#33353A] hover:bg-[#202024] text-gray-300 flex items-center space-x-1 text-sm transition-colors"
             >
               <Upload className="w-3.5 h-3.5 text-gray-400" />
               <span>Import / Export</span>
@@ -479,7 +477,7 @@ const DependencyGraphContent: React.FC = () => {
             {/* Refresh */}
             <button
               onClick={loadTopology}
-              className="p-1 rounded bg-[#1D1D1F] border border-[#33353A] text-gray-400 hover:text-white transition-colors"
+              className="p-1 rounded bg-[#121114] border border-[#33353A] text-gray-400 hover:text-white transition-colors"
               title="Refresh topology from backend"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-[#3C8BCE]' : ''}`} />
@@ -518,7 +516,7 @@ const DependencyGraphContent: React.FC = () => {
             fitView
             minZoom={0.2}
             maxZoom={2.5}
-            className="bg-[#1D1D1F]"
+            className="bg-[#121114]"
           >
             <Background color="#2A2B2F" gap={24} size={1.5} />
             <Controls className="!bg-[#232427] !border-[#33353A] !text-gray-300" />
@@ -526,7 +524,7 @@ const DependencyGraphContent: React.FC = () => {
               nodeStrokeColor="#3C8BCE"
               nodeColor="#232427"
               maskColor="rgba(11, 11, 12, 0.75)"
-              className="!bg-[#1D1D1F] !border-[#33353A] !rounded"
+              className="!bg-[#121114] !border-[#33353A] !rounded"
             />
           </ReactFlow>
         </div>

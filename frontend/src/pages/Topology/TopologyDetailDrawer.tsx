@@ -28,19 +28,19 @@ export const TopologyDetailDrawer: React.FC<TopologyDetailDrawerProps> = ({
     health === 'critical'
       ? 'bg-[#F2495C]'
       : health === 'warning'
-      ? 'bg-[#FF9830]'
-      : health === 'healthy'
-      ? 'bg-[#73BF69]'
-      : 'bg-[#9CA3AF]';
+        ? 'bg-[#FF9830]'
+        : health === 'healthy'
+          ? 'bg-[#73BF69]'
+          : 'bg-[#9CA3AF]';
 
   const statusLabel =
     health === 'critical'
       ? 'Critical'
       : health === 'warning'
-      ? 'Warning'
-      : health === 'healthy'
-      ? 'Healthy'
-      : 'Unknown';
+        ? 'Warning'
+        : health === 'healthy'
+          ? 'Healthy'
+          : 'Unknown';
 
   const sinceRaw =
     service.lastSeen ||
@@ -49,9 +49,9 @@ export const TopologyDetailDrawer: React.FC<TopologyDetailDrawerProps> = ({
     registryItem?.lastTelemetryTime;
   const sinceText = sinceRaw
     ? (() => {
-        const d = new Date(sinceRaw);
-        return Number.isNaN(d.getTime()) ? sinceRaw : d.toLocaleString();
-      })()
+      const d = new Date(sinceRaw);
+      return Number.isNaN(d.getTime()) ? sinceRaw : d.toLocaleString();
+    })()
     : 'No data';
 
   const adapter = getAdapterBadge(registryItem, service);
@@ -77,16 +77,16 @@ export const TopologyDetailDrawer: React.FC<TopologyDetailDrawerProps> = ({
       h === 'critical'
         ? 'bg-[#F2495C]'
         : h === 'warning'
-        ? 'bg-[#FF9830]'
-        : h === 'healthy'
-        ? 'bg-[#73BF69]'
-        : 'bg-[#9CA3AF]';
+          ? 'bg-[#FF9830]'
+          : h === 'healthy'
+            ? 'bg-[#73BF69]'
+            : 'bg-[#9CA3AF]';
     return (
       <button
         key={item.id}
         type="button"
         onClick={() => onSelectService(item.id)}
-        className="w-full px-2.5 py-1.5 rounded bg-[#1D1D1F] hover:bg-[#2A2B2F] border border-[#33353A] flex items-center justify-between text-sm text-[#E5E7EB] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE]"
+        className="w-full px-2.5 py-1.5 rounded bg-[#121114] hover:bg-[#2A2B2F] border border-[#33353A] flex items-center justify-between text-sm text-[#E5E7EB] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE]"
       >
         <span className="flex items-center gap-2 min-w-0">
           <span className={`w-2 h-2 rounded-full shrink-0 ${d}`} />
@@ -129,7 +129,7 @@ export const TopologyDetailDrawer: React.FC<TopologyDetailDrawerProps> = ({
         <div className="space-y-2">
           <div className="flex items-center justify-between text-sm">
             <span className="text-[#9CA3AF]">Adapter</span>
-            <span className="font-mono px-1.5 py-0.5 rounded bg-[#1D1D1F] border border-[#33353A] text-[#E5E7EB]">
+            <span className="font-mono px-1.5 py-0.5 rounded bg-[#121114] border border-[#33353A] text-[#E5E7EB]">
               {adapter}
             </span>
           </div>
@@ -142,7 +142,7 @@ export const TopologyDetailDrawer: React.FC<TopologyDetailDrawerProps> = ({
                 {capabilities.map((cap) => (
                   <span
                     key={cap}
-                    className="font-mono text-sm px-1.5 py-0.5 rounded bg-[#1D1D1F] border border-[#33353A] text-[#E5E7EB]"
+                    className="font-mono text-sm px-1.5 py-0.5 rounded bg-[#121114] border border-[#33353A] text-[#E5E7EB]"
                   >
                     {cap}
                   </span>
@@ -157,31 +157,31 @@ export const TopologyDetailDrawer: React.FC<TopologyDetailDrawerProps> = ({
           <div className="text-sm font-medium text-[#9CA3AF] mb-2">Key metrics</div>
           <table className="w-full text-sm border border-[#33353A] rounded overflow-hidden">
             <tbody className="divide-y divide-[#33353A]">
-              <tr className="bg-[#1D1D1F]">
+              <tr className="bg-[#121114]">
                 <td className="px-3 py-1.5 text-[#9CA3AF]">CPU</td>
                 <td className="px-3 py-1.5 text-right font-mono text-[#E5E7EB]">
                   {hasFresh ? `${Math.round(service.cpu)}%` : '—'}
                 </td>
               </tr>
-              <tr className="bg-[#1D1D1F]">
+              <tr className="bg-[#121114]">
                 <td className="px-3 py-1.5 text-[#9CA3AF]">Memory</td>
                 <td className="px-3 py-1.5 text-right font-mono text-[#E5E7EB]">
                   {hasFresh ? `${Math.round(service.memory)}%` : '—'}
                 </td>
               </tr>
-              <tr className="bg-[#1D1D1F]">
+              <tr className="bg-[#121114]">
                 <td className="px-3 py-1.5 text-[#9CA3AF]">p95 latency</td>
                 <td className="px-3 py-1.5 text-right font-mono text-[#E5E7EB]">
                   {hasFresh ? `${Math.round(service.latency)} ms` : '—'}
                 </td>
               </tr>
-              <tr className="bg-[#1D1D1F]">
+              <tr className="bg-[#121114]">
                 <td className="px-3 py-1.5 text-[#9CA3AF]">Error rate</td>
                 <td className="px-3 py-1.5 text-right font-mono text-[#E5E7EB]">
                   {hasFresh ? `${service.errorRate.toFixed(2)}%` : '—'}
                 </td>
               </tr>
-              <tr className="bg-[#1D1D1F]">
+              <tr className="bg-[#121114]">
                 <td className="px-3 py-1.5 text-[#9CA3AF]">RPS</td>
                 <td className="px-3 py-1.5 text-right font-mono text-[#E5E7EB]">
                   {hasFresh ? `${Math.round(service.rps)}/s` : '—'}
@@ -225,13 +225,13 @@ export const TopologyDetailDrawer: React.FC<TopologyDetailDrawerProps> = ({
       <div className="p-3 border-t border-[#33353A] flex items-center gap-2">
         <a
           href="#/services"
-          className="flex-1 text-center py-1.5 rounded text-sm font-medium bg-[#1D1D1F] hover:bg-[#2A2B2F] border border-[#33353A] text-[#E5E7EB] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE]"
+          className="flex-1 text-center py-1.5 rounded text-sm font-medium bg-[#121114] hover:bg-[#2A2B2F] border border-[#33353A] text-[#E5E7EB] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE]"
         >
           Open service
         </a>
         <a
           href="#/incidents"
-          className="flex-1 text-center py-1.5 rounded text-sm font-semibold bg-[#3C8BCE] hover:bg-[#4E99D9] text-[#1D1D1F] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE]"
+          className="flex-1 text-center py-1.5 rounded text-sm font-semibold bg-[#3C8BCE] hover:bg-[#4E99D9] text-[#121114] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE]"
         >
           View incidents
         </a>

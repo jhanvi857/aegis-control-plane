@@ -98,7 +98,7 @@ export const TopologyLeftPanel: React.FC<TopologyLeftPanelProps> = ({
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder="Search services..."
-            className="w-full bg-[#1D1D1F] border border-[#33353A] rounded pl-8 pr-3 py-1.5 text-sm text-[#E5E7EB] placeholder-[#9CA3AF] focus:outline-none focus:border-[#3C8BCE]"
+            className="w-full bg-[#121114] border border-[#33353A] rounded pl-8 pr-3 py-1.5 text-sm text-[#E5E7EB] placeholder-[#9CA3AF] focus:outline-none focus:border-[#3C8BCE]"
           />
         </div>
 
@@ -107,7 +107,7 @@ export const TopologyLeftPanel: React.FC<TopologyLeftPanelProps> = ({
           <select
             value={sortBy}
             onChange={(e) => onSortChange(e.target.value as LeftPanelSort)}
-            className="bg-[#1D1D1F] border border-[#33353A] rounded px-2.5 py-1 text-sm text-[#E5E7EB] focus:outline-none focus:border-[#3C8BCE]"
+            className="bg-[#121114] border border-[#33353A] rounded px-2.5 py-1 text-sm text-[#E5E7EB] focus:outline-none focus:border-[#3C8BCE]"
           >
             <option value="health">Health</option>
             <option value="name">Name</option>
@@ -127,10 +127,10 @@ export const TopologyLeftPanel: React.FC<TopologyLeftPanelProps> = ({
               health === 'critical'
                 ? 'bg-[#F2495C]'
                 : health === 'warning'
-                ? 'bg-[#FF9830]'
-                : health === 'healthy'
-                ? 'bg-[#73BF69]'
-                : 'bg-[#9CA3AF]';
+                  ? 'bg-[#FF9830]'
+                  : health === 'healthy'
+                    ? 'bg-[#73BF69]'
+                    : 'bg-[#9CA3AF]';
 
             const reg = registryMap[svc.id];
             const ns = reg?.namespace || svc.resourceAttributes?.['service.namespace'];
@@ -144,11 +144,10 @@ export const TopologyLeftPanel: React.FC<TopologyLeftPanelProps> = ({
                 key={svc.id}
                 type="button"
                 onClick={() => onSelectService(svc.id)}
-                className={`w-full px-4 py-2.5 text-left flex items-center justify-between gap-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE] ${
-                  isSelected
+                className={`w-full px-4 py-2.5 text-left flex items-center justify-between gap-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE] ${isSelected
                     ? 'bg-[#2A2B2F] border-l-2 border-l-[#3C8BCE]'
                     : 'hover:bg-[#2A2B2F]'
-                }`}
+                  }`}
               >
                 <div className="flex items-center gap-2.5 min-w-0">
                   <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${dotClass}`} />
@@ -162,7 +161,7 @@ export const TopologyLeftPanel: React.FC<TopologyLeftPanelProps> = ({
                   {typeof eta === 'number' && eta >= 0 && (
                     <span className="font-mono text-sm text-[#FF9830]">{eta}s</span>
                   )}
-                  <span className="font-mono text-sm px-1.5 py-0.5 rounded bg-[#1D1D1F] border border-[#33353A] text-[#9CA3AF]">
+                  <span className="font-mono text-sm px-1.5 py-0.5 rounded bg-[#121114] border border-[#33353A] text-[#9CA3AF]">
                     {badge}
                   </span>
                 </div>

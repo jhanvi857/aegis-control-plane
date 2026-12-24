@@ -54,9 +54,8 @@ export const TopologyListTable: React.FC<TopologyListTableProps> = ({
     <button
       type="button"
       onClick={() => toggleSort(col)}
-      className={`inline-flex items-center gap-1 font-medium text-sm text-[#9CA3AF] hover:text-[#E5E7EB] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE] rounded ${
-        right ? 'ml-auto' : ''
-      }`}
+      className={`inline-flex items-center gap-1 font-medium text-sm text-[#9CA3AF] hover:text-[#E5E7EB] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE] rounded ${right ? 'ml-auto' : ''
+        }`}
     >
       <span>{label}</span>
       <ArrowUpDown className="w-3 h-3" />
@@ -67,7 +66,7 @@ export const TopologyListTable: React.FC<TopologyListTableProps> = ({
     <div className="bg-[#232427] border border-[#33353A] rounded overflow-hidden">
       <div className="overflow-x-auto">
         <table className="w-full text-left text-sm text-[#E5E7EB] divide-y divide-[#33353A]">
-          <thead className="bg-[#1D1D1F]">
+          <thead className="bg-[#121114]">
             <tr>
               <th className="px-4 py-3"><HeaderBtn label="Name" col="name" /></th>
               <th className="px-3 py-3"><HeaderBtn label="Status" col="status" /></th>
@@ -93,18 +92,18 @@ export const TopologyListTable: React.FC<TopologyListTableProps> = ({
                   health === 'critical'
                     ? 'bg-[#F2495C]'
                     : health === 'warning'
-                    ? 'bg-[#FF9830]'
-                    : health === 'healthy'
-                    ? 'bg-[#73BF69]'
-                    : 'bg-[#9CA3AF]';
+                      ? 'bg-[#FF9830]'
+                      : health === 'healthy'
+                        ? 'bg-[#73BF69]'
+                        : 'bg-[#9CA3AF]';
                 const statusLabel =
                   health === 'critical'
                     ? 'Critical'
                     : health === 'warning'
-                    ? 'Warning'
-                    : health === 'healthy'
-                    ? 'Healthy'
-                    : 'Unknown';
+                      ? 'Warning'
+                      : health === 'healthy'
+                        ? 'Healthy'
+                        : 'Unknown';
                 const ts = svc.lastSeen || svc.lastTelemetryTime;
 
                 return (

@@ -222,7 +222,7 @@ const TopologyPageContent: React.FC = () => {
           target: targetId,
           label: hasRpsLabel ? `${Math.round(src.rps)} req/s` : undefined,
           labelStyle: { fill: '#9CA3AF', fontSize: 12, fontFamily: 'noto sans' },
-          labelBgStyle: { fill: '#1D1D1F', fillOpacity: 1 },
+          labelBgStyle: { fill: '#121114', fillOpacity: 1 },
           labelBgPadding: [4, 2] as [number, number],
           style: {
             stroke: strokeColor,
@@ -286,18 +286,18 @@ const TopologyPageContent: React.FC = () => {
     ];
 
   return (
-    <div className="h-[calc(100vh-102px)] flex flex-col font-sans bg-[#1D1D1F]">
+    <div className="h-[calc(100vh-102px)] flex flex-col font-sans bg-[#121114]">
       {/* Topology Sub-Header: Tabs + Summary Chips + Actions */}
       <div className="px-5 py-2.5 bg-[#232427] border-b border-[#33353A] flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           {/* Graph | List Tabs */}
-          <div className="inline-flex bg-[#1D1D1F] border border-[#33353A] rounded p-0.5">
+          <div className="inline-flex bg-[#121114] border border-[#33353A] rounded p-0.5">
             <button
               type="button"
               onClick={() => setActiveTab('graph')}
               className={`px-3.5 py-1.5 rounded text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE] ${activeTab === 'graph'
-                  ? 'bg-[#2A2B2F] text-[#3C8BCE]'
-                  : 'text-[#9CA3AF] hover:text-[#E5E7EB]'
+                ? 'bg-[#2A2B2F] text-[#3C8BCE]'
+                : 'text-[#9CA3AF] hover:text-[#E5E7EB]'
                 }`}
             >
               Graph
@@ -306,8 +306,8 @@ const TopologyPageContent: React.FC = () => {
               type="button"
               onClick={() => setActiveTab('list')}
               className={`px-3.5 py-1.5 rounded text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE] ${activeTab === 'list'
-                  ? 'bg-[#2A2B2F] text-[#3C8BCE]'
-                  : 'text-[#9CA3AF] hover:text-[#E5E7EB]'
+                ? 'bg-[#2A2B2F] text-[#3C8BCE]'
+                : 'text-[#9CA3AF] hover:text-[#E5E7EB]'
                 }`}
             >
               List
@@ -324,8 +324,8 @@ const TopologyPageContent: React.FC = () => {
                   type="button"
                   onClick={() => setHealthFilter(active ? 'ALL' : chip.key)}
                   className={`inline-flex items-center gap-2 px-3 py-1.5 rounded border text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE] ${active
-                      ? 'bg-[#2A2B2F] border-[#3C8BCE] text-[#E5E7EB]'
-                      : 'bg-[#1D1D1F] border-[#33353A] text-[#9CA3AF] hover:text-[#E5E7EB]'
+                    ? 'bg-[#2A2B2F] border-[#3C8BCE] text-[#E5E7EB]'
+                    : 'bg-[#121114] border-[#33353A] text-[#9CA3AF] hover:text-[#E5E7EB]'
                     }`}
                 >
                   <span className={`w-2 h-2 rounded-full ${chip.dot}`} />
@@ -342,7 +342,7 @@ const TopologyPageContent: React.FC = () => {
           <button
             type="button"
             onClick={() => setImportOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-[#1D1D1F] hover:bg-[#2A2B2F] border border-[#33353A] text-sm text-[#E5E7EB] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE]"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-[#121114] hover:bg-[#2A2B2F] border border-[#33353A] text-sm text-[#E5E7EB] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE]"
           >
             <Upload className="w-4 h-4 text-[#9CA3AF]" />
             <span>Import / Export</span>
@@ -350,7 +350,7 @@ const TopologyPageContent: React.FC = () => {
           <button
             type="button"
             onClick={() => setWizardOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded bg-[#3C8BCE] hover:bg-[#4E99D9] text-[#1D1D1F] text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE]"
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded bg-[#3C8BCE] hover:bg-[#4E99D9] text-[#121114] text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE]"
           >
             <Plus className="w-4 h-4" />
             <span>Add service</span>
@@ -393,7 +393,7 @@ const TopologyPageContent: React.FC = () => {
           />
 
           {/* Center React Flow Entity Graph */}
-          <div className="flex-1 relative bg-[#1D1D1F]">
+          <div className="flex-1 relative bg-[#121114]">
             <ReactFlow
               nodes={nodes}
               edges={edges}
@@ -406,7 +406,7 @@ const TopologyPageContent: React.FC = () => {
               fitViewOptions={{ padding: 0.2 }}
               minZoom={0.2}
               maxZoom={2.5}
-              className="bg-[#1D1D1F]"
+              className="bg-[#121114]"
             >
               <Background color="#33353A" gap={24} size={1} />
               <Controls className="!bg-[#232427] !border-[#33353A] !rounded" />
