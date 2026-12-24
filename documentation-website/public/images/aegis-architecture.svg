@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 440" width="960" height="440" role="img" aria-label="Aegis control plane architecture diagram showing telemetry ingestion into api-gateway, gRPC detection and graph analysis in python-ml, PostgreSQL persistence, policy-gated execution in recovery-engine, and the React frontend">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#71717A" />
+    </marker>
+    <marker id="arrow-white" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#E4E4E7" />
+    </marker>
+  </defs>
+
+  <rect width="960" height="440" rx="12" fill="#09090B" />
+
+  <!-- Subtle Grid -->
+  <g stroke="#18181B" stroke-width="1">
+    <line x1="0" y1="88" x2="960" y2="88" />
+    <line x1="0" y1="176" x2="960" y2="176" />
+    <line x1="0" y1="264" x2="960" y2="264" />
+    <line x1="0" y1="352" x2="960" y2="352" />
+  </g>
+
+  <!-- Title Bar -->
+  <text x="28" y="34" fill="#A1A1AA" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" letter-spacing="1.4">AEGIS CONTROL PLANE // CODEBASE ARCHITECTURE</text>
+
+  <!-- 1. Target Applications (Left) -->
+  <rect x="28" y="76" width="196" height="108" rx="10" fill="#141416" stroke="#27272A" stroke-width="1.5" />
+  <text x="44" y="102" fill="#FFFFFF" font-family="ui-sans-serif, system-ui, sans-serif" font-size="13" font-weight="600">Target Services</text>
+  <text x="44" y="122" fill="#A1A1AA" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5">service.name identity</text>
+  <text x="44" y="142" fill="#71717A" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10">• OTLP/HTTP traces &amp; metrics</text>
+  <text x="44" y="158" fill="#71717A" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10">• Prometheus /metrics</text>
+  <text x="44" y="174" fill="#71717A" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10">• /aegis/actions/{type}</text>
+
+  <!-- 2. Frontend (Top Center-Left) -->
+  <rect x="28" y="256" width="196" height="104" rx="10" fill="#141416" stroke="#27272A" stroke-width="1.5" />
+  <text x="44" y="282" fill="#FFFFFF" font-family="ui-sans-serif, system-ui, sans-serif" font-size="13" font-weight="600">frontend (Nginx / React)</text>
+  <text x="44" y="302" fill="#A1A1AA" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5">:5173 → :80</text>
+  <text x="44" y="322" fill="#71717A" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10">• Overview, Topology, Incidents</text>
+  <text x="44" y="338" fill="#71717A" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10">• Recovery approvals</text>
+  <text x="44" y="354" fill="#71717A" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10">• Proxies /api/* to gateway</text>
+
+  <!-- 3. API Gateway (Center) -->
+  <rect x="316" y="110" width="248" height="168" rx="12" fill="#18181B" stroke="#E4E4E7" stroke-width="1.5" />
+  <text x="334" y="138" fill="#FFFFFF" font-family="ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="600">go-services/api-gateway</text>
+  <text x="334" y="158" fill="#A1A1AA" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5">REST :8000 · OTLP :4318</text>
+  <line x1="334" y1="170" x2="546" y2="170" stroke="#27272A" stroke-width="1" />
+  <text x="334" y="190" fill="#D4D4D8" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5">• Auth (Argon2id / RBAC)</text>
+  <text x="334" y="208" fill="#D4D4D8" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5">• OTLP intake &amp; Prom worker</text>
+  <text x="334" y="226" fill="#D4D4D8" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5">• Topology &amp; freshness gate</text>
+  <text x="334" y="244" fill="#D4D4D8" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5">• Incident &amp; recovery APIs</text>
+  <text x="334" y="262" fill="#A1A1AA" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10">30s post-action verification</text>
+
+  <!-- 4. PostgreSQL (Bottom Center) -->
+  <rect x="332" y="330" width="216" height="82" rx="10" fill="#141416" stroke="#27272A" stroke-width="1.5" />
+  <text x="350" y="356" fill="#FFFFFF" font-family="ui-sans-serif, system-ui, sans-serif" font-size="13" font-weight="600">PostgreSQL 16</text>
+  <text x="350" y="375" fill="#A1A1AA" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5">:5432 · aegis_db</text>
+  <text x="350" y="395" fill="#71717A" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10">users, topology, executions, audit</text>
+
+  <!-- 5. Python ML (Top Right) -->
+  <rect x="664" y="64" width="268" height="148" rx="10" fill="#141416" stroke="#27272A" stroke-width="1.5" />
+  <text x="682" y="90" fill="#FFFFFF" font-family="ui-sans-serif, system-ui, sans-serif" font-size="13" font-weight="600">python-ml (gRPC Server)</text>
+  <text x="682" y="109" fill="#A1A1AA" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5">:50051 · proto/predict, graph, recovery</text>
+  <line x1="682" y1="120" x2="914" y2="120" stroke="#27272A" stroke-width="1" />
+  <text x="682" y="138" fill="#D4D4D8" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10">• detection: thresholds + median/IQR</text>
+  <text x="682" y="155" fill="#D4D4D8" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10">• graph: BFS, DFS, Tarjan SCC, Kahn</text>
+  <text x="682" y="172" fill="#D4D4D8" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10">• decision_engine: evidence RCA</text>
+  <text x="682" y="189" fill="#D4D4D8" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10">• recovery_planner: DAG plans</text>
+
+  <!-- 6. Recovery Engine (Bottom Right) -->
+  <rect x="664" y="252" width="268" height="132" rx="10" fill="#141416" stroke="#27272A" stroke-width="1.5" />
+  <text x="682" y="278" fill="#FFFFFF" font-family="ui-sans-serif, system-ui, sans-serif" font-size="13" font-weight="600">go-services/recovery-engine</text>
+  <text x="682" y="297" fill="#A1A1AA" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5">HTTP :8092 · Policy &amp; Execution</text>
+  <line x1="682" y1="308" x2="914" y2="308" stroke="#27272A" stroke-width="1" />
+  <text x="682" y="326" fill="#D4D4D8" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10">• Policy &amp; approval gate</text>
+  <text x="682" y="343" fill="#D4D4D8" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10">• X-Dry-Run: true by default</text>
+  <text x="682" y="360" fill="#D4D4D8" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10">• HMAC-SHA256 signed webhooks</text>
+
+  <!-- Arrows -->
+  <!-- Target Services -> api-gateway -->
+  <path d="M 224 130 L 314 156" fill="none" stroke="#E4E4E7" stroke-width="1.5" marker-end="url(#arrow-white)" />
+  <text x="234" y="126" fill="#A1A1AA" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5">OTLP / Prom</text>
+
+  <!-- Frontend -> api-gateway -->
+  <path d="M 224 298 L 314 236" fill="none" stroke="#71717A" stroke-width="1.5" marker-end="url(#arrow)" />
+  <text x="234" y="288" fill="#A1A1AA" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5">/api/*</text>
+
+  <!-- api-gateway <-> PostgreSQL -->
+  <path d="M 440 278 L 440 328" fill="none" stroke="#71717A" stroke-width="1.5" marker-end="url(#arrow)" />
+  <text x="450" y="308" fill="#A1A1AA" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5">SQL</text>
+
+  <!-- api-gateway -> python-ml -->
+  <path d="M 564 164 L 662 138" fill="none" stroke="#E4E4E7" stroke-width="1.5" marker-end="url(#arrow-white)" />
+  <text x="582" y="138" fill="#A1A1AA" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5">gRPC :50051</text>
+
+  <!-- api-gateway -> recovery-engine -->
+  <path d="M 564 232 L 662 296" fill="none" stroke="#E4E4E7" stroke-width="1.5" marker-end="url(#arrow-white)" />
+  <text x="576" y="282" fill="#A1A1AA" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5">HTTP :8092</text>
+
+  <!-- recovery-engine -> Target Services (webhook) -->
+  <path d="M 664 374 C 460 434, 160 426, 126 186" fill="none" stroke="#71717A" stroke-width="1.25" stroke-dasharray="4 4" marker-end="url(#arrow)" />
+  <text x="150" y="408" fill="#71717A" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5">Signed Action Webhook (when approved &amp; live)</text>
+</svg>
