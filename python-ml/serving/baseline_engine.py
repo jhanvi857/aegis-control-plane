@@ -158,6 +158,9 @@ class PredictionEngine:
                 service_id, observed, observed_at_by_service.get(service_id, now),
                 observed_metric_at.get(service_id)
             )
+            statistical = self.detector.observe(service_id, observed, observed_at_by_service.get(service_id, now))
+            if statistical.get("memory_leak"):
+                detections[service_id]["memory_leak"] = statistical["memory_leak"]
         # Prediction-only statistical anomalies cannot open incident workflows.
         # The shared detector's info score is deliberately capped below the gate.
         anomalies = [d for d in detections.values() if d["status"] == "SATURATION"]
@@ -316,6 +319,10 @@ class PredictionEngine:
             "incidents": incidents,
             "rca_uncertain": bool(root_causes),
             "service_eta_sec": {sid: eta for sid, (eta, _) in eta_by_service.items()},
+            "memory_leaks": [
+                {"service_id": sid, **detection["memory_leak"]}
+                for sid, detection in detections.items() if detection.get("memory_leak")
+            ],
         }
 
     def _estimate_service_eta(self, service_id: str) -> Tuple[int, float]:
