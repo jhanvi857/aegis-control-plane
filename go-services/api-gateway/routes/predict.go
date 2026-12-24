@@ -438,6 +438,8 @@ func ComputePredictionOutput() PredictionOutput {
 	confLabel := "uncalibrated statistical ranking"
 
 	etaByNode := make(map[string]int64)
+	var memoryLeaks []MemoryLeakAssessment
+	var leakRestartActions []RecoveryAction
 	if GlobalGRPCClient != nil && len(serviceIDs) > 0 {
 		ctx, cancel := context.WithTimeout(context.Background(), 2500*time.Millisecond)
 		defer cancel()
@@ -466,6 +468,22 @@ func ComputePredictionOutput() PredictionOutput {
 			}
 			for nodeID, etaSec := range resp.ServiceEtaSec {
 				etaByNode[nodeID] = int64(etaSec)
+			}
+			for _, leak := range resp.MemoryLeaks {
+				if leak == nil {
+					continue
+				}
+				memoryLeaks = append(memoryLeaks, MemoryLeakAssessment{ServiceID: leak.ServiceId, Status: leak.Status, Points: leak.Points,
+					Increase: leak.Increase, RSquared: leak.RSquared, Limit: leak.Limit,
+					EstimatedTimeToLimitSeconds: leak.EstimatedTimeToLimitSeconds,
+					SupportingSignals:           append([]string(nil), leak.SupportingSignals...), SlopePerSecond: leak.SlopePerSecond})
+				if leak.Status == "warning" && leak.ServiceId != "" && leak.EstimatedTimeToLimitSeconds > 0 {
+					leakRestartActions = append(leakRestartActions, RecoveryAction{ID: "memory-leak-restart-" + leak.ServiceId,
+						Title: "Restart " + leak.ServiceId + " before memory limit", Description: "Sustained memory rise with supporting telemetry; approval required.",
+						TargetServiceID: leak.ServiceId, Target: leak.ServiceId, ActionType: "restart", Status: "pending_approval",
+						RiskLevel: "MEDIUM", Risk: "MEDIUM", RequiresApproval: true, FaultFamily: "memory_leak",
+						ETASeconds: int64(leak.EstimatedTimeToLimitSeconds), ExpectedEffect: "Reset memory usage; verify with fresh post-restart memory telemetry."})
+				}
 			}
 
 			if len(resp.RootCauses) > 0 {
@@ -521,6 +539,12 @@ func ComputePredictionOutput() PredictionOutput {
 			}
 			calibratedConf = resp.CalibratedConfidence
 		}
+	}
+	if len(leakRestartActions) > 0 {
+		chosenActions = append(leakRestartActions, chosenActions...)
+		chosenRootCauseID = leakRestartActions[0].TargetServiceID
+		chosenFaultFamily = "memory_leak"
+		chosenRootCauseReason = "Sustained memory rise is supported by rising telemetry; restart recommendation requires operator approval."
 	}
 
 	// 6. Graceful evidence-based fallback if gRPC was unconfigured or timed out
@@ -730,6 +754,24 @@ func ComputePredictionOutput() PredictionOutput {
 			CalibratedConfidence: calibratedConf,
 		}
 		State.LatestRecommendations = chosenActions
+	}
+	if len(memoryLeaks) > 0 {
+		pred.MemoryLeaks = memoryLeaks
+		if len(leakRestartActions) > 0 {
+			pred.State = "watch"
+			pred.RootCauseServiceID = leakRestartActions[0].TargetServiceID
+			pred.RootCauseServiceName = pred.RootCauseServiceID
+			if service, ok := State.Services[pred.RootCauseServiceID]; ok {
+				pred.RootCauseServiceName = service.Name
+			}
+			pred.RootCauseReason = chosenRootCauseReason
+			pred.FaultFamily = "memory_leak"
+			pred.EstimatedFailureSec = int(leakRestartActions[0].ETASeconds)
+			pred.RecommendedAction = leakRestartActions[0].Title
+			pred.RecommendedActionID = leakRestartActions[0].ID
+			pred.RecommendedActions = append(leakRestartActions, pred.RecommendedActions...)
+			State.LatestRecommendations = pred.RecommendedActions
+		}
 	}
 
 	// 10. Record Provenance & Decision Trace for /debug/decision-trace

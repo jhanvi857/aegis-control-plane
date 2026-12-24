@@ -110,28 +110,41 @@ type RootCauseCandidate struct {
 }
 
 type PredictionOutput struct {
-	FailureProbability   float64              `json:"failureProbability"`
-	Confidence           float64              `json:"confidence"`
-	ConfidenceLabel      string               `json:"confidenceLabel,omitempty"`
-	Incident             bool                 `json:"incident"`
-	State                string               `json:"state"` // nominal, watch, incident
-	DataFresh            bool                 `json:"dataFresh"`
-	EstimatedFailureSec  int                  `json:"estimatedFailureSec"`
-	RootCauseServiceID   string               `json:"rootCauseServiceId"`
-	RootCauseServiceName string               `json:"rootCauseServiceName"`
-	RootCauseReason      string               `json:"rootCauseReason"`
-	RootCauseCandidates  []RootCauseCandidate `json:"rootCauseCandidates,omitempty"`
-	FaultFamily          string               `json:"faultFamily,omitempty"`
-	BlastRadius          []string             `json:"blastRadius"`
-	AffectedNodes        []AffectedNodeInfo   `json:"affectedNodes,omitempty"`
-	RecommendedAction    string               `json:"recommendedAction"`
-	RecommendedActionID  string               `json:"recommendedActionId"`
-	RecommendedActions   []RecoveryAction     `json:"recommendedActions,omitempty"`
-	Engine               string               `json:"engine"`
-	FallbackReason       string               `json:"fallbackReason,omitempty"`
-	ModelVersion         string               `json:"modelVersion"`
-	CalibratedConfidence float64              `json:"calibratedConfidence"`
-	TopologyVersion      int                  `json:"topologyVersion,omitempty"`
+	FailureProbability   float64                `json:"failureProbability"`
+	Confidence           float64                `json:"confidence"`
+	ConfidenceLabel      string                 `json:"confidenceLabel,omitempty"`
+	Incident             bool                   `json:"incident"`
+	State                string                 `json:"state"` // nominal, watch, incident
+	DataFresh            bool                   `json:"dataFresh"`
+	EstimatedFailureSec  int                    `json:"estimatedFailureSec"`
+	RootCauseServiceID   string                 `json:"rootCauseServiceId"`
+	RootCauseServiceName string                 `json:"rootCauseServiceName"`
+	RootCauseReason      string                 `json:"rootCauseReason"`
+	RootCauseCandidates  []RootCauseCandidate   `json:"rootCauseCandidates,omitempty"`
+	FaultFamily          string                 `json:"faultFamily,omitempty"`
+	BlastRadius          []string               `json:"blastRadius"`
+	AffectedNodes        []AffectedNodeInfo     `json:"affectedNodes,omitempty"`
+	RecommendedAction    string                 `json:"recommendedAction"`
+	RecommendedActionID  string                 `json:"recommendedActionId"`
+	RecommendedActions   []RecoveryAction       `json:"recommendedActions,omitempty"`
+	Engine               string                 `json:"engine"`
+	FallbackReason       string                 `json:"fallbackReason,omitempty"`
+	ModelVersion         string                 `json:"modelVersion"`
+	CalibratedConfidence float64                `json:"calibratedConfidence"`
+	TopologyVersion      int                    `json:"topologyVersion,omitempty"`
+	MemoryLeaks          []MemoryLeakAssessment `json:"memoryLeaks,omitempty"`
+}
+
+type MemoryLeakAssessment struct {
+	ServiceID                   string   `json:"serviceId"`
+	Status                      string   `json:"status"`
+	Points                      int32    `json:"points"`
+	Increase                    float64  `json:"increase"`
+	RSquared                    float64  `json:"rSquared"`
+	Limit                       float64  `json:"limit"`
+	EstimatedTimeToLimitSeconds float64  `json:"estimatedTimeToLimitSeconds"`
+	SupportingSignals           []string `json:"supportingSignals"`
+	SlopePerSecond              float64  `json:"slopePerSecond"`
 }
 
 type RecoveryAction struct {
