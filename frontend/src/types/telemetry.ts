@@ -115,6 +115,19 @@ export interface PredictionOutput {
   state?: 'nominal' | 'watch' | 'incident' | string;
   evidence?: Record<string, number>;
   incidentGatePassed?: boolean;
+  memoryLeaks?: MemoryLeakAssessment[];
+}
+
+export interface MemoryLeakAssessment {
+  serviceId: string;
+  status: 'info' | 'warning' | string;
+  points: number;
+  increase: number;
+  rSquared: number;
+  limit: number;
+  estimatedTimeToLimitSeconds: number;
+  supportingSignals: string[];
+  slopePerSecond: number;
 }
 
 export interface RootCauseCandidate {

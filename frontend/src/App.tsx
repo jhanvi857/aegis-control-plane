@@ -51,7 +51,7 @@ export function App() {
   }
 
   return (
-    <div className="min-h-screen bg-[#1D1D1F] text-[#E5E7EB] font-sans flex flex-col antialiased">
+    <div className="min-h-screen bg-[#121114] text-[#E5E7EB] font-sans flex flex-col antialiased">
       {/* Top Navbar */}
       <Navbar />
 
@@ -70,7 +70,7 @@ export function App() {
         <Sidebar currentRoute={route} />
 
         {/* Page Content Container */}
-        <main className="flex-1 overflow-y-auto bg-[#1D1D1F]">
+        <main className="flex-1 overflow-y-auto bg-[#121114]">
           {route === 'overview' && <Dashboard onNavigate={navigate} />}
           {route === 'topology' && <TopologyPage />}
           {(route === 'incidents' || route === 'incident-detail') && (
