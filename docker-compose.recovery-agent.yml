@@ -1,0 +1,22 @@
+services:
+  recovery-agent:
+    build:
+      context: ./go-services
+      dockerfile: recovery-agent/Dockerfile
+    profiles: ["recovery-agent"]
+    restart: unless-stopped
+    networks:
+      - aegis-net
+    environment:
+      AEGIS_AGENT_API_KEY: ${AEGIS_AGENT_API_KEY:?create an app-scoped agent key first}
+      AEGIS_AGENT_APP_ID: ${AEGIS_AGENT_APP_ID:?set the registered application ID}
+      AEGIS_ACTION_SIGNING_SECRET: ${AEGIS_ACTION_SIGNING_SECRET:?set the gateway action signing secret}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./examples/recovery-agent/agent.json:/etc/aegis/agent.json:ro
+      - recovery-agent-state:/var/lib/aegis-recovery-agent
+      - .:/workspace:ro
+    command: ["-config", "/etc/aegis/agent.json"]
+
+volumes:
+  recovery-agent-state:

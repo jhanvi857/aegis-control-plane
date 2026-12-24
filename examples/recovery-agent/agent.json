@@ -1,0 +1,17 @@
+{
+  "gateway_url": "http://api-gateway:8000",
+  "poll_interval": "2s",
+  "state_file": "/var/lib/aegis-recovery-agent/state.json",
+  "targets": {
+    "memory-leak-demo": {
+      "container": "aegis-memory-leak-demo-1",
+      "allowed_actions": ["RESTART", "SCALE_UP"],
+      "min_replicas": 1,
+      "max_replicas": 4,
+      "compose_files": ["/workspace/docker-compose.yml", "/workspace/docker-compose.memory-leak.yml"],
+      "compose_profiles": ["memory-leak"],
+      "compose_project": "aegis",
+      "compose_service": "memory-leak-demo"
+    }
+  }
+}
