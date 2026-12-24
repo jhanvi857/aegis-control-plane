@@ -1,0 +1,2 @@
+targets:
+  - url: http://memory-leak-demo:9108/metrics
