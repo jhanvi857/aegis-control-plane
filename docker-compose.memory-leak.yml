@@ -1,0 +1,21 @@
+services:
+  api-gateway:
+    environment:
+      AEGIS_CONFIG_FILE: /etc/aegis/memory-leak-discovery.yaml
+      AEGIS_SCRAPE_INTERVAL_SEC: ${AEGIS_SCRAPE_INTERVAL_SEC:-2}
+      AEGIS_INTERNAL_HOST_ALLOWLIST: ${AEGIS_INTERNAL_HOST_ALLOWLIST:-memory-leak-demo}
+    volumes:
+      - ./examples/memory-leak/discovery.yaml:/etc/aegis/memory-leak-discovery.yaml:ro
+  memory-leak-demo:
+    build:
+      context: ./examples/memory-leak
+    profiles: ["memory-leak"]
+    environment:
+      SERVICE_NAME: ${MEMORY_LEAK_SERVICE_NAME:-memory-leak-demo}
+      MEMORY_START_PERCENT: ${MEMORY_START_PERCENT:-35}
+      MEMORY_LEAK_PERCENT_PER_SECOND: ${MEMORY_LEAK_PERCENT_PER_SECOND:-0.03}
+      MEMORY_LIMIT_PERCENT: ${MEMORY_LIMIT_PERCENT:-90}
+      MEMORY_LEAK_MIN_TIME_TO_LIMIT_SECONDS: ${MEMORY_LEAK_MIN_TIME_TO_LIMIT_SECONDS:-600}
+      LATENCY_RISE_PER_MEMORY_PERCENT: ${LATENCY_RISE_PER_MEMORY_PERCENT:-0.2}
+    networks:
+      - aegis-net
