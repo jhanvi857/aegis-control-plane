@@ -77,6 +77,18 @@ message ActionRecommendation {
   repeated string blast_radius_services = 9;
 }
 
+message MemoryLeakAssessment {
+  string service_id = 1;
+  string status = 2;
+  int32 points = 3;
+  double increase = 4;
+  double r_squared = 5;
+  double limit = 6;
+  double estimated_time_to_limit_seconds = 7;
+  repeated string supporting_signals = 8;
+  double slope_per_second = 9;
+}
+
 message PredictRequest {
   aegis.graph.GraphRepresentation graph = 1;
   aegis.telemetry.TelemetryBatch telemetry = 2;
@@ -95,6 +107,7 @@ message PredictResponse {
   double calibrated_confidence = 9;
   string fallback_reason = 10;
   map<string, int32> service_eta_sec = 11;
+  repeated MemoryLeakAssessment memory_leaks = 12;
 }
 
 service PredictionService {
