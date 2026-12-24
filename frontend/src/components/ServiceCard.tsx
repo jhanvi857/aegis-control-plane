@@ -43,24 +43,22 @@ export const ServiceCard: React.FC<ServiceCardProps> = ({
   return (
     <div
       onClick={() => onSelect(service.id)}
-      className={`p-4 bg-[#232427] border rounded font-sans cursor-pointer transition-all  ${
-        isSelected
+      className={`p-4 bg-[#232427] border rounded font-sans cursor-pointer transition-all  ${isSelected
           ? 'border-[#3C8BCE] ring-1 ring-[#3C8BCE] bg-[#232427]'
           : isCritical
-          ? 'border-[#F2495C]/70 bg-[#232427]'
-          : isDegraded
-          ? 'border-[#FF9830]/70 bg-[#232427]'
-          : 'border-[#33353A] hover:border-[#44474E]'
-      }`}
+            ? 'border-[#F2495C]/70 bg-[#232427]'
+            : isDegraded
+              ? 'border-[#FF9830]/70 bg-[#232427]'
+              : 'border-[#33353A] hover:border-[#44474E]'
+        }`}
     >
       {/* Header */}
       <div className="flex items-start justify-between mb-3">
         <div>
           <div className="flex items-center space-x-2">
             <span
-              className={`w-1.5 h-1.5 rounded-full ${
-                isOffline || isUnknown ? 'bg-gray-400' : isCritical ? 'bg-[#F2495C]' : isDegraded ? 'bg-[#FF9830]' : 'bg-[#73BF69]'
-              }`}
+              className={`w-1.5 h-1.5 rounded-full ${isOffline || isUnknown ? 'bg-gray-400' : isCritical ? 'bg-[#F2495C]' : isDegraded ? 'bg-[#FF9830]' : 'bg-[#73BF69]'
+                }`}
             />
             <h3 className="font-mono text-[16px] font-semibold leading-[24px] text-white">{service.name}</h3>
           </div>
@@ -70,9 +68,8 @@ export const ServiceCard: React.FC<ServiceCardProps> = ({
         </div>
 
         <span
-          className={`text-sm font-semibold tracking-[0.04em] uppercase leading-[16px] px-2 py-0.5 rounded border font-sans ${
-            statusColorMap[service.status]
-          }`}
+          className={`text-sm font-semibold tracking-[0.04em] uppercase leading-[16px] px-2 py-0.5 rounded border font-sans ${statusColorMap[service.status]
+            }`}
         >
           {statusLabel[service.status]}
         </span>
@@ -80,7 +77,7 @@ export const ServiceCard: React.FC<ServiceCardProps> = ({
 
       {/* Primary Telemetry Metrics */}
       <div className="grid grid-cols-2 gap-2 my-3 text-sm">
-        <div className="bg-[#1D1D1F] p-2 rounded border border-[#33353A] flex items-center justify-between min-w-0">
+        <div className="bg-[#121114] p-2 rounded border border-[#33353A] flex items-center justify-between min-w-0">
           <div className="flex items-center space-x-1.5 text-gray-400 shrink-0">
             <Cpu className="w-3.5 h-3.5 text-gray-400" />
             <span className="text-sm font-semibold tracking-[0.06em] uppercase">CPU</span>
@@ -90,7 +87,7 @@ export const ServiceCard: React.FC<ServiceCardProps> = ({
           </span>
         </div>
 
-        <div className="bg-[#1D1D1F] p-2 rounded border border-[#33353A] flex items-center justify-between min-w-0">
+        <div className="bg-[#121114] p-2 rounded border border-[#33353A] flex items-center justify-between min-w-0">
           <div className="flex items-center space-x-1.5 text-gray-400 shrink-0">
             <Clock className="w-3.5 h-3.5 text-[#FF9830]" />
             <span className="text-sm font-semibold tracking-[0.06em] uppercase">Latency</span>
@@ -102,7 +99,7 @@ export const ServiceCard: React.FC<ServiceCardProps> = ({
           </span>
         </div>
 
-        <div className="bg-[#1D1D1F] p-2 rounded border border-[#33353A] flex items-center justify-between min-w-0">
+        <div className="bg-[#121114] p-2 rounded border border-[#33353A] flex items-center justify-between min-w-0">
           <div className="flex items-center space-x-1.5 text-gray-400 shrink-0">
             <HardDrive className="w-3.5 h-3.5 text-[#3C8BCE]" />
             <span className="text-sm font-semibold tracking-[0.06em] uppercase">Memory</span>
@@ -112,7 +109,7 @@ export const ServiceCard: React.FC<ServiceCardProps> = ({
           </span>
         </div>
 
-        <div className="bg-[#1D1D1F] p-2 rounded border border-[#33353A] flex items-center justify-between min-w-0">
+        <div className="bg-[#121114] p-2 rounded border border-[#33353A] flex items-center justify-between min-w-0">
           <div className="flex items-center space-x-1.5 text-gray-400 shrink-0">
             <Layers className="w-3.5 h-3.5 text-[#73BF69]" />
             <span className="text-sm font-semibold tracking-[0.06em] uppercase">Replicas</span>

@@ -80,7 +80,7 @@ export const MetricChart: React.FC<MetricChartProps> = ({
             />
             <Tooltip
               contentStyle={{
-                backgroundColor: '#1D1D1F',
+                backgroundColor: '#121114',
                 borderColor: '#33353A',
                 borderRadius: '4px',
                 fontSize: '11px',

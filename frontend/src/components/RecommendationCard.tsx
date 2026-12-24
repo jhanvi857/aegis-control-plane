@@ -66,10 +66,10 @@ export const RecommendationCard: React.FC<RecommendationCardProps> = ({
           </div>
           <span
             className={`text-sm font-semibold tracking-[0.04em] uppercase px-2 py-0.5 rounded border leading-[16px] ${done
-                ? 'bg-[#232427] text-[#73BF69] border-[#73BF69]/60'
-                : currentlyExecuting
-                  ? 'bg-[#232427] text-[#f472b6] border-[#3C8BCE]'
-                  : 'bg-[#232427] text-[#3C8BCE] border-[#3C8BCE]'
+              ? 'bg-[#232427] text-[#73BF69] border-[#73BF69]/60'
+              : currentlyExecuting
+                ? 'bg-[#232427] text-[#f472b6] border-[#3C8BCE]'
+                : 'bg-[#232427] text-[#3C8BCE] border-[#3C8BCE]'
               }`}
           >
             {currentlyExecuting ? 'EXECUTING' : done ? 'DISPATCHED' : 'READY'}
@@ -98,7 +98,7 @@ export const RecommendationCard: React.FC<RecommendationCardProps> = ({
               RECOMMENDED ACTION
             </div>
             {actionType && (
-              <span className="text-sm font-mono text-gray-300 uppercase bg-[#1D1D1F] px-1.5 py-0.5 rounded border border-[#33353A]">
+              <span className="text-sm font-mono text-gray-300 uppercase bg-[#121114] px-1.5 py-0.5 rounded border border-[#33353A]">
                 {actionType}
               </span>
             )}
@@ -106,14 +106,14 @@ export const RecommendationCard: React.FC<RecommendationCardProps> = ({
           <div className="text-[14px] font-semibold text-gray-100 leading-[20px] mt-0.5">
             {title}
           </div>
-          <div className="font-mono text-[14px] font-semibold text-gray-200 mt-1 bg-[#1D1D1F] p-2 rounded border border-[#33353A]">
+          <div className="font-mono text-[14px] font-semibold text-gray-200 mt-1 bg-[#121114] p-2 rounded border border-[#33353A]">
             {targetService}
           </div>
           <p className="text-sm text-gray-400 font-normal leading-[16px] mt-1.5">{description}</p>
         </div>
 
         {/* Confidence & Risk Level */}
-        <div className="grid grid-cols-2 gap-2 mb-4 bg-[#1D1D1F] p-2 rounded border border-[#33353A]">
+        <div className="grid grid-cols-2 gap-2 mb-4 bg-[#121114] p-2 rounded border border-[#33353A]">
           <div>
             <div className="text-sm font-semibold tracking-[0.06em] text-gray-400 uppercase leading-[14px]">
               CONFIDENCE
@@ -128,10 +128,10 @@ export const RecommendationCard: React.FC<RecommendationCardProps> = ({
             </div>
             <div
               className={`font-sans text-sm font-semibold tracking-[0.04em] uppercase mt-0.5 ${isHighRisk
-                  ? 'text-[#F2495C]'
-                  : isMedRisk
-                    ? 'text-amber-400'
-                    : 'text-emerald-400'
+                ? 'text-[#F2495C]'
+                : isMedRisk
+                  ? 'text-amber-400'
+                  : 'text-emerald-400'
                 }`}
             >
               {riskLevel} {needsApproval ? '(APPROVAL GATE)' : '(AUTO-APPROVED)'}
@@ -150,10 +150,10 @@ export const RecommendationCard: React.FC<RecommendationCardProps> = ({
         onClick={handleAction}
         disabled={currentlyExecuting || done}
         className={`w-full py-2 px-3 rounded text-sm font-semibold font-sans border transition-all flex items-center justify-center space-x-2 ${done
-            ? 'bg-[#232427] text-[#73BF69] border-[#73BF69]'
-            : currentlyExecuting
-              ? 'bg-[#3C8BCE] text-white border-[#3C8BCE]'
-              : 'bg-[#3C8BCE] hover:bg-[#3C8BCE] text-white border-[#3C8BCE]'
+          ? 'bg-[#232427] text-[#73BF69] border-[#73BF69]'
+          : currentlyExecuting
+            ? 'bg-[#3C8BCE] text-white border-[#3C8BCE]'
+            : 'bg-[#3C8BCE] hover:bg-[#3C8BCE] text-white border-[#3C8BCE]'
           }`}
       >
         {done ? (
