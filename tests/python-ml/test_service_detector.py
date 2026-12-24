@@ -4,7 +4,7 @@ import unittest
 from datetime import datetime, timedelta, timezone
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "../../python-ml")))
-from detection.service_detector import ServiceDetector, group_metric_points
+from detection.service_detector import ServiceDetector, SignalRule, group_metric_points
 
 
 class TestServiceDetector(unittest.TestCase):
@@ -122,6 +122,72 @@ class TestServiceDetector(unittest.TestCase):
         for i in range(3):
             result = self.detector.observe("svc", {"latency_ms": 700, "cpu_usage": 95}, self.start + timedelta(seconds=i))
         self.assertEqual(result["severity"], "critical")
+
+    def test_memory_leak_warning_requires_trend_and_support_and_estimates_limit(self):
+        detector = ServiceDetector(
+            rules={"memory_usage": SignalRule(95, unit="percent"),
+                   "p95_latency_ms": SignalRule(100, unit="ms")},
+            memory_leak_min_points=20, memory_leak_support_signals=["p95_latency_ms"],
+        )
+        result = None
+        for i in range(20):
+            result = detector.observe("worker", {"memory_usage": 40 + i * 1.2,
+                                                    "p95_latency_ms": 120 if i == 19 else 50},
+                                      self.start + timedelta(seconds=i))
+        warning = result["memory_leak"]
+        self.assertEqual(warning["status"], "warning")
+        self.assertGreaterEqual(warning["increase"], 20)
+        self.assertGreaterEqual(warning["r_squared"], 0.8)
+        self.assertEqual(warning["supporting_signals"], ["latency_ms"])
+        self.assertGreater(warning["estimated_time_to_limit_seconds"], 0)
+
+    def test_memory_leak_detector_ignores_gc_like_fluctuation_and_unsupported_rise(self):
+        detector = ServiceDetector(rules={"memory_usage": SignalRule(95), "p95_latency_ms": SignalRule(100)},
+                                   memory_leak_support_signals=["p95_latency_ms"])
+        gc = None
+        for i in range(20):
+            gc = detector.observe("gc-worker", {"memory_usage": 50 + (i % 2) * 5, "p95_latency_ms": 50},
+                                  self.start + timedelta(seconds=i))
+        self.assertNotIn("memory_leak", gc)
+        rise = None
+        for i in range(20):
+            rise = detector.observe("quiet-worker", {"memory_usage": 40 + i * 1.2, "p95_latency_ms": 50},
+                                    self.start + timedelta(seconds=i))
+        self.assertEqual(rise["memory_leak"]["status"], "info")
+        self.assertEqual(rise["memory_leak"]["supporting_signals"], [])
+
+    def test_slow_configurable_leak_warns_before_limit_and_warmup_without_support_is_info(self):
+        detector = ServiceDetector(rules={"memory_usage": SignalRule(90), "p95_latency_ms": SignalRule(300)},
+                                   memory_leak_support_signals=["p95_latency_ms"], memory_leak_history_limit=1200)
+        result = None
+        for i in range(1000):
+            memory = 35 + 0.03 * (2 * i)
+            latency = 20 + 0.004 * i
+            result = detector.observe("slow-demo", {"memory_usage": memory, "p95_latency_ms": latency},
+                                      self.start + timedelta(seconds=2 * i))
+            if result.get("memory_leak", {}).get("status") == "warning":
+                break
+        self.assertEqual(result["memory_leak"]["status"], "warning")
+        self.assertLess(result["memory_leak"]["limit"], 90.1)
+        self.assertLess(result["memory_leak"]["estimated_time_to_limit_seconds"], 1200)
+        self.assertGreater(result["memory_leak"]["estimated_time_to_limit_seconds"], 0)
+
+        warmup = ServiceDetector(rules={"memory_usage": SignalRule(90), "p95_latency_ms": SignalRule(300)},
+                                 memory_leak_support_signals=["p95_latency_ms"])
+        warmup_result = None
+        for i in range(20):
+            warmup_result = warmup.observe("warmup-demo", {"memory_usage": 30 + 1.2 * i, "p95_latency_ms": 20},
+                                           self.start + timedelta(seconds=i))
+        self.assertEqual(warmup_result["memory_leak"]["status"], "info")
+
+    def test_memory_alias_from_gateway_enters_leak_trend(self):
+        detector = ServiceDetector(rules={"memory_usage": SignalRule(90), "latency_ms": SignalRule(300)},
+                                   memory_leak_support_signals=["latency_ms"], memory_leak_history_limit=1200)
+        result = None
+        for i in range(20):
+            result = detector.observe("gateway-shape", {"memory": 40 + 1.2 * i, "latency": 20 + 0.2 * i},
+                                      self.start + timedelta(seconds=i))
+        self.assertEqual(result["memory_leak"]["status"], "warning")
 
 
 if __name__ == "__main__":
