@@ -120,6 +120,15 @@ try:
                 service_eta_sec = result.get("service_eta_sec", {})
                 for sid, eta_val in service_eta_sec.items():
                     resp.service_eta_sec[str(sid)] = int(eta_val)
+                for leak in result.get("memory_leaks", []):
+                    resp.memory_leaks.append(predict_pb2.MemoryLeakAssessment(
+                        service_id=str(leak.get("service_id", "")), status=str(leak.get("status", "info")),
+                        points=int(leak.get("points", 0)), increase=float(leak.get("increase", 0.0)),
+                        r_squared=float(leak.get("r_squared", 0.0)), limit=float(leak.get("limit", 0.0)),
+                        estimated_time_to_limit_seconds=float(leak.get("estimated_time_to_limit_seconds") or 0.0),
+                        supporting_signals=[str(x) for x in leak.get("supporting_signals", [])],
+                        slope_per_second=float(leak.get("slope_per_second", 0.0)),
+                    ))
                 for fp in result.get("failure_predictions", []):
                     resp.failure_predictions.append(
                         predict_pb2.FailurePrediction(
