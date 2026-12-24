@@ -192,6 +192,8 @@ type RecoveryBinding struct {
 	Target         string   `json:"target,omitempty"`
 	BaseURL        string   `json:"baseUrl,omitempty"`
 	AuthToken      string   `json:"authToken,omitempty"`
+	AgentAppID     string   `json:"agentAppId,omitempty"`
+	AgentServiceID string   `json:"agentServiceId,omitempty"`
 	AllowedActions []string `json:"allowedActions"`
 }
 
