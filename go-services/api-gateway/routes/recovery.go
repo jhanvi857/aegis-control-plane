@@ -38,7 +38,7 @@ func hasFreshHealthSignal(serviceID string, after time.Time) bool {
 	State.mu.RLock()
 	defer State.mu.RUnlock()
 	svc := State.Services[serviceID]
-	return svc != nil && (svc.SignalLastSeen["error_rate"].After(after) || svc.SignalLastSeen["latency"].After(after))
+	return svc != nil && (svc.SignalLastSeen["error_rate"].After(after) || svc.SignalLastSeen["latency"].After(after) || svc.SignalLastSeen["memory"].After(after))
 }
 
 func hasThreeHealthyVerificationWindows(windows map[int64]bool) bool {
@@ -48,6 +48,32 @@ func hasThreeHealthyVerificationWindows(windows map[int64]bool) bool {
 		}
 	}
 	return false
+}
+
+const (
+	verificationBucketDuration = 10 * time.Second
+	minimumHealthyBuckets      = 3
+)
+
+func memoryLeakVerificationWindow(requested time.Duration) time.Duration {
+	minimum := time.Duration(minimumHealthyBuckets) * verificationBucketDuration
+	if requested < minimum {
+		return minimum
+	}
+	return requested
+}
+
+func memoryLeakLimitForService(serviceID string, assessments []MemoryLeakAssessment) float64 {
+	for _, assessment := range assessments {
+		if assessment.ServiceID == serviceID && assessment.Limit > 0 {
+			return assessment.Limit
+		}
+	}
+	return detectionRule(serviceID, "memory_usage", 0).Threshold
+}
+
+func memoryLeakRestartHealthy(svc *Microservice, after time.Time, limit float64) bool {
+	return limit > 0 && svc != nil && svc.SignalLastSeen["memory"].After(after) && svc.Memory < limit
 }
 
 func persistedRecoveryCooldown(ctx context.Context, store storage.Store, serviceID string, now time.Time, cooldown time.Duration) bool {
@@ -315,7 +341,7 @@ func ExecuteRecoveryHandler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "docker recovery executor is disabled; configure a webhook executor", http.StatusNotImplemented)
 		return
 	}
-	if executorType != "webhook" && executorType != "docker" {
+	if executorType != "webhook" && executorType != "docker" && executorType != "agent" {
 		http.Error(w, "recovery executor is unsupported", http.StatusNotImplemented)
 		return
 	}
@@ -581,6 +607,50 @@ func ExecuteRecoveryHandler(w http.ResponseWriter, r *http.Request) {
 	// Dispatch webhook actions from the gateway after the approval gate. The
 	// target service remains outside Aegis; no local Docker or host access is
 	// required for the default executor.
+	if strings.EqualFold(strings.TrimSpace(recoveryBinding.Executor), "agent") {
+		agentServiceID := strings.TrimSpace(recoveryBinding.AgentServiceID)
+		if agentServiceID == "" {
+			agentServiceID = targetID
+		}
+		queued, queueErr := QueueApprovedRecoveryAction(r.Context(), GetAuthStore(), planID, req.ActionID, targetID, actionType, recoveryBinding.AgentAppID, agentServiceID, approverName, req.Parameters)
+		if queueErr != nil {
+			completedAt := time.Now().UTC()
+			if store := GetAuthStore(); store != nil {
+				_ = store.UpdateRecoveryExecution(r.Context(), &storage.RecoveryExecution{ID: planID, Status: "Failed", ErrorMessage: queueErr.Error(), CompletedAt: &completedAt})
+			}
+			Safety.CompleteDispatch(planID)
+			State.mu.Lock()
+			if current := State.Services[targetID]; current != nil && current.Status == "remediating" {
+				current.Status = statusBeforeDispatch
+			}
+			State.mu.Unlock()
+			http.Error(w, fmt.Sprintf(`{"error":%q,"status":"agent_queue_failed","actionId":%q}`, queueErr.Error(), req.ActionID), http.StatusConflict)
+			return
+		}
+		if store := GetAuthStore(); store != nil {
+			_ = store.UpdateRecoveryExecution(r.Context(), &storage.RecoveryExecution{ID: planID, Status: "Queued"})
+			_ = store.AppendAuditLog(r.Context(), &storage.AuditLogEntry{
+				Timestamp: time.Now().UTC(), ActorID: approverName, ActorEmail: approverName,
+				ActorRole: "operator", Action: "recovery.agent.queue", TargetServiceID: targetID,
+				ApprovalStatus: "APPROVED", Payload: fmt.Sprintf("action_id=%s app_id=%s app_service_id=%s", queued.ID, queued.AppID, queued.ServiceID),
+				ResultStatus: "QUEUED",
+			})
+		}
+		Safety.CompleteDispatch(planID)
+		State.mu.Lock()
+		if current := State.Services[targetID]; current != nil && current.Status == "remediating" {
+			current.Status = statusBeforeDispatch
+		}
+		State.mu.Unlock()
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusAccepted)
+		_ = json.NewEncoder(w).Encode(map[string]interface{}{
+			"accepted": true, "actionId": req.ActionID, "queuedActionId": queued.ID, "planId": planID, "targetServiceId": targetID,
+			"appId": queued.AppID, "agentServiceId": queued.ServiceID, "status": "Queued", "requiresApproval": true,
+			"message": "Approved recovery action queued for an outbound-polling agent; execution awaits its signed result.",
+		})
+		return
+	}
 	if strings.EqualFold(strings.TrimSpace(recoveryBinding.Executor), "webhook") {
 		result, executeErr := recoveryexecutor.NewWebhookExecutor(nil).Execute(r.Context(), recoveryexecutor.Action{
 			ID: req.ActionID, Type: actionType, Parameters: req.Parameters, DryRun: req.DryRun,
@@ -726,6 +796,7 @@ func ExecuteRecoveryHandler(w http.ResponseWriter, r *http.Request) {
 	go func(pID, targetNode, actType, aTitle, tName string, rBefore float64) {
 		defer recoveryWG.Done()
 		start := time.Now()
+		memoryRestart := strings.HasPrefix(req.ActionID, "memory-leak-restart-")
 		window := 30 * time.Second
 		if Safety != nil {
 			vw := Safety.GetVerificationWindow()
@@ -740,6 +811,10 @@ func ExecuteRecoveryHandler(w http.ResponseWriter, r *http.Request) {
 				window = 30 * time.Second
 			}
 		}
+		if memoryRestart {
+			window = memoryLeakVerificationWindow(window)
+		}
+		memoryLimit := memoryLeakLimitForService(targetNode, predBefore.MemoryLeaks)
 		deadline := start.Add(window)
 
 		verified := false
@@ -777,15 +852,17 @@ func ExecuteRecoveryHandler(w http.ResponseWriter, r *http.Request) {
 				}
 				// Count distinct 10 second telemetry windows. Re-reading one sample
 				// cannot satisfy the three-window recovery check.
+				memoryFresh := s.SignalLastSeen["memory"].After(start)
 				errorFresh := s.SignalLastSeen["error_rate"].After(start)
 				latencyFresh := s.SignalLastSeen["latency"].After(start)
-				healthEvidence := errorFresh || latencyFresh
+				healthEvidence := errorFresh || latencyFresh || (memoryRestart && memoryFresh)
 				verificationLimits := getIncidentGateConfig()
 				errorOK := !errorFresh || s.ErrorRate <= verificationLimits.ErrorThreshold
 				latencyOK := !latencyFresh || s.Latency <= verificationLimits.LatencyThreshold
+				memoryOK := !memoryRestart || memoryLeakRestartHealthy(s, start, memoryLimit)
 				if healthEvidence && s.LastIngestTime.After(start) {
 					bucket := s.LastIngestTime.Unix() / 10
-					windowHealthy := s.DataStatus == "fresh" && s.Status == "healthy" && errorOK && latencyOK
+					windowHealthy := s.DataStatus == "fresh" && s.Status == "healthy" && errorOK && latencyOK && memoryOK
 					if strings.EqualFold(NormalizeActionType(actType), "SCALE_UP") {
 						replicasFresh := s.SignalLastSeen["replicas"].After(start)
 						rpsFresh := s.SignalLastSeen["rps"].After(start)
@@ -1257,6 +1334,8 @@ func ExecuteAutonomousRecovery(targetID string, actionType string, actionID stri
 
 	// 3. Baseline prediction
 	predBefore := ComputePredictionOutput()
+	memoryRestart := strings.HasPrefix(actionID, "memory-leak-restart-")
+	memoryLimit := memoryLeakLimitForService(targetID, predBefore.MemoryLeaks)
 
 	State.mu.Lock()
 	now := time.Now()
@@ -1360,6 +1439,9 @@ func ExecuteAutonomousRecovery(targetID string, actionType string, actionID stri
 		} else if flag.Lookup("test.v") != nil {
 			window = 100 * time.Millisecond
 		}
+		if memoryRestart {
+			window = memoryLeakVerificationWindow(window)
+		}
 		deadline := start.Add(window)
 
 		verified := false
@@ -1388,13 +1470,15 @@ func ExecuteAutonomousRecovery(targetID string, actionType string, actionID stri
 					"status":    s.Status,
 					"replicas":  s.Replicas,
 				}
+				memoryFresh := s.SignalLastSeen["memory"].After(start)
 				errorFresh := s.SignalLastSeen["error_rate"].After(start)
 				latencyFresh := s.SignalLastSeen["latency"].After(start)
-				healthEvidence := errorFresh || latencyFresh
+				healthEvidence := errorFresh || latencyFresh || (memoryRestart && memoryFresh)
 				verificationLimits := getIncidentGateConfig()
 				errorOK := !errorFresh || s.ErrorRate <= verificationLimits.ErrorThreshold
 				latencyOK := !latencyFresh || s.Latency <= verificationLimits.LatencyThreshold
-				if healthEvidence && s.LastIngestTime.After(start) && s.DataStatus == "fresh" && s.Status == "healthy" && errorOK && latencyOK {
+				memoryOK := !memoryRestart || memoryLeakRestartHealthy(s, start, memoryLimit)
+				if healthEvidence && s.LastIngestTime.After(start) && s.DataStatus == "fresh" && s.Status == "healthy" && errorOK && latencyOK && memoryOK {
 					verified = true
 					State.mu.RUnlock()
 					break

@@ -506,6 +506,46 @@ func TestVerificationRequiresThreeConsecutiveHealthyWindows(t *testing.T) {
 	}
 }
 
+func TestMemoryLeakRestartVerificationRequiresFreshMemoryBelowLimit(t *testing.T) {
+	after := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+	svc := &Microservice{Memory: 40, SignalLastSeen: map[string]time.Time{"memory": after.Add(time.Second)}}
+	if !memoryLeakRestartHealthy(svc, after, 90) {
+		t.Fatal("fresh post-restart memory below limit should verify the memory check")
+	}
+	svc.Memory = 90
+	if memoryLeakRestartHealthy(svc, after, 90) {
+		t.Fatal("memory at the configured limit must not verify")
+	}
+	svc.Memory = 40
+	svc.SignalLastSeen["memory"] = after
+	if memoryLeakRestartHealthy(svc, after, 90) {
+		t.Fatal("pre-action memory must not verify")
+	}
+	if memoryLeakRestartHealthy(svc, after, 0) {
+		t.Fatal("missing configured memory limit must not verify")
+	}
+}
+
+func TestMemoryLeakVerificationWindowCoversThreeTelemetryBuckets(t *testing.T) {
+	if got := memoryLeakVerificationWindow(10 * time.Second); got != 30*time.Second {
+		t.Fatalf("verification window = %s, want 30s for three telemetry buckets", got)
+	}
+	if got := memoryLeakVerificationWindow(45 * time.Second); got != 45*time.Second {
+		t.Fatalf("longer configured verification window was shortened to %s", got)
+	}
+}
+
+func TestMemoryLeakLimitPrefersAssessmentThenDetectionPolicy(t *testing.T) {
+	setupTestState()
+	assessment := MemoryLeakAssessment{ServiceID: "node-a", Limit: 82, Status: "warning"}
+	if got := memoryLeakLimitForService("node-a", []MemoryLeakAssessment{assessment}); got != 82 {
+		t.Fatalf("assessment limit = %v, want 82", got)
+	}
+	if got := memoryLeakLimitForService("node-a", nil); got != detectionRule("node-a", "memory_usage", 0).Threshold {
+		t.Fatalf("policy fallback limit = %v, want configured threshold", got)
+	}
+}
+
 func TestPersistedRecoveryCooldownBlocksRecentAttempt(t *testing.T) {
 	store := storage.NewMemoryStore()
 	started := time.Now().Add(-time.Minute)
