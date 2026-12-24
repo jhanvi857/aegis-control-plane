@@ -38,6 +38,15 @@ func IsInternalNetworkAllowed() bool {
 	return strings.EqualFold(os.Getenv("AEGIS_ALLOW_INTERNAL_METRICS"), "true")
 }
 
+func isInternalHostAllowlisted(hostname string) bool {
+	for _, entry := range strings.Split(os.Getenv("AEGIS_INTERNAL_HOST_ALLOWLIST"), ",") {
+		if strings.EqualFold(strings.TrimSpace(entry), hostname) {
+			return true
+		}
+	}
+	return false
+}
+
 // ValidateSafeURL checks that the target URL does not resolve to private, loopback, or cloud metadata IP ranges
 func ValidateSafeURL(rawURL string) error {
 	if strings.TrimSpace(rawURL) == "" {
@@ -59,7 +68,7 @@ func ValidateSafeURL(rawURL string) error {
 	}
 
 	// Admin explicit bypass for internal testing/development
-	if IsInternalNetworkAllowed() {
+	if IsInternalNetworkAllowed() || isInternalHostAllowlisted(hostname) {
 		return nil
 	}
 
