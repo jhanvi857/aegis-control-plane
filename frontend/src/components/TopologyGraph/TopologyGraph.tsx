@@ -219,8 +219,8 @@ export const TopologyGraph: React.FC<TopologyGraphProps> = ({
         const strokeColor = isRootEdge || isBlastEdge
           ? '#3C8BCE'
           : isDegradedOrCritical
-          ? '#FF9830'
-          : '#44474E';
+            ? '#FF9830'
+            : '#44474E';
 
         edgeList.push({
           id: `edge-${src.id}-${targetId}`,
@@ -255,7 +255,7 @@ export const TopologyGraph: React.FC<TopologyGraphProps> = ({
   );
 
   return (
-    <div className={`relative bg-[#1D1D1F] border border-[#33353A] rounded overflow-hidden flex flex-col ${className}`} style={{ height }}>
+    <div className={`relative bg-[#121114] border border-[#33353A] rounded overflow-hidden flex flex-col ${className}`} style={{ height }}>
       {/* Top Toolbar */}
       <div className="flex flex-wrap items-center justify-between px-3.5 py-2.5 bg-[#232427] border-b border-[#33353A] gap-3 z-10">
         <div className="flex items-center space-x-2.5">
@@ -307,7 +307,7 @@ export const TopologyGraph: React.FC<TopologyGraphProps> = ({
                   value={selectedTopo}
                   onChange={(e) => handleSelectTopology(e.target.value)}
                   disabled={switchingTopo}
-                  className="bg-[#1D1D1F] text-[#E5E7EB] border border-[#33353A] rounded px-2 py-1 text-sm focus:outline-none focus:border-[#3C8BCE]"
+                  className="bg-[#121114] text-[#E5E7EB] border border-[#33353A] rounded px-2 py-1 text-sm focus:outline-none focus:border-[#3C8BCE]"
                 >
                   {topologies.length === 0 && (
                     <option value="">No preset topologies</option>
@@ -323,7 +323,7 @@ export const TopologyGraph: React.FC<TopologyGraphProps> = ({
               <button
                 type="button"
                 onClick={() => setImportModalOpen(true)}
-                className="flex items-center space-x-1 px-2.5 py-1 rounded text-sm bg-[#1D1D1F] hover:bg-[#2A2B2F] text-[#E5E7EB] border border-[#33353A] transition-colors cursor-pointer font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE]"
+                className="flex items-center space-x-1 px-2.5 py-1 rounded text-sm bg-[#121114] hover:bg-[#2A2B2F] text-[#E5E7EB] border border-[#33353A] transition-colors cursor-pointer font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE]"
                 title="Insert or upload YAML/JSON to define service dependencies"
               >
                 <Upload className="w-3 h-3 text-[#9CA3AF]" />
@@ -344,16 +344,16 @@ export const TopologyGraph: React.FC<TopologyGraphProps> = ({
           fitView
           fitViewOptions={{ padding: 0.2 }}
           attributionPosition="bottom-left"
-          className="bg-[#1D1D1F]"
+          className="bg-[#121114]"
         >
           <Background color="#33353A" gap={20} size={1} />
           {showControls && <Controls className="!bg-[#232427] !border-[#33353A] !rounded fill-[#9CA3AF]" />}
           {showMiniMap && (
             <MiniMap
-              bgColor="#1D1D1F"
+              bgColor="#121114"
               maskColor="rgba(29, 29, 31, 0.85)"
               nodeStrokeColor="#33353A"
-              className="!bg-[#1D1D1F] !border !border-[#33353A] !rounded"
+              className="!bg-[#121114] !border !border-[#33353A] !rounded"
               nodeColor={(n) => {
                 const s = (n.data as any)?.status;
                 const dataStatus = (n.data as any)?.dataStatus;

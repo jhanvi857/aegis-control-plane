@@ -52,11 +52,10 @@ export const ValidationDrawer: React.FC<ValidationDrawerProps> = ({
             <h3 className="text-sm font-semibold text-white">Topology Health & Validation</h3>
             {validation && (
               <span
-                className={`text-sm px-2 py-0.5 rounded-full font-bold uppercase ${
-                  validation.valid
+                className={`text-sm px-2 py-0.5 rounded-full font-bold uppercase ${validation.valid
                     ? 'bg-[#232427] text-emerald-400 border border-emerald-500/30'
                     : 'bg-[#232427] text-[#F2495C] border border-[#F2495C]/30'
-                }`}
+                  }`}
               >
                 {validation.valid ? 'Valid DAG' : 'Issues Found'}
               </span>
@@ -86,7 +85,7 @@ export const ValidationDrawer: React.FC<ValidationDrawerProps> = ({
 
       {/* Summary Bar */}
       {validation && (
-        <div className="grid grid-cols-4 gap-1 p-3 bg-[#1D1D1F] border-b border-[#33353A] text-center text-sm">
+        <div className="grid grid-cols-4 gap-1 p-3 bg-[#121114] border-b border-[#33353A] text-center text-sm">
           <div className="p-1.5 rounded bg-[#18181B] border border-[#33353A]">
             <div className="text-sm text-gray-400">Services</div>
             <div className="font-mono font-semibold text-white">{validation.summary.serviceCount}</div>
@@ -122,13 +121,12 @@ export const ValidationDrawer: React.FC<ValidationDrawerProps> = ({
             return (
               <div
                 key={idx}
-                className={`p-3 rounded border text-sm transition-all ${
-                  issue.type === 'error'
+                className={`p-3 rounded border text-sm transition-all ${issue.type === 'error'
                     ? 'bg-[#232427] border-[#F2495C] text-[#F2495C]'
                     : issue.type === 'warning'
-                    ? 'bg-[#232427] border-amber-900/50 text-amber-200'
-                    : 'bg-[#232427] /50 '
-                }`}
+                      ? 'bg-[#232427] border-amber-900/50 text-amber-200'
+                      : 'bg-[#232427] /50 '
+                  }`}
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-start space-x-2 min-w-0">

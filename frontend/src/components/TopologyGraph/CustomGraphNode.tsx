@@ -63,21 +63,19 @@ export const CustomGraphNode = memo(({ data, selected }: { data: CustomNodeData;
 
   return (
     <div
-      className={`relative px-3.5 py-3 rounded min-w-52  transition-all duration-150 select-none ${
-        data.isDimmed ? 'opacity-25 grayscale' : 'opacity-100'
-      } ${
-        isUnmonitored
+      className={`relative px-3.5 py-3 rounded min-w-52  transition-all duration-150 select-none ${data.isDimmed ? 'opacity-25 grayscale' : 'opacity-100'
+        } ${isUnmonitored
           ? 'bg-[#232427] border-2 border-dashed border-[#9CA3AF]'
           : isUnconnected
-          ? 'bg-[#18181b] border-2 border-dashed border-amber-500/60'
-          : isRemediating
-          ? 'bg-[#232427] border-2 border-[#3C8BCE] ring-2 ring-[#3C8BCE] animate-pulse'
-          : isCritical
-          ? 'bg-[#232427] border-2 border-[#F2495C] ring-2 ring-[#F2495C]/50'
-          : isWarning
-          ? 'bg-[#232427] border-2 border-[#FF9830] ring-1 ring-[#FF9830]/40'
-          : 'bg-[#232427] border border-[#2E2E35] hover:border-[#3C8BCE]/80'
-      } ${selected ? '!border-[#3C8BCE] !ring-2 !ring-[#3C8BCE]' : ''}`}
+            ? 'bg-[#18181b] border-2 border-dashed border-amber-500/60'
+            : isRemediating
+              ? 'bg-[#232427] border-2 border-[#3C8BCE] ring-2 ring-[#3C8BCE] animate-pulse'
+              : isCritical
+                ? 'bg-[#232427] border-2 border-[#F2495C] ring-2 ring-[#F2495C]/50'
+                : isWarning
+                  ? 'bg-[#232427] border-2 border-[#FF9830] ring-1 ring-[#FF9830]/40'
+                  : 'bg-[#232427] border border-[#2E2E35] hover:border-[#3C8BCE]/80'
+        } ${selected ? '!border-[#3C8BCE] !ring-2 !ring-[#3C8BCE]' : ''}`}
     >
       {/* Target input handles on all sides for flexible routing */}
       <Handle type="target" position={Position.Top} id="top" className="w-2.5 h-2.5 bg-[#3C8BCE] border-2 border-[#232427] !top-[-6px]" />
@@ -87,19 +85,18 @@ export const CustomGraphNode = memo(({ data, selected }: { data: CustomNodeData;
       <div className="flex items-center justify-between gap-2 mb-2">
         <div className="flex items-center space-x-2 min-w-0">
           <div
-            className={`p-1.5 rounded border shrink-0 ${
-              isUnconnected
+            className={`p-1.5 rounded border shrink-0 ${isUnconnected
                 ? 'bg-[#232427] text-amber-400 border-amber-700/50'
                 : isUnmonitored
-                ? 'bg-gray-800 text-gray-400 border-gray-700'
-                : isRemediating
-                ? 'bg-[#232427] text-[#3C8BCE] border-[#3C8BCE]/60'
-                : isCritical
-                ? 'bg-[#232427] text-[#F2495C] border-[#F2495C]/60'
-                : isWarning
-                ? 'bg-[#232427] text-[#FF9830] border-[#FF9830]/60'
-                : 'bg-[#1D1D1F] text-gray-300 border-[#33353A]'
-            }`}
+                  ? 'bg-gray-800 text-gray-400 border-gray-700'
+                  : isRemediating
+                    ? 'bg-[#232427] text-[#3C8BCE] border-[#3C8BCE]/60'
+                    : isCritical
+                      ? 'bg-[#232427] text-[#F2495C] border-[#F2495C]/60'
+                      : isWarning
+                        ? 'bg-[#232427] text-[#FF9830] border-[#FF9830]/60'
+                        : 'bg-[#121114] text-gray-300 border-[#33353A]'
+              }`}
           >
             {isUnconnected ? <AlertTriangle className="w-3.5 h-3.5" /> : <Icon className="w-3.5 h-3.5" />}
           </div>
@@ -133,7 +130,7 @@ export const CustomGraphNode = memo(({ data, selected }: { data: CustomNodeData;
         </div>
       ) : (
         /* Real-time Telemetry Metrics */
-        <div className="grid grid-cols-2 gap-1 text-sm text-gray-200 bg-[#1D1D1F] p-1.5 rounded border border-[#33353A] mb-1.5">
+        <div className="grid grid-cols-2 gap-1 text-sm text-gray-200 bg-[#121114] p-1.5 rounded border border-[#33353A] mb-1.5">
           <div className="flex items-center justify-between min-w-0 px-1">
             <span className="font-sans text-sm text-gray-400">CPU</span>
             <span className={`font-mono text-sm ${data.cpu && data.cpu > 80 ? 'text-[#F2495C] font-semibold' : 'text-gray-300'}`}>

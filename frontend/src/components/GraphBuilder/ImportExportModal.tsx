@@ -213,30 +213,27 @@ nodes:
         <div className="p-4 border-b border-[#33353A] flex items-center justify-between">
           <div className="flex items-center space-x-2">
             <h2 className="text-base font-semibold text-white">Topology Management</h2>
-            <div className="flex bg-[#1D1D1F] border border-[#33353A] rounded p-0.5 space-x-1 ml-4 text-sm">
+            <div className="flex bg-[#121114] border border-[#33353A] rounded p-0.5 space-x-1 ml-4 text-sm">
               <button
                 onClick={() => setActiveTab('import')}
-                className={`px-3 py-1 rounded text-sm font-semibold flex items-center space-x-1.5 transition-colors ${
-                  activeTab === 'import' ? 'bg-[#3C8BCE] text-white' : 'text-gray-400 hover:text-white'
-                }`}
+                className={`px-3 py-1 rounded text-sm font-semibold flex items-center space-x-1.5 transition-colors ${activeTab === 'import' ? 'bg-[#3C8BCE] text-white' : 'text-gray-400 hover:text-white'
+                  }`}
               >
                 <Upload className="w-3.5 h-3.5" />
                 <span>Import & Dry-Run</span>
               </button>
               <button
                 onClick={() => setActiveTab('export')}
-                className={`px-3 py-1 rounded text-sm font-semibold flex items-center space-x-1.5 transition-colors ${
-                  activeTab === 'export' ? 'bg-[#3C8BCE] text-white' : 'text-gray-400 hover:text-white'
-                }`}
+                className={`px-3 py-1 rounded text-sm font-semibold flex items-center space-x-1.5 transition-colors ${activeTab === 'export' ? 'bg-[#3C8BCE] text-white' : 'text-gray-400 hover:text-white'
+                  }`}
               >
                 <Download className="w-3.5 h-3.5" />
                 <span>Export</span>
               </button>
               <button
                 onClick={() => setActiveTab('history')}
-                className={`px-3 py-1 rounded text-sm font-semibold flex items-center space-x-1.5 transition-colors ${
-                  activeTab === 'history' ? 'bg-[#3C8BCE] text-white' : 'text-gray-400 hover:text-white'
-                }`}
+                className={`px-3 py-1 rounded text-sm font-semibold flex items-center space-x-1.5 transition-colors ${activeTab === 'history' ? 'bg-[#3C8BCE] text-white' : 'text-gray-400 hover:text-white'
+                  }`}
               >
                 <History className="w-3.5 h-3.5" />
                 <span>Version History</span>
@@ -253,7 +250,7 @@ nodes:
           {/* TAB 1: IMPORT */}
           {activeTab === 'import' && (
             <div className="space-y-4">
-              <div className="bg-[#1D1D1F] border border-[#33353A] p-3 rounded text-gray-400 text-sm">
+              <div className="bg-[#121114] border border-[#33353A] p-3 rounded text-gray-400 text-sm">
                 <span className="font-semibold text-white">Dry-Run Guaranteed:</span> Paste your topology definition below. Aegis will compute and preview all graph additions, changes, and removals before committing them to the live control plane.
               </div>
 
@@ -290,7 +287,7 @@ nodes:
                   value={importText}
                   onChange={(e) => setImportText(e.target.value)}
                   placeholder={`version: "1.0"\nnodes:\n  - id: "api-gateway"\n    dependencies: ["service-a", "service-b"]\n  - id: "service-a"\n    dependencies: ["database"]\n  - id: "service-b"\n    dependencies: ["database"]`}
-                  className="w-full bg-[#1D1D1F] border border-[#33353A] rounded p-3 font-mono text-sm text-gray-200 focus:outline-none focus:border-[#3C8BCE]"
+                  className="w-full bg-[#121114] border border-[#33353A] rounded p-3 font-mono text-sm text-gray-200 focus:outline-none focus:border-[#3C8BCE]"
                 />
               </div>
 
@@ -331,7 +328,7 @@ nodes:
 
               {/* Dry-Run Diff Preview */}
               {dryRunDiff && (
-                <div className="mt-4 p-4 rounded bg-[#1D1D1F] border border-[#33353A] space-y-3">
+                <div className="mt-4 p-4 rounded bg-[#121114] border border-[#33353A] space-y-3">
                   <h3 className="font-semibold text-white flex items-center space-x-2">
                     <span>Dry-Run Diff Preview</span>
                     <span className="text-sm bg-[#232427] text-[#3C8BCE] border border-[#3C8BCE]/40 px-2 py-0.5 rounded font-mono">
@@ -397,9 +394,8 @@ nodes:
                     <button
                       key={fmt}
                       onClick={() => setExportFormat(fmt)}
-                      className={`px-3 py-1 rounded text-sm font-mono font-semibold uppercase transition-colors ${
-                        exportFormat === fmt ? 'bg-[#3C8BCE] text-white' : 'bg-[#1D1D1F] border border-[#33353A] text-gray-400'
-                      }`}
+                      className={`px-3 py-1 rounded text-sm font-mono font-semibold uppercase transition-colors ${exportFormat === fmt ? 'bg-[#3C8BCE] text-white' : 'bg-[#121114] border border-[#33353A] text-gray-400'
+                        }`}
                     >
                       {fmt}
                     </button>
@@ -432,7 +428,7 @@ nodes:
                 rows={12}
                 readOnly
                 value={exportLoading ? 'Loading export...' : exportContent}
-                className="w-full bg-[#1D1D1F] border border-[#33353A] rounded p-3 font-mono text-sm text-gray-300 focus:outline-none select-all"
+                className="w-full bg-[#121114] border border-[#33353A] rounded p-3 font-mono text-sm text-gray-300 focus:outline-none select-all"
               />
             </div>
           )}
@@ -449,7 +445,7 @@ nodes:
               ) : versions.length === 0 ? (
                 <div className="py-8 text-center text-gray-500">No previous versions found.</div>
               ) : (
-                <div className="divide-y divide-[#33353A] border border-[#33353A] rounded overflow-hidden bg-[#1D1D1F]">
+                <div className="divide-y divide-[#33353A] border border-[#33353A] rounded overflow-hidden bg-[#121114]">
                   {versions.map((ver) => (
                     <div key={ver.id || ver.version} className="p-3.5 flex items-center justify-between hover:bg-[#232427] transition-colors">
                       <div>

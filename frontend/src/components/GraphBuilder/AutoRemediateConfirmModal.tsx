@@ -67,7 +67,7 @@ export const AutoRemediateConfirmModal: React.FC<AutoRemediateConfirmModalProps>
         {/* Body content */}
         <div className="p-5 space-y-4 text-sm">
           {/* Target Service Info */}
-          <div className="p-3 rounded bg-[#1D1D1F] border border-[#33353A] space-y-1.5">
+          <div className="p-3 rounded bg-[#121114] border border-[#33353A] space-y-1.5">
             <div className="flex justify-between">
               <span className="text-gray-400">Target Service:</span>
               <span className="font-mono font-semibold text-white">{service.name} ({service.id})</span>
@@ -137,7 +137,7 @@ export const AutoRemediateConfirmModal: React.FC<AutoRemediateConfirmModalProps>
         </div>
 
         {/* Footer */}
-        <div className="p-4 bg-[#1D1D1F] border-t border-[#33353A] flex items-center justify-end space-x-3">
+        <div className="p-4 bg-[#121114] border-t border-[#33353A] flex items-center justify-end space-x-3">
           <button
             type="button"
             onClick={onClose}
