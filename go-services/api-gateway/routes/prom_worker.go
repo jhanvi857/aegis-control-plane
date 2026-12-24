@@ -353,7 +353,7 @@ func (w *PrometheusWorker) scrapeAndIngest() {
 		if err != nil {
 			continue
 		}
-		parser := expfmt.TextParser{}
+		parser := expfmt.NewTextParser(model.UTF8Validation)
 		families, err := parser.TextToMetricFamilies(resp.Body)
 		_ = resp.Body.Close()
 		if err != nil {

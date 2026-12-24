@@ -104,7 +104,7 @@ func AuthMiddleware(store storage.Store) func(http.Handler) http.Handler {
 			}
 
 			// Machine API Key path
-			if strings.HasPrefix(token, "aegis_ak_") {
+			if strings.HasPrefix(token, "aegis_ak_") || strings.HasPrefix(token, "aegis_app_") {
 				h := sha256.Sum256([]byte(token))
 				keyHash := hex.EncodeToString(h[:])
 				apiKey, err := store.GetAPIKeyByHash(r.Context(), keyHash)
