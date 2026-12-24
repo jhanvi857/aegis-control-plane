@@ -31,14 +31,14 @@ export const Connections: React.FC = () => {
 
   const otel = config
     ? [
-        `OTEL_EXPORTER_OTLP_ENDPOINT=${config.otlpHttpEndpoint}`,
-        'OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf',
-        'OTEL_SERVICE_NAME=<any-name>',
-        'OTEL_TRACES_EXPORTER=otlp',
-        'OTEL_METRICS_EXPORTER=otlp',
-        'OTEL_METRIC_EXPORT_INTERVAL=10000',
-        'OTEL_RESOURCE_ATTRIBUTES=service.namespace=<optional>,deployment.environment=<optional>',
-      ].join('\n')
+      `OTEL_EXPORTER_OTLP_ENDPOINT=${config.otlpHttpEndpoint}`,
+      'OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf',
+      'OTEL_SERVICE_NAME=<any-name>',
+      'OTEL_TRACES_EXPORTER=otlp',
+      'OTEL_METRICS_EXPORTER=otlp',
+      'OTEL_METRIC_EXPORT_INTERVAL=10000',
+      'OTEL_RESOURCE_ATTRIBUTES=service.namespace=<optional>,deployment.environment=<optional>',
+    ].join('\n')
     : '';
 
   const updateService = (index: number, patch: Partial<AppService>) =>
@@ -81,22 +81,20 @@ export const Connections: React.FC = () => {
           <button
             type="button"
             onClick={() => setActiveTab('otel')}
-            className={`px-3 py-1.5 rounded text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE] ${
-              activeTab === 'otel'
+            className={`px-3 py-1.5 rounded text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE] ${activeTab === 'otel'
                 ? 'bg-[#232427] text-[#3C8BCE] border border-[#3C8BCE]/50'
                 : 'text-[#9CA3AF] hover:text-[#E5E7EB]'
-            }`}
+              }`}
           >
             Telemetry Intake
           </button>
           <button
             type="button"
             onClick={() => setActiveTab('register')}
-            className={`px-3 py-1.5 rounded text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE] ${
-              activeTab === 'register'
+            className={`px-3 py-1.5 rounded text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE] ${activeTab === 'register'
                 ? 'bg-[#232427] text-[#3C8BCE] border border-[#3C8BCE]/50'
                 : 'text-[#9CA3AF] hover:text-[#E5E7EB]'
-            }`}
+              }`}
           >
             Register Application
           </button>
@@ -183,38 +181,38 @@ export const Connections: React.FC = () => {
                     value={service.id}
                     onChange={(e) => updateService(index, { id: e.target.value })}
                     placeholder="service id"
-                    className="rounded bg-[#1D1D1F] border border-[#33353A] px-2.5 py-1.5 text-sm font-mono text-[#E5E7EB] placeholder-[#9CA3AF] focus:outline-none focus:border-[#3C8BCE]"
+                    className="rounded bg-[#121114] border border-[#33353A] px-2.5 py-1.5 text-sm font-mono text-[#E5E7EB] placeholder-[#9CA3AF] focus:outline-none focus:border-[#3C8BCE]"
                   />
                   <input
                     required
                     value={service.name}
                     onChange={(e) => updateService(index, { name: e.target.value })}
                     placeholder="service name"
-                    className="rounded bg-[#1D1D1F] border border-[#33353A] px-2.5 py-1.5 text-sm text-[#E5E7EB] placeholder-[#9CA3AF] focus:outline-none focus:border-[#3C8BCE]"
+                    className="rounded bg-[#121114] border border-[#33353A] px-2.5 py-1.5 text-sm text-[#E5E7EB] placeholder-[#9CA3AF] focus:outline-none focus:border-[#3C8BCE]"
                   />
                   <input
                     value={service.base_url || ''}
                     onChange={(e) => updateService(index, { base_url: e.target.value })}
                     placeholder="https://service.example.com"
-                    className="rounded bg-[#1D1D1F] border border-[#33353A] px-2.5 py-1.5 text-sm font-mono text-[#E5E7EB] placeholder-[#9CA3AF] focus:outline-none focus:border-[#3C8BCE]"
+                    className="rounded bg-[#121114] border border-[#33353A] px-2.5 py-1.5 text-sm font-mono text-[#E5E7EB] placeholder-[#9CA3AF] focus:outline-none focus:border-[#3C8BCE]"
                   />
                   <input
                     value={service.health_url || ''}
                     onChange={(e) => updateService(index, { health_url: e.target.value })}
                     placeholder="/health"
-                    className="rounded bg-[#1D1D1F] border border-[#33353A] px-2.5 py-1.5 text-sm font-mono text-[#E5E7EB] placeholder-[#9CA3AF] focus:outline-none focus:border-[#3C8BCE]"
+                    className="rounded bg-[#121114] border border-[#33353A] px-2.5 py-1.5 text-sm font-mono text-[#E5E7EB] placeholder-[#9CA3AF] focus:outline-none focus:border-[#3C8BCE]"
                   />
                   <input
                     value={service.environment || ''}
                     onChange={(e) => updateService(index, { environment: e.target.value })}
                     placeholder="environment (e.g. production)"
-                    className="rounded bg-[#1D1D1F] border border-[#33353A] px-2.5 py-1.5 text-sm text-[#E5E7EB] placeholder-[#9CA3AF] focus:outline-none focus:border-[#3C8BCE]"
+                    className="rounded bg-[#121114] border border-[#33353A] px-2.5 py-1.5 text-sm text-[#E5E7EB] placeholder-[#9CA3AF] focus:outline-none focus:border-[#3C8BCE]"
                   />
                   <input
                     value={service.provider || ''}
                     onChange={(e) => updateService(index, { provider: e.target.value })}
                     placeholder="provider / region"
-                    className="rounded bg-[#1D1D1F] border border-[#33353A] px-2.5 py-1.5 text-sm text-[#E5E7EB] placeholder-[#9CA3AF] focus:outline-none focus:border-[#3C8BCE]"
+                    className="rounded bg-[#121114] border border-[#33353A] px-2.5 py-1.5 text-sm text-[#E5E7EB] placeholder-[#9CA3AF] focus:outline-none focus:border-[#3C8BCE]"
                   />
                 </div>
               ))}
@@ -262,7 +260,7 @@ export const Connections: React.FC = () => {
 
             <button
               type="submit"
-              className="rounded bg-[#3C8BCE] hover:bg-[#4E99D9] px-4 py-2 text-sm font-semibold text-[#1D1D1F] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE]"
+              className="rounded bg-[#3C8BCE] hover:bg-[#4E99D9] px-4 py-2 text-sm font-semibold text-[#121114] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE]"
             >
               Register application
             </button>
@@ -307,7 +305,7 @@ const Snippet: React.FC<{
         <span>{copied ? 'Copied' : 'Copy'}</span>
       </button>
     </div>
-    <pre className="text-sm font-mono text-[#9CA3AF] whitespace-pre-wrap overflow-x-auto bg-[#1D1D1F] border border-[#33353A] rounded p-3">
+    <pre className="text-sm font-mono text-[#9CA3AF] whitespace-pre-wrap overflow-x-auto bg-[#121114] border border-[#33353A] rounded p-3">
       {value}
     </pre>
   </section>

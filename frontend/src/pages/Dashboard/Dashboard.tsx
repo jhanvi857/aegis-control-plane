@@ -350,7 +350,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
 
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm text-[#E5E7EB] divide-y divide-[#33353A]">
-            <thead className="bg-[#1D1D1F] text-sm font-medium text-[#9CA3AF]">
+            <thead className="bg-[#121114] text-sm font-medium text-[#9CA3AF]">
               <tr>
                 <th className="px-4 py-3 font-medium">Time</th>
                 <th className="px-3 py-3 font-medium">Type</th>

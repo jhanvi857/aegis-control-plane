@@ -30,12 +30,12 @@ export const Onboarding: React.FC = () => {
         <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Application name (or system_name from YAML)" className="w-full rounded bg-[#232427] border border-[#33353A] p-2 text-white" />
         {!topologyYaml.trim() && services.map((service, index) => (
           <div key={index} className="grid grid-cols-2 gap-2 rounded border border-[#33353A] p-3">
-            <input required value={service.id} onChange={(e) => update(index, { id: e.target.value })} placeholder="service id" className="rounded bg-[#1D1D1F] p-2 text-white" />
-            <input required value={service.name} onChange={(e) => update(index, { name: e.target.value })} placeholder="service name" className="rounded bg-[#1D1D1F] p-2 text-white" />
-            <input value={service.base_url || ''} onChange={(e) => update(index, { base_url: e.target.value })} placeholder="https://service.example.com" className="rounded bg-[#1D1D1F] p-2 text-white" />
-            <input value={service.health_url || ''} onChange={(e) => update(index, { health_url: e.target.value })} placeholder="/health" className="rounded bg-[#1D1D1F] p-2 text-white" />
-            <input value={service.environment || ''} onChange={(e) => update(index, { environment: e.target.value })} placeholder="production" className="rounded bg-[#1D1D1F] p-2 text-white" />
-            <input value={service.provider || ''} onChange={(e) => update(index, { provider: e.target.value })} placeholder="provider / region" className="rounded bg-[#1D1D1F] p-2 text-white" />
+            <input required value={service.id} onChange={(e) => update(index, { id: e.target.value })} placeholder="service id" className="rounded bg-[#121114] p-2 text-white" />
+            <input required value={service.name} onChange={(e) => update(index, { name: e.target.value })} placeholder="service name" className="rounded bg-[#121114] p-2 text-white" />
+            <input value={service.base_url || ''} onChange={(e) => update(index, { base_url: e.target.value })} placeholder="https://service.example.com" className="rounded bg-[#121114] p-2 text-white" />
+            <input value={service.health_url || ''} onChange={(e) => update(index, { health_url: e.target.value })} placeholder="/health" className="rounded bg-[#121114] p-2 text-white" />
+            <input value={service.environment || ''} onChange={(e) => update(index, { environment: e.target.value })} placeholder="production" className="rounded bg-[#121114] p-2 text-white" />
+            <input value={service.provider || ''} onChange={(e) => update(index, { provider: e.target.value })} placeholder="provider / region" className="rounded bg-[#121114] p-2 text-white" />
           </div>
         ))}
         {!topologyYaml.trim() && <button type="button" onClick={() => setServices([...services, emptyService()])} className="text-sm text-pink-300">+ Add service</button>}

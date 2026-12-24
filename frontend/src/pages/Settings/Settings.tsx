@@ -33,22 +33,20 @@ export const Settings: React.FC = () => {
           <button
             type="button"
             onClick={() => setActiveTab('general')}
-            className={`px-3 py-1 rounded text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE] ${
-              activeTab === 'general'
+            className={`px-3 py-1 rounded text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE] ${activeTab === 'general'
                 ? 'bg-[#232427] text-[#3C8BCE]'
                 : 'text-[#9CA3AF] hover:text-[#E5E7EB]'
-            }`}
+              }`}
           >
             General
           </button>
           <button
             type="button"
             onClick={() => setActiveTab('permissions')}
-            className={`px-3 py-1 rounded text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE] ${
-              activeTab === 'permissions'
+            className={`px-3 py-1 rounded text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE] ${activeTab === 'permissions'
                 ? 'bg-[#232427] text-[#3C8BCE]'
                 : 'text-[#9CA3AF] hover:text-[#E5E7EB]'
-            }`}
+              }`}
           >
             Permissions
           </button>
@@ -72,7 +70,7 @@ export const Settings: React.FC = () => {
                 type="text"
                 value={apiUrl}
                 onChange={(e) => setApiUrl(e.target.value)}
-                className="w-full bg-[#1D1D1F] border border-[#33353A] rounded p-2 font-mono text-sm text-[#E5E7EB] focus:outline-none focus:border-[#3C8BCE]"
+                className="w-full bg-[#121114] border border-[#33353A] rounded p-2 font-mono text-sm text-[#E5E7EB] focus:outline-none focus:border-[#3C8BCE]"
               />
               <p className="text-sm text-[#9CA3AF] mt-1">
                 Used for fetching historical metrics, service details, ML predictions, and executing recovery actions.
@@ -87,7 +85,7 @@ export const Settings: React.FC = () => {
                 type="text"
                 value={wsUrl}
                 onChange={(e) => setWsUrl(e.target.value)}
-                className="w-full bg-[#1D1D1F] border border-[#33353A] rounded p-2 font-mono text-sm text-[#E5E7EB] focus:outline-none focus:border-[#3C8BCE]"
+                className="w-full bg-[#121114] border border-[#33353A] rounded p-2 font-mono text-sm text-[#E5E7EB] focus:outline-none focus:border-[#3C8BCE]"
               />
               <p className="text-sm text-[#9CA3AF] mt-1">
                 Streams telemetry metrics ticks into the control plane state store.
@@ -109,16 +107,14 @@ export const Settings: React.FC = () => {
                 role="switch"
                 aria-checked={demoModeEnabled}
                 onClick={() => setDemoModeEnabled(!demoModeEnabled)}
-                className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE] ${
-                  demoModeEnabled
+                className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE] ${demoModeEnabled
                     ? 'bg-[#3C8BCE] border-[#3C8BCE]'
-                    : 'bg-[#1D1D1F] border-[#33353A]'
-                }`}
+                    : 'bg-[#121114] border-[#33353A]'
+                  }`}
               >
                 <span
-                  className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-[#E5E7EB] transition-transform mt-[1px] ${
-                    demoModeEnabled ? 'translate-x-4 bg-[#1D1D1F]' : 'translate-x-0.5'
-                  }`}
+                  className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-[#E5E7EB] transition-transform mt-[1px] ${demoModeEnabled ? 'translate-x-4 bg-[#121114]' : 'translate-x-0.5'
+                    }`}
                 />
               </button>
             </div>
@@ -145,7 +141,7 @@ export const Settings: React.FC = () => {
           <div className="pt-3 border-t border-[#33353A] flex items-center justify-between">
             <button
               onClick={resetDemoState}
-              className="flex items-center space-x-1.5 px-3.5 py-1.5 bg-[#1D1D1F] hover:bg-[#2A2B2F] text-[#E5E7EB] border border-[#33353A] rounded text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE]"
+              className="flex items-center space-x-1.5 px-3.5 py-1.5 bg-[#121114] hover:bg-[#2A2B2F] text-[#E5E7EB] border border-[#33353A] rounded text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE]"
             >
               <RotateCcw className="w-3.5 h-3.5 text-[#9CA3AF]" />
               <span>RESET STATE</span>
@@ -153,7 +149,7 @@ export const Settings: React.FC = () => {
 
             <button
               onClick={handleSave}
-              className="flex items-center space-x-1.5 px-4 py-1.5 bg-[#3C8BCE] hover:bg-[#4E99D9] text-[#1D1D1F] rounded text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE]"
+              className="flex items-center space-x-1.5 px-4 py-1.5 bg-[#3C8BCE] hover:bg-[#4E99D9] text-[#121114] rounded text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE]"
             >
               {saved ? (
                 <>

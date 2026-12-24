@@ -37,7 +37,7 @@ export const Permissions: React.FC = () => {
           <select
             value={selected?.id || ''}
             onChange={(e) => setSelected(apps.find((app) => app.id === e.target.value) || null)}
-            className="rounded bg-[#1D1D1F] border border-[#33353A] px-3 py-1.5 text-sm text-[#E5E7EB] focus:outline-none focus:border-[#3C8BCE]"
+            className="rounded bg-[#121114] border border-[#33353A] px-3 py-1.5 text-sm text-[#E5E7EB] focus:outline-none focus:border-[#3C8BCE]"
           >
             <option value="">Select application</option>
             {apps.map((app) => (
@@ -77,7 +77,7 @@ const PermissionRow: React.FC<{
         <select
           value={mode}
           onChange={(e) => setMode(e.target.value as AppService['mode'])}
-          className="rounded bg-[#1D1D1F] border border-[#33353A] px-2.5 py-1.5 text-sm text-[#E5E7EB] focus:outline-none focus:border-[#3C8BCE]"
+          className="rounded bg-[#121114] border border-[#33353A] px-2.5 py-1.5 text-sm text-[#E5E7EB] focus:outline-none focus:border-[#3C8BCE]"
         >
           <option value="observe">Observe</option>
           <option value="recommend">Recommend</option>
@@ -106,7 +106,7 @@ const PermissionRow: React.FC<{
       </div>
       <button
         onClick={() => onSave(service, mode, allowed)}
-        className="rounded bg-[#3C8BCE] hover:bg-[#4E99D9] px-3 py-1.5 text-sm font-semibold text-[#1D1D1F] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE]"
+        className="rounded bg-[#3C8BCE] hover:bg-[#4E99D9] px-3 py-1.5 text-sm font-semibold text-[#121114] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE]"
       >
         Save permissions
       </button>

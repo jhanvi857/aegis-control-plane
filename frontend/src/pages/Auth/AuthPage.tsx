@@ -36,7 +36,7 @@ export const AuthPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#1D1D1F] text-[#E5E7EB] flex flex-col justify-center items-center px-4 py-8 font-sans">
+    <div className="min-h-screen bg-[#121114] text-[#E5E7EB] flex flex-col justify-center items-center px-4 py-8 font-sans">
       {/* Brand Header */}
       <div className="mb-6 text-center">
         <div className="inline-flex items-center justify-center p-3 bg-[#232427] border border-[#33353A] rounded mb-3">
@@ -58,18 +58,17 @@ export const AuthPage: React.FC = () => {
       {/* Main Auth Card */}
       <div className="w-full max-w-md bg-[#232427] border border-[#33353A] rounded p-6 sm:p-8">
         {/* Sign In vs Sign Up Tabs */}
-        <div className="flex p-1 bg-[#1D1D1F] border border-[#33353A] rounded mb-5">
+        <div className="flex p-1 bg-[#121114] border border-[#33353A] rounded mb-5">
           <button
             type="button"
             onClick={() => {
               setIsSignUp(false);
               clearError();
             }}
-            className={`flex-1 py-1.5 text-sm font-semibold rounded transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE] ${
-              !isSignUp
-                ? 'bg-[#3C8BCE] text-[#1D1D1F]'
+            className={`flex-1 py-1.5 text-sm font-semibold rounded transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE] ${!isSignUp
+                ? 'bg-[#3C8BCE] text-[#121114]'
                 : 'text-[#9CA3AF] hover:text-[#E5E7EB]'
-            }`}
+              }`}
           >
             Sign In
           </button>
@@ -79,11 +78,10 @@ export const AuthPage: React.FC = () => {
               setIsSignUp(true);
               clearError();
             }}
-            className={`flex-1 py-1.5 text-sm font-semibold rounded transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE] ${
-              isSignUp
-                ? 'bg-[#3C8BCE] text-[#1D1D1F]'
+            className={`flex-1 py-1.5 text-sm font-semibold rounded transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE] ${isSignUp
+                ? 'bg-[#3C8BCE] text-[#121114]'
                 : 'text-[#9CA3AF] hover:text-[#E5E7EB]'
-            }`}
+              }`}
           >
             Create Operator Account
           </button>
@@ -112,7 +110,7 @@ export const AuthPage: React.FC = () => {
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="e.g. Alex Vance"
-                  className="w-full bg-[#1D1D1F] border border-[#33353A] focus:border-[#3C8BCE] rounded pl-9 pr-3 py-2 text-sm text-[#E5E7EB] placeholder-[#9CA3AF]/60 outline-none transition-colors"
+                  className="w-full bg-[#121114] border border-[#33353A] focus:border-[#3C8BCE] rounded pl-9 pr-3 py-2 text-sm text-[#E5E7EB] placeholder-[#9CA3AF]/60 outline-none transition-colors"
                 />
               </div>
             </div>
@@ -130,7 +128,7 @@ export const AuthPage: React.FC = () => {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="operator@aegis.io"
-                className="w-full bg-[#1D1D1F] border border-[#33353A] focus:border-[#3C8BCE] rounded pl-9 pr-3 py-2 text-sm text-[#E5E7EB] placeholder-[#9CA3AF]/60 outline-none transition-colors"
+                className="w-full bg-[#121114] border border-[#33353A] focus:border-[#3C8BCE] rounded pl-9 pr-3 py-2 text-sm text-[#E5E7EB] placeholder-[#9CA3AF]/60 outline-none transition-colors"
               />
             </div>
           </div>
@@ -147,7 +145,7 @@ export const AuthPage: React.FC = () => {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••••••"
-                className="w-full bg-[#1D1D1F] border border-[#33353A] focus:border-[#3C8BCE] rounded pl-9 pr-3 py-2 text-sm text-[#E5E7EB] placeholder-[#9CA3AF]/60 outline-none transition-colors"
+                className="w-full bg-[#121114] border border-[#33353A] focus:border-[#3C8BCE] rounded pl-9 pr-3 py-2 text-sm text-[#E5E7EB] placeholder-[#9CA3AF]/60 outline-none transition-colors"
               />
             </div>
           </div>
@@ -155,7 +153,7 @@ export const AuthPage: React.FC = () => {
           <button
             type="submit"
             disabled={isLoading}
-            className="w-full py-2.5 px-4 bg-[#3C8BCE] hover:bg-[#4E99D9] text-[#1D1D1F] rounded text-sm font-semibold uppercase tracking-wider transition-colors flex items-center justify-center space-x-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE]"
+            className="w-full py-2.5 px-4 bg-[#3C8BCE] hover:bg-[#4E99D9] text-[#121114] rounded text-sm font-semibold uppercase tracking-wider transition-colors flex items-center justify-center space-x-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE]"
           >
             {isLoading ? (
               <>
