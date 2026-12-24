@@ -372,7 +372,7 @@ export const Recovery: React.FC = () => {
             <select
               value={selectedTargetId}
               onChange={(e) => setSelectedTargetId(e.target.value)}
-              className="bg-[#1D1D1F] border border-[#33353A] text-gray-200 text-sm rounded px-2.5 py-1 focus:outline-none focus:border-[#3C8BCE]"
+              className="bg-[#121114] border border-[#33353A] text-gray-200 text-sm rounded px-2.5 py-1 focus:outline-none focus:border-[#3C8BCE]"
             >
               <option value="">All Anomalous Services</option>
               {services.map((svc) => (
@@ -488,7 +488,7 @@ export const Recovery: React.FC = () => {
                         disabled={executingActionId === act.id}
                         className={`w-full py-1.5 rounded text-sm font-semibold border transition-all ${executingActionId === act.id
                           ? 'bg-[#3C8BCE] text-white border-[#3C8BCE]'
-                          : 'bg-[#1D1D1F] hover:bg-[#2A2B2F] text-[#3C8BCE] border border-[#3C8BCE]'
+                          : 'bg-[#121114] hover:bg-[#2A2B2F] text-[#3C8BCE] border border-[#3C8BCE]'
                           }`}
                       >
                         {executingActionId === act.id ? 'EXECUTING...' : 'DISPATCH ACTION'}

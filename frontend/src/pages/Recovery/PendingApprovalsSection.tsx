@@ -45,7 +45,7 @@ export const PendingApprovalsSection: React.FC<PendingApprovalsSectionProps> = (
             return (
               <div
                 key={plan.id}
-                className="p-3 bg-[#1D1D1F] border border-[#33353A] rounded flex flex-wrap items-center justify-between gap-3 text-sm"
+                className="p-3 bg-[#121114] border border-[#33353A] rounded flex flex-wrap items-center justify-between gap-3 text-sm"
               >
                 <div className="space-y-0.5">
                   <div className="flex items-center space-x-2">
@@ -76,7 +76,7 @@ export const PendingApprovalsSection: React.FC<PendingApprovalsSectionProps> = (
                       <button
                         onClick={() => onApprove(plan.id, plan.targetServiceId, plan.actionType)}
                         disabled={loadingApprovalId === plan.id}
-                        className="px-3 py-1 rounded text-sm font-semibold bg-[#3C8BCE] hover:bg-[#4E99D9] text-[#1D1D1F] transition-colors flex items-center space-x-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE]"
+                        className="px-3 py-1 rounded text-sm font-semibold bg-[#3C8BCE] hover:bg-[#4E99D9] text-[#121114] transition-colors flex items-center space-x-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3C8BCE]"
                       >
                         {loadingApprovalId === plan.id ? (
                           <Loader2 className="w-3.5 h-3.5 animate-spin" />

@@ -29,15 +29,15 @@ export const RecoveryHistorySection: React.FC<RecoveryHistorySectionProps> = ({
               item.status === 'Verified' || item.status === 'Completed'
                 ? 'bg-[#73BF69]'
                 : item.status === 'Verifying'
-                ? 'bg-[#FF9830]'
-                : item.status === 'RolledBack'
-                ? 'bg-[#9CA3AF]'
-                : 'bg-[#F2495C]';
+                  ? 'bg-[#FF9830]'
+                  : item.status === 'RolledBack'
+                    ? 'bg-[#9CA3AF]'
+                    : 'bg-[#F2495C]';
 
             return (
               <div
                 key={item.id}
-                className="p-2.5 bg-[#1D1D1F] border border-[#33353A] rounded flex flex-wrap items-center justify-between gap-2 text-sm"
+                className="p-2.5 bg-[#121114] border border-[#33353A] rounded flex flex-wrap items-center justify-between gap-2 text-sm"
               >
                 <div className="flex items-center space-x-3">
                   <span className="font-mono text-[#9CA3AF] text-sm">{item.timestamp}</span>
