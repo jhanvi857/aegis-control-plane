@@ -90,6 +90,19 @@ func AgentResultHandler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, `{"error":"failed to record result"}`, http.StatusInternalServerError)
 		return
 	}
+	if executions, listErr := GetAuthStore().ListRecoveryExecutions(r.Context(), 500); listErr == nil {
+		executionStatus := "AgentFailed"
+		if status == "SUCCEEDED" {
+			executionStatus = "AgentSucceeded"
+		}
+		completedAt := time.Now().UTC()
+		for _, execution := range executions {
+			if execution == nil || execution.ID != action.ID || execution.Status != "Queued" {
+				continue
+			}
+			_ = GetAuthStore().UpdateRecoveryExecution(r.Context(), &storage.RecoveryExecution{ID: execution.ID, Status: executionStatus, CompletedAt: &completedAt})
+		}
+	}
 	actor := caller.Email
 	LogAudit(r, "agent.action.result", action.ServiceID, action.RiskLevel, action.ApprovedBy, "action="+action.Action, status, "reported_by="+actor)
 	_ = json.NewEncoder(w).Encode(map[string]interface{}{"accepted": true, "state": status})

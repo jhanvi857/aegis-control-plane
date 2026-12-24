@@ -75,8 +75,8 @@ func validateServiceInput(svc *storage.TopologyService) error {
 
 	if svc.RecoveryBinding != nil {
 		executor := strings.ToLower(strings.TrimSpace(svc.RecoveryBinding.Executor))
-		if executor != "" && executor != "webhook" && executor != "docker" {
-			return fmt.Errorf("invalid recovery executor '%s': must be webhook or docker", svc.RecoveryBinding.Executor)
+		if executor != "" && executor != "webhook" && executor != "docker" && executor != "agent" {
+			return fmt.Errorf("invalid recovery executor '%s': must be webhook, docker, or agent", svc.RecoveryBinding.Executor)
 		}
 		if executor == "webhook" {
 			if strings.TrimSpace(svc.RecoveryBinding.BaseURL) == "" {
@@ -98,7 +98,7 @@ func validateServiceInput(svc *storage.TopologyService) error {
 		}
 		for _, a := range svc.RecoveryBinding.AllowedActions {
 			aLower := strings.ToLower(strings.TrimSpace(a))
-			if aLower != "scale" && aLower != "restart" && aLower != "increase_pool" && aLower != "flush_cache" && aLower != "reroute" {
+			if aLower != "scale" && aLower != "scale_up" && aLower != "restart" && aLower != "increase_pool" && aLower != "flush_cache" && aLower != "reroute" {
 				return fmt.Errorf("invalid recovery allowed action '%s'", a)
 			}
 		}
