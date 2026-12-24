@@ -51,6 +51,12 @@ class ServiceDetector:
         history_limit: int = 120,
         robust_z_threshold: float = 4.0,
         service_rules: Optional[Mapping[str, Mapping[str, SignalRule]]] = None,
+        memory_leak_min_points: int = 20,
+        memory_leak_min_increase: float = 20.0,
+        memory_leak_min_r_squared: float = 0.8,
+        memory_leak_support_signals: Optional[Iterable[str]] = None,
+        memory_leak_support_min_increase: float = 0.1,
+        memory_leak_history_limit: int = 1200,
     ) -> None:
         if min_baseline_samples < 2 or history_limit < min_baseline_samples:
             raise ValueError("history_limit must be >= min_baseline_samples >= 2")
@@ -61,13 +67,25 @@ class ServiceDetector:
         self.history_limit = history_limit
         self.robust_z_threshold = robust_z_threshold
         self.service_rules = {str(service): dict(rules) for service, rules in (service_rules or {}).items()}
+        if memory_leak_min_points < 3 or memory_leak_min_increase <= 0 or not 0 <= memory_leak_min_r_squared <= 1:
+            raise ValueError("invalid memory leak trend settings")
+        self.memory_leak_min_points = memory_leak_min_points
+        self.memory_leak_min_increase = memory_leak_min_increase
+        self.memory_leak_min_r_squared = memory_leak_min_r_squared
         self._metric_mapping = self._load_metric_mapping()
+        self.memory_leak_support_signals = {self._canonical_name(x, self._metric_mapping) for x in (memory_leak_support_signals or ())}
+        self.memory_leak_support_min_increase = memory_leak_support_min_increase
         self._history: Dict[tuple[str, str], Deque[tuple[datetime, float]]] = defaultdict(
             lambda: deque(maxlen=self.history_limit)
         )
         self._last_result: Dict[str, Dict[str, Any]] = {}
         self._anomaly_onset: Dict[str, datetime] = {}
         self._breach_streak: Dict[tuple[str, str], tuple[datetime, int]] = {}
+        if memory_leak_history_limit < memory_leak_min_points:
+            raise ValueError("memory_leak_history_limit must be >= memory_leak.min_points")
+        self.memory_leak_history_limit = memory_leak_history_limit
+        self._memory_trend: Dict[str, Deque[tuple[datetime, float]]] = defaultdict(lambda: deque(maxlen=self.memory_leak_history_limit))
+        self._support_trend: Dict[tuple[str, str], Deque[tuple[datetime, float]]] = defaultdict(lambda: deque(maxlen=self.memory_leak_history_limit))
 
     @classmethod
     def from_yaml(cls, path: str | Path) -> "ServiceDetector":
@@ -115,6 +133,12 @@ class ServiceDetector:
             history_limit=int(config.get("history_limit", 120)),
             robust_z_threshold=float(config.get("robust_z_threshold", 4.0)),
             service_rules=service_rules,
+            memory_leak_min_points=int(config.get("memory_leak", {}).get("min_points", 20)),
+            memory_leak_min_increase=float(config.get("memory_leak", {}).get("min_increase", 20.0)),
+            memory_leak_min_r_squared=float(config.get("memory_leak", {}).get("min_r_squared", 0.8)),
+            memory_leak_support_signals=config.get("memory_leak", {}).get("support_signals", ()),
+            memory_leak_support_min_increase=float(config.get("memory_leak", {}).get("support_min_increase", 0.1)),
+            memory_leak_history_limit=int(config.get("memory_leak", {}).get("history_limit", max(1200, int(config.get("memory_leak", {}).get("min_points", 20))))),
         )
 
     def observe(
@@ -139,6 +163,32 @@ class ServiceDetector:
                     "signals_observed": [], "signals_missing": sorted(self.rules)}
 
         rules = {**self.rules, **self.service_rules.get(service_id, {})}
+        raw_memory = next((raw for raw in values if self._canonical_name(str(raw), self._metric_mapping) == "memory_usage"), None)
+        if raw_memory is not None:
+            try:
+                memory_value = float(values[raw_memory])
+                if math.isfinite(memory_value):
+                    memory_history = self._memory_trend[service_id]
+                    if memory_history and memory_history[-1][0] == end:
+                        memory_history[-1] = (end, memory_value)
+                    elif not memory_history or memory_history[-1][0] < end:
+                        memory_history.append((end, memory_value))
+            except (TypeError, ValueError):
+                pass
+        for support_name in self.memory_leak_support_signals:
+            raw_support = next((raw for raw in values if self._canonical_name(str(raw), self._metric_mapping) == support_name), None)
+            if raw_support is None:
+                continue
+            try:
+                support_value = float(values[raw_support])
+                support_series = self._support_trend[(service_id, support_name)]
+                if math.isfinite(support_value):
+                    if support_series and support_series[-1][0] == end:
+                        support_series[-1] = (end, support_value)
+                    elif not support_series or support_series[-1][0] < end:
+                        support_series.append((end, support_value))
+            except (TypeError, ValueError):
+                pass
         evidence = []
         breached = []
         valid_signal_observed = False
@@ -235,8 +285,55 @@ class ServiceDetector:
             "signals_observed": sorted(k for k in values if self._canonical_name(k, self._metric_mapping) in rules),
             "signals_missing": sorted(set(rules) - {self._canonical_name(k, self._metric_mapping) for k in values}),
         }
+        leak = self._memory_leak_evidence(service_id, values, rules)
+        if leak:
+            result["memory_leak"] = leak
         self._last_result[service_id] = result
         return result
+
+    def _memory_leak_evidence(self, service_id, values, rules):
+        series = list(self._memory_trend[service_id])
+        if len(series) < self.memory_leak_min_points:
+            return None
+        ys = [value for _, value in series]
+        xs = [stamp.timestamp() for stamp, _ in series]
+        x0 = xs[0]
+        xs = [x - x0 for x in xs]
+        xbar, ybar = statistics.mean(xs), statistics.mean(ys)
+        denom = sum((x - xbar) ** 2 for x in xs)
+        if denom <= 0:
+            return None
+        slope = sum((x - xbar) * (y - ybar) for x, y in zip(xs, ys)) / denom
+        predicted = [ybar + slope * (x - xbar) for x in xs]
+        total = sum((y - ybar) ** 2 for y in ys)
+        residual = sum((y - p) ** 2 for y, p in zip(ys, predicted))
+        r_squared = 1.0 - residual / total if total > 0 else 0.0
+        increase = ys[-1] - ys[0]
+        supporting = []
+        for name in self.memory_leak_support_signals:
+            raw_support = next((raw for raw in values if self._canonical_name(str(raw), self._metric_mapping) == name), None)
+            value = values.get(raw_support) if raw_support is not None else None
+            support_series = list(self._support_trend[(service_id, name)])
+            if value is None or len(support_series) < 2:
+                continue
+            support_values = [sample for _, sample in support_series]
+            support_baseline = statistics.median(support_values[:-1])
+            try:
+                numeric_value = float(value)
+            except (TypeError, ValueError):
+                continue
+            if math.isfinite(numeric_value) and numeric_value - support_baseline >= self.memory_leak_support_min_increase:
+                supporting.append(name)
+        if increase < self.memory_leak_min_increase or r_squared < self.memory_leak_min_r_squared:
+            return None
+        memory_rule = rules.get("memory_usage")
+        if memory_rule is None:
+            return None
+        limit = memory_rule.threshold
+        seconds_to_limit = max(0.0, (limit - ys[-1]) / slope) if slope > 0 else None
+        return {"status": "warning" if supporting else "info", "points": len(ys), "increase": round(increase, 3), "r_squared": round(r_squared, 4),
+                "supporting_signals": supporting, "estimated_time_to_limit_seconds": round(seconds_to_limit, 1) if seconds_to_limit is not None else None,
+                "limit": limit, "slope_per_second": round(slope, 6)}
 
     @staticmethod
     def _load_metric_mapping(mapping_path: Optional[str | Path] = None) -> Dict[str, str]:
