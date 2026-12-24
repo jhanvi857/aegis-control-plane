@@ -50,7 +50,7 @@ export const WizardStepRecovery: React.FC<WizardStepRecoveryProps> = ({
 }) => {
   return (
     <div className="space-y-4">
-      <div className="p-3 bg-[#1D1D1F] border border-[#33353A] rounded text-[#9CA3AF]">
+      <div className="p-3 bg-[#121114] border border-[#33353A] rounded text-[#9CA3AF]">
         <span className="font-semibold text-[#E5E7EB]">Optional Recovery Binding:</span> Configure a public customer webhook. Aegis calls it server-side only after the approval gate. Services without a recovery binding remain strictly{' '}
         <span className="text-[#FF9830] font-medium">Observe-Only</span>.
       </div>
@@ -66,7 +66,7 @@ export const WizardStepRecovery: React.FC<WizardStepRecoveryProps> = ({
       </label>
 
       {hasRecovery && (
-        <div className="p-4 rounded bg-[#1D1D1F] border border-[#33353A] space-y-3.5">
+        <div className="p-4 rounded bg-[#121114] border border-[#33353A] space-y-3.5">
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block text-[#E5E7EB] font-semibold mb-1">Target Runtime</label>
@@ -150,11 +150,10 @@ export const WizardStepRecovery: React.FC<WizardStepRecoveryProps> = ({
               {RECOVERY_ACTION_OPTIONS.map((act) => (
                 <label
                   key={act.id}
-                  className={`p-2.5 rounded border flex items-start space-x-2 cursor-pointer transition-colors ${
-                    allowedActions.includes(act.id)
+                  className={`p-2.5 rounded border flex items-start space-x-2 cursor-pointer transition-colors ${allowedActions.includes(act.id)
                       ? 'bg-[#232427] border-[#3C8BCE] text-[#E5E7EB]'
                       : 'bg-[#232427] border-[#33353A] text-[#9CA3AF]'
-                  }`}
+                    }`}
                 >
                   <input
                     type="checkbox"

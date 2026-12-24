@@ -231,13 +231,13 @@ export const ServiceWizardModal: React.FC<ServiceWizardModalProps> = ({
       const telemetrySource = editService && !testResult?.success ? undefined : buildTelemetrySource();
       const recoveryBinding: RecoveryBinding | undefined = hasRecovery
         ? {
-            runtime: recoveryRuntime,
-            target: recoveryTarget.trim() || `${namespace}/${id}`,
-            executor: recoveryExecutor,
-            baseUrl: recoveryBaseUrl.trim(),
-            authToken: recoveryAuthToken.trim() || undefined,
-            allowedActions,
-          }
+          runtime: recoveryRuntime,
+          target: recoveryTarget.trim() || `${namespace}/${id}`,
+          executor: recoveryExecutor,
+          baseUrl: recoveryBaseUrl.trim(),
+          authToken: recoveryAuthToken.trim() || undefined,
+          allowedActions,
+        }
         : undefined;
 
       const payload: TopologyServiceItem = {
@@ -302,7 +302,7 @@ docker run -d \\
         </div>
 
         {/* Wizard Steps Stepper */}
-        <div className="px-6 py-2.5 bg-[#1D1D1F] border-b border-[#33353A] flex items-center justify-between text-sm">
+        <div className="px-6 py-2.5 bg-[#121114] border-b border-[#33353A] flex items-center justify-between text-sm">
           {[
             { num: 1, label: 'Basics' },
             { num: 2, label: 'Telemetry Source' },
@@ -315,22 +315,20 @@ docker run -d \\
               onClick={() => {
                 if (s.num < step || (id && name)) setStep(s.num);
               }}
-              className={`flex items-center space-x-1.5 cursor-pointer select-none ${
-                step === s.num
+              className={`flex items-center space-x-1.5 cursor-pointer select-none ${step === s.num
                   ? 'text-[#3C8BCE] font-semibold'
                   : step > s.num
-                  ? 'text-emerald-400 font-medium'
-                  : 'text-gray-400'
-              }`}
+                    ? 'text-emerald-400 font-medium'
+                    : 'text-gray-400'
+                }`}
             >
               <div
-                className={`w-5 h-5 rounded-full flex items-center justify-center text-sm font-bold ${
-                  step === s.num
+                className={`w-5 h-5 rounded-full flex items-center justify-center text-sm font-bold ${step === s.num
                     ? 'bg-[#3C8BCE] text-white'
                     : step > s.num
-                    ? 'bg-emerald-600 text-white'
-                    : 'bg-[#33353A] text-gray-400'
-                }`}
+                      ? 'bg-emerald-600 text-white'
+                      : 'bg-[#33353A] text-gray-400'
+                  }`}
               >
                 {step > s.num ? <Check className="w-3 h-3 text-white" /> : s.num}
               </div>
@@ -390,11 +388,10 @@ docker run -d \\
                         setSourceType(t.id as any);
                         setTestResult(null);
                       }}
-                      className={`p-3 rounded border text-left transition-all ${
-                        sourceType === t.id
+                      className={`p-3 rounded border text-left transition-all ${sourceType === t.id
                           ? 'bg-[#232427] border-[#3C8BCE] text-white ring-1 ring-[#3C8BCE]'
-                          : 'bg-[#1D1D1F] border-[#33353A] text-gray-400 hover:text-gray-200'
-                      }`}
+                          : 'bg-[#121114] border-[#33353A] text-gray-400 hover:text-gray-200'
+                        }`}
                     >
                       <div className="font-semibold text-sm text-gray-200">{t.label}</div>
                       <div className="text-sm text-gray-400 mt-0.5">{t.desc}</div>
@@ -405,7 +402,7 @@ docker run -d \\
 
               {/* Source-specific configuration */}
               {sourceType === 'prometheus' && (
-                <div className="space-y-3 p-3.5 rounded bg-[#1D1D1F] border border-[#33353A]">
+                <div className="space-y-3 p-3.5 rounded bg-[#121114] border border-[#33353A]">
                   <div>
                     <label className="block text-gray-300 font-semibold mb-1">Prometheus Base URL *</label>
                     <input
@@ -490,7 +487,7 @@ docker run -d \\
               )}
 
               {sourceType === 'kubernetes' && (
-                <div className="space-y-3 p-3.5 rounded bg-[#1D1D1F] border border-[#33353A]">
+                <div className="space-y-3 p-3.5 rounded bg-[#121114] border border-[#33353A]">
                   <div className="grid grid-cols-2 gap-3">
                     <div>
                       <label className="block text-gray-300 font-semibold mb-1">Kubernetes Namespace *</label>
@@ -529,7 +526,7 @@ docker run -d \\
               )}
 
               {sourceType === 'agent_push' && (
-                <div className="space-y-3 p-3.5 rounded bg-[#1D1D1F] border border-[#33353A]">
+                <div className="space-y-3 p-3.5 rounded bg-[#121114] border border-[#33353A]">
                   <div>
                     <label className="block text-gray-300 font-semibold mb-1">Issued Ingestion API Key</label>
                     <div className="flex items-center space-x-2">
@@ -586,11 +583,10 @@ docker run -d \\
 
                 {testResult && (
                   <div
-                    className={`p-3 rounded text-sm border ${
-                      testResult.success
+                    className={`p-3 rounded text-sm border ${testResult.success
                         ? 'bg-[#232427] border-emerald-900/60 text-emerald-200'
                         : 'bg-[#232427] border-[#F2495C] text-[#F2495C]'
-                    }`}
+                      }`}
                   >
                     <div className="flex items-center space-x-2 font-semibold">
                       {testResult.success ? (
@@ -703,13 +699,12 @@ docker run -d \\
                       onClick={() => {
                         if (!isDisabled) setMonitoringMode(m.id as any);
                       }}
-                      className={`p-3.5 rounded border transition-all ${
-                        isDisabled
-                          ? 'opacity-40 cursor-not-allowed bg-[#1D1D1F] border-[#33353A]'
+                      className={`p-3.5 rounded border transition-all ${isDisabled
+                          ? 'opacity-40 cursor-not-allowed bg-[#121114] border-[#33353A]'
                           : isSelected
-                          ? 'bg-[#232427] border-[#3C8BCE] text-white ring-1 ring-[#3C8BCE] cursor-pointer'
-                          : 'bg-[#1D1D1F] border-[#33353A] text-gray-300 hover:border-gray-600 cursor-pointer'
-                      }`}
+                            ? 'bg-[#232427] border-[#3C8BCE] text-white ring-1 ring-[#3C8BCE] cursor-pointer'
+                            : 'bg-[#121114] border-[#33353A] text-gray-300 hover:border-gray-600 cursor-pointer'
+                        }`}
                     >
                       <div className="flex items-center justify-between">
                         <div className="flex items-center space-x-2">
@@ -753,7 +748,7 @@ docker run -d \\
         </div>
 
         {/* Wizard Footer Navigation */}
-        <div className="p-4 bg-[#1D1D1F] border-t border-[#33353A] flex items-center justify-between">
+        <div className="p-4 bg-[#121114] border-t border-[#33353A] flex items-center justify-between">
           <div>
             {step > 1 && (
               <button

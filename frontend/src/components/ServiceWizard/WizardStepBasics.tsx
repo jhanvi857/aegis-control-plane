@@ -50,7 +50,7 @@ export const WizardStepBasics: React.FC<WizardStepBasicsProps> = ({
             value={id}
             onChange={(e) => setId(e.target.value.toLowerCase().replace(/[^a-z0-9-_]/g, ''))}
             placeholder="order-processor"
-            className="w-full bg-[#1D1D1F] border border-[#33353A] rounded px-3 py-1.5 text-sm text-[#E5E7EB] focus:outline-none focus:border-[#3C8BCE] disabled:opacity-50 font-mono"
+            className="w-full bg-[#121114] border border-[#33353A] rounded px-3 py-1.5 text-sm text-[#E5E7EB] focus:outline-none focus:border-[#3C8BCE] disabled:opacity-50 font-mono"
           />
         </div>
         <div>
@@ -60,7 +60,7 @@ export const WizardStepBasics: React.FC<WizardStepBasicsProps> = ({
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="Order Processing Service"
-            className="w-full bg-[#1D1D1F] border border-[#33353A] rounded px-3 py-1.5 text-sm text-[#E5E7EB] focus:outline-none focus:border-[#3C8BCE]"
+            className="w-full bg-[#121114] border border-[#33353A] rounded px-3 py-1.5 text-sm text-[#E5E7EB] focus:outline-none focus:border-[#3C8BCE]"
           />
         </div>
       </div>
@@ -73,7 +73,7 @@ export const WizardStepBasics: React.FC<WizardStepBasicsProps> = ({
             value={namespace}
             onChange={(e) => setNamespace(e.target.value)}
             placeholder="default"
-            className="w-full bg-[#1D1D1F] border border-[#33353A] rounded px-3 py-1.5 text-sm text-[#E5E7EB] focus:outline-none focus:border-[#3C8BCE]"
+            className="w-full bg-[#121114] border border-[#33353A] rounded px-3 py-1.5 text-sm text-[#E5E7EB] focus:outline-none focus:border-[#3C8BCE]"
           />
         </div>
         <div>
@@ -81,7 +81,7 @@ export const WizardStepBasics: React.FC<WizardStepBasicsProps> = ({
           <select
             value={tier}
             onChange={(e) => setTier(e.target.value)}
-            className="w-full bg-[#1D1D1F] border border-[#33353A] rounded px-3 py-1.5 text-sm text-[#E5E7EB] focus:outline-none focus:border-[#3C8BCE]"
+            className="w-full bg-[#121114] border border-[#33353A] rounded px-3 py-1.5 text-sm text-[#E5E7EB] focus:outline-none focus:border-[#3C8BCE]"
           >
             <option value="tier-1">Tier 1 — Mission Critical</option>
             <option value="tier-2">Tier 2 — Standard Service</option>
@@ -93,7 +93,7 @@ export const WizardStepBasics: React.FC<WizardStepBasicsProps> = ({
           <select
             value={type}
             onChange={(e) => setType(e.target.value)}
-            className="w-full bg-[#1D1D1F] border border-[#33353A] rounded px-3 py-1.5 text-sm text-[#E5E7EB] focus:outline-none focus:border-[#3C8BCE]"
+            className="w-full bg-[#121114] border border-[#33353A] rounded px-3 py-1.5 text-sm text-[#E5E7EB] focus:outline-none focus:border-[#3C8BCE]"
           >
             <option value="service">Microservice</option>
             <option value="gateway">API Gateway</option>
@@ -112,7 +112,7 @@ export const WizardStepBasics: React.FC<WizardStepBasicsProps> = ({
             value={owner}
             onChange={(e) => setOwner(e.target.value)}
             placeholder="platform-team@company.internal"
-            className="w-full bg-[#1D1D1F] border border-[#33353A] rounded px-3 py-1.5 text-sm text-[#E5E7EB] focus:outline-none focus:border-[#3C8BCE]"
+            className="w-full bg-[#121114] border border-[#33353A] rounded px-3 py-1.5 text-sm text-[#E5E7EB] focus:outline-none focus:border-[#3C8BCE]"
           />
         </div>
         <div>
@@ -122,7 +122,7 @@ export const WizardStepBasics: React.FC<WizardStepBasicsProps> = ({
             value={tagsStr}
             onChange={(e) => setTagsStr(e.target.value)}
             placeholder="api, grpc, core"
-            className="w-full bg-[#1D1D1F] border border-[#33353A] rounded px-3 py-1.5 text-sm text-[#E5E7EB] focus:outline-none focus:border-[#3C8BCE]"
+            className="w-full bg-[#121114] border border-[#33353A] rounded px-3 py-1.5 text-sm text-[#E5E7EB] focus:outline-none focus:border-[#3C8BCE]"
           />
         </div>
       </div>
@@ -134,7 +134,7 @@ export const WizardStepBasics: React.FC<WizardStepBasicsProps> = ({
           value={description}
           onChange={(e) => setDescription(e.target.value)}
           placeholder="Core business service component processing inbound requests"
-          className="w-full bg-[#1D1D1F] border border-[#33353A] rounded px-3 py-1.5 text-sm text-[#E5E7EB] focus:outline-none focus:border-[#3C8BCE]"
+          className="w-full bg-[#121114] border border-[#33353A] rounded px-3 py-1.5 text-sm text-[#E5E7EB] focus:outline-none focus:border-[#3C8BCE]"
         />
       </div>
     </div>

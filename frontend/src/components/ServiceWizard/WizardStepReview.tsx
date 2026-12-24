@@ -31,7 +31,7 @@ export const WizardStepReview: React.FC<WizardStepReviewProps> = ({
 }) => {
   return (
     <div className="space-y-3.5">
-      <div className="p-4 rounded bg-[#1D1D1F] border border-[#33353A] space-y-2 text-sm">
+      <div className="p-4 rounded bg-[#121114] border border-[#33353A] space-y-2 text-sm">
         <h3 className="font-semibold text-[#E5E7EB] text-sm border-b border-[#33353A] pb-2">
           Service Configuration Review
         </h3>
