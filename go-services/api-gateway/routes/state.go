@@ -63,6 +63,8 @@ type Microservice struct {
 	ObservedSignals    []string                 `json:"observedSignals,omitempty"`
 	SignalLastSeen     map[string]time.Time     `json:"signalLastSeen,omitempty"`
 	BreachStreaks      map[string]int           `json:"-"`
+	LastBreachAt       time.Time                `json:"-"`
+	HeldStatus         string                   `json:"-"`
 	AlertReason        string                   `json:"-"`
 	BreachCount        int                      `json:"breachCount,omitempty"`
 	MonitoringMode     string                   `json:"monitoringMode,omitempty"`

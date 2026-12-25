@@ -37,8 +37,6 @@ type PrometheusWorker struct {
 	stopCh     chan struct{}
 	mu         sync.Mutex
 	running    bool
-	prevTotals map[string]float64
-	prevErrors map[string]float64
 	httpClient *http.Client
 	targets    []string
 	metricMap  map[string]string
@@ -64,8 +62,6 @@ func InitPrometheusWorker() {
 			GlobalPromWorker = &PrometheusWorker{
 				promURL:    promURL,
 				stopCh:     make(chan struct{}),
-				prevTotals: make(map[string]float64),
-				prevErrors: make(map[string]float64),
 				httpClient: &http.Client{Timeout: 3 * time.Second},
 				targets:    targets,
 				metricMap:  loadMetricMappings(strings.TrimSpace(os.Getenv("AEGIS_METRIC_MAPPING_FILE"))),
@@ -156,8 +152,10 @@ func (w *PrometheusWorker) pollAndIngest() {
 	}
 
 	lagMap := w.queryMetric("consumer_lag")
-	err5xxMap := w.queryMetric(`http_requests_total{status=~"5.."}`)
-	totalReqMap := w.queryMetric("http_requests_total")
+	// Count requests over 1m so a slow Prometheus scrape cannot make a
+	// 2s poll look like "no traffic".
+	err5xxMap := w.queryMetric(`sum by (job) (increase(http_requests_total{status=~"5.."}[1m]))`)
+	totalReqMap := w.queryMetric(`sum by (job) (increase(http_requests_total[1m]))`)
 	latencyMap := w.queryMetric(`max by (job) (histogram_quantile(0.95, sum by (job, path, le) (rate(http_request_duration_seconds_bucket[2m])))) * 1000`)
 
 	var batch []IngestMetricItem
@@ -171,35 +169,16 @@ func (w *PrometheusWorker) pollAndIngest() {
 		if latencyMs, ok := latencyMap[svc]; ok {
 			observed["latency"] = latencyMs
 		}
-		currErr5xx := err5xxMap[svc]
-		currTotals := totalReqMap[svc]
-
-		// Delta error rate computation
-		errorRate := 0.0
-		prevTot, hasPrevTot := w.prevTotals[svc]
-		prevErr := w.prevErrors[svc]
-		deltaTot := currTotals - prevTot
-		hasRequestWindow := hasPrevTot && deltaTot >= 20
-		if hasRequestWindow {
-			deltaErr := math.Max(0, currErr5xx-prevErr)
-			errorRate = math.Min(1.0, deltaErr/deltaTot)
-			observed["error_rate"] = errorRate
+		if total := totalReqMap[svc]; total >= 20 {
+			observed["error_rate"] = math.Min(1.0, err5xxMap[svc]/total)
 		}
-		w.prevTotals[svc] = currTotals
-		w.prevErrors[svc] = currErr5xx
 
-		status := "unknown"
-
+		// Empty status lets the ingest policy decide health from the signals.
+		status := ""
 		if !isUp {
 			status = "offline"
-		} else if !hasRequestWindow {
+		} else if len(observed) == 0 {
 			status = "unknown"
-		} else if errorRate >= 2*getIncidentGateConfig().ErrorThreshold || observed["latency"] >= 2*getIncidentGateConfig().LatencyThreshold {
-			status = "critical"
-		} else if errorRate >= getIncidentGateConfig().ErrorThreshold {
-			status = "degraded"
-		} else if len(observed) > 0 {
-			status = "healthy"
 		}
 
 		batch = append(batch, IngestMetricItem{

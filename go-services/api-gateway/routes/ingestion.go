@@ -71,6 +71,23 @@ func policyStatus(svc *Microservice, cfg IncidentGateConfig) string {
 	return "healthy"
 }
 
+// incidentHold is how long a service stays unhealthy after its last breach.
+const incidentHold = 15 * time.Second
+
+// holdStatus stops one good sample from closing an incident.
+func holdStatus(svc *Microservice, status string, now time.Time) string {
+	switch status {
+	case "degraded", "critical":
+		svc.HeldStatus, svc.LastBreachAt = status, now
+	case "healthy", "unknown":
+		if svc.HeldStatus != "" && now.Sub(svc.LastBreachAt) < incidentHold {
+			return svc.HeldStatus
+		}
+		svc.HeldStatus = ""
+	}
+	return status
+}
+
 type IngestSpanItem struct {
 	TraceID            string                 `json:"traceId"`
 	SpanID             string                 `json:"spanId"`
@@ -628,13 +645,14 @@ func IngestMetricsBatch(ctx context.Context, metrics []IngestMetricItem) int {
 		}
 		// Source labels are advisory only; offline is an explicit reachability result.
 		if m.Status == "offline" {
+			svc.HeldStatus = ""
 			svc.Status = "offline"
 		} else if m.Source == "prom" && m.Status == "unknown" {
-			svc.Status = "unknown"
+			svc.Status = holdStatus(svc, "unknown", arrivalTime)
 		} else if svc.DataStatus != "fresh" {
-			svc.Status = "unknown"
+			svc.Status = holdStatus(svc, "unknown", arrivalTime)
 		} else {
-			svc.Status = policyStatus(svc, getIncidentGateConfig())
+			svc.Status = holdStatus(svc, policyStatus(svc, getIncidentGateConfig()), arrivalTime)
 		}
 
 		// Append metric history point

@@ -8,6 +8,7 @@ import (
 	"math"
 	"net/http"
 	"os"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -158,7 +159,9 @@ func ComputePredictionOutput() PredictionOutput {
 
 	// 2. Derive Candidate Target strictly from anomalous telemetry (NO simulator leakage)
 	var targetServiceID string
+	var incidentGroupIDs []string
 	highestDev := 0.0
+	devScores := make(map[string]float64)
 
 	for _, id := range freshServiceIDs {
 		svc := State.Services[id]
@@ -195,9 +198,23 @@ func ComputePredictionOutput() PredictionOutput {
 			dev += (float64(svc.ActiveThreads) / float64(cfg.ActiveThreadsThreshold)) * 2.0
 		}
 
+		// A held incident keeps its target even when this sample looks fine.
+		if dev == 0 && (svc.Status == "degraded" || svc.Status == "critical") {
+			dev = 1
+		}
+
+		if dev > 0 {
+			devScores[id] = dev
+		}
 		if dev > highestDev {
 			highestDev = dev
 			targetServiceID = id
+		}
+	}
+	if len(devScores) > 0 {
+		if rootID, groupIDs := pickDeepestUnhealthyRoot(devScores, State.Services); rootID != "" {
+			targetServiceID = rootID
+			incidentGroupIDs = groupIDs
 		}
 	}
 	for _, fault := range State.ActiveFaults {
@@ -239,6 +256,9 @@ func ComputePredictionOutput() PredictionOutput {
 				if State.NodeBreachCounts[id] >= cfg.MinWindows {
 					hasSustainedBreach = true
 				}
+			} else if svc.HeldStatus != "" && time.Since(svc.LastBreachAt) < incidentHold && State.NodeBreachCounts[id] >= cfg.MinWindows {
+				anyNodeBreached = true
+				hasSustainedBreach = true
 			} else {
 				State.NodeBreachCounts[id] = 0
 			}
@@ -665,6 +685,23 @@ func ComputePredictionOutput() PredictionOutput {
 		blastRadius = append(blastRadius, chosenRootCauseID)
 		seenBlast := map[string]bool{chosenRootCauseID: true}
 
+		for _, memberID := range incidentGroupIDs {
+			if !seenBlast[memberID] {
+				seenBlast[memberID] = true
+				blastRadius = append(blastRadius, memberID)
+				depETA := int64(-1)
+				if eta, ok := etaByNode[memberID]; ok {
+					depETA = eta
+				}
+				affectedNodes = append(affectedNodes, AffectedNodeInfo{
+					NodeID:      memberID,
+					HopDistance: 1,
+					ETASeconds:  depETA,
+					RiskScore:   perNodeScores[memberID],
+				})
+			}
+		}
+
 		if rcSvc, ok := State.Services[chosenRootCauseID]; ok {
 			for _, dep := range rcSvc.Dependencies {
 				if !seenBlast[dep] {
@@ -906,4 +943,151 @@ func GetPredictionHistoryHandler(w http.ResponseWriter, r *http.Request) {
 
 func PredictHandler(w http.ResponseWriter, r *http.Request) {
 	GetLatestPredictionHandler(w, r)
+}
+
+// pickDeepestUnhealthyRoot groups dependent unhealthy services into connected
+// components over caller -> dependency edges, picks the highest-severity group,
+// and returns the deepest unhealthy dependency as root along with all group members.
+func pickDeepestUnhealthyRoot(devScores map[string]float64, services map[string]*Microservice) (string, []string) {
+	if len(devScores) == 0 {
+		return "", nil
+	}
+
+	nodes := make([]string, 0, len(devScores))
+	for id := range devScores {
+		nodes = append(nodes, id)
+	}
+	sort.Strings(nodes)
+
+	directed := make(map[string][]string, len(nodes))
+	undirected := make(map[string][]string, len(nodes))
+	for _, id := range nodes {
+		svc := services[id]
+		if svc == nil {
+			continue
+		}
+		for _, dep := range svc.Dependencies {
+			if dep == id || devScores[dep] <= 0 {
+				continue
+			}
+			directed[id] = append(directed[id], dep)
+			undirected[id] = append(undirected[id], dep)
+			undirected[dep] = append(undirected[dep], id)
+		}
+	}
+
+	// Find connected components of unhealthy dependent services.
+	visited := make(map[string]bool, len(nodes))
+	var bestComp []string
+	bestMaxDev := -1.0
+	bestSumDev := -1.0
+
+	for _, start := range nodes {
+		if visited[start] {
+			continue
+		}
+		queue := []string{start}
+		visited[start] = true
+		var comp []string
+		maxDev := 0.0
+		sumDev := 0.0
+		for len(queue) > 0 {
+			curr := queue[0]
+			queue = queue[1:]
+			comp = append(comp, curr)
+			if devScores[curr] > maxDev {
+				maxDev = devScores[curr]
+			}
+			sumDev += devScores[curr]
+			for _, nb := range undirected[curr] {
+				if !visited[nb] {
+					visited[nb] = true
+					queue = append(queue, nb)
+				}
+			}
+		}
+		sort.Strings(comp)
+		if maxDev > bestMaxDev || (maxDev == bestMaxDev && sumDev > bestSumDev) {
+			bestMaxDev = maxDev
+			bestSumDev = sumDev
+			bestComp = comp
+		}
+	}
+
+	if len(bestComp) == 0 {
+		return "", nil
+	}
+	if len(bestComp) == 1 {
+		return bestComp[0], bestComp
+	}
+
+	inComp := make(map[string]bool, len(bestComp))
+	inDeg := make(map[string]int, len(bestComp))
+	for _, id := range bestComp {
+		inComp[id] = true
+	}
+	for _, id := range bestComp {
+		for _, dep := range directed[id] {
+			if inComp[dep] {
+				inDeg[dep]++
+			}
+		}
+	}
+
+	// Compute longest simple-path depth from callers (cycle-safe).
+	maxDepth := make(map[string]int, len(bestComp))
+	var dfsDepth func(curr string, depth int, path map[string]bool)
+	dfsDepth = func(curr string, depth int, path map[string]bool) {
+		if depth > maxDepth[curr] {
+			maxDepth[curr] = depth
+		}
+		for _, dep := range directed[curr] {
+			if !inComp[dep] || path[dep] {
+				continue
+			}
+			path[dep] = true
+			dfsDepth(dep, depth+1, path)
+			delete(path, dep)
+		}
+	}
+	for _, id := range bestComp {
+		if inDeg[id] == 0 {
+			dfsDepth(id, 0, map[string]bool{id: true})
+		}
+	}
+
+	// Prefer leaf unhealthy dependencies (deepest in caller -> dependency chain).
+	rootID := ""
+	bestDepth := -1
+	bestRootDev := -1.0
+	for _, id := range bestComp {
+		hasUnhealthyDep := false
+		for _, dep := range directed[id] {
+			if inComp[dep] {
+				hasUnhealthyDep = true
+				break
+			}
+		}
+		if hasUnhealthyDep {
+			continue
+		}
+		d := maxDepth[id]
+		if d > bestDepth || (d == bestDepth && devScores[id] > bestRootDev) {
+			bestDepth = d
+			bestRootDev = devScores[id]
+			rootID = id
+		}
+	}
+
+	// Fallback for cycles with no leaf: pick highest-deviation node in the component.
+	if rootID == "" {
+		for _, id := range bestComp {
+			if devScores[id] > bestRootDev {
+				bestRootDev = devScores[id]
+				rootID = id
+			}
+		}
+	}
+
+	return rootID, bestComp
 }
