@@ -34,7 +34,7 @@ export const ServiceCard: React.FC<ServiceCardProps> = ({
     degraded: 'WARNING',
     critical: 'CRITICAL',
     remediating: 'REMEDIATING',
-    unknown: service.dataStatus === 'stale' ? 'STALE' : 'UNKNOWN',
+    unknown: service.dataStatus === 'stale' ? 'STALE' : 'IDLE',
     offline: 'OFFLINE',
     failed: 'OFFLINE',
     stale: 'STALE',

@@ -40,7 +40,7 @@ export const TopologyDetailDrawer: React.FC<TopologyDetailDrawerProps> = ({
         ? 'Warning'
         : health === 'healthy'
           ? 'Healthy'
-          : 'Unknown';
+          : 'Idle';
 
   const sinceRaw =
     service.lastSeen ||

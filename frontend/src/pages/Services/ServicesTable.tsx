@@ -190,7 +190,7 @@ export const ServicesTable: React.FC<ServicesTableProps> = ({
                     {svc.status === 'unknown' || svc.status === 'no_data' || svc.status === 'unconnected' ? (
                       <span className="inline-flex items-center gap-1.5 text-sm text-[#9CA3AF]">
                         <span className="w-2 h-2 rounded-full bg-[#9CA3AF]" />
-                        <span>{svc.status === 'unknown' ? 'Unknown' : 'No data'}</span>
+                        <span>{svc.status === 'unknown' ? 'Idle' : 'No data'}</span>
                       </span>
                     ) : svc.status === 'offline' ? (
                       <span className="inline-flex items-center gap-1.5 text-sm text-[#9CA3AF]">

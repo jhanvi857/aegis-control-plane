@@ -103,7 +103,7 @@ export const TopologyListTable: React.FC<TopologyListTableProps> = ({
                       ? 'Warning'
                       : health === 'healthy'
                         ? 'Healthy'
-                        : 'Unknown';
+                        : 'Idle';
                 const ts = svc.lastSeen || svc.lastTelemetryTime;
 
                 return (

@@ -285,7 +285,7 @@ export const TopologyGraph: React.FC<TopologyGraphProps> = ({
             </span>
             <span className="flex items-center space-x-1.5">
               <span className="w-2 h-2 rounded-full bg-[#9CA3AF]" />
-              <span>Unknown</span>
+              <span>Idle</span>
             </span>
             {rootCauseId && (
               <span className="flex items-center space-x-1.5 text-[#F2495C]">

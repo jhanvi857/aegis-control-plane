@@ -282,7 +282,7 @@ const TopologyPageContent: React.FC = () => {
       { key: 'healthy', label: 'Healthy', count: counts.healthy, dot: 'bg-[#73BF69]' },
       { key: 'warning', label: 'Warning', count: counts.warning, dot: 'bg-[#FF9830]' },
       { key: 'critical', label: 'Critical', count: counts.critical, dot: 'bg-[#F2495C]' },
-      { key: 'unknown', label: 'Unknown', count: counts.unknown, dot: 'bg-[#9CA3AF]' },
+      { key: 'unknown', label: 'Idle', count: counts.unknown, dot: 'bg-[#9CA3AF]' },
     ];
 
   return (
