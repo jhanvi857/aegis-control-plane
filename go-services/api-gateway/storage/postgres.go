@@ -6,10 +6,12 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io/fs"
 	"math"
 	"strings"
 	"time"
 
+	"github.com/aegis/go-services/api-gateway/migrations"
 	_ "github.com/lib/pq"
 )
 
@@ -100,8 +102,12 @@ func (p *PostgresStore) autoMigrate(ctx context.Context) error {
 		payload TEXT,
 		result_status VARCHAR(32) NOT NULL,
 		error_message TEXT,
-		ip_address VARCHAR(64)
+		ip_address VARCHAR(64),
+		previous_hash VARCHAR(64) NOT NULL DEFAULT '',
+		entry_hash VARCHAR(64) NOT NULL DEFAULT ''
 	);
+	ALTER TABLE audit_logs ADD COLUMN IF NOT EXISTS previous_hash VARCHAR(64) NOT NULL DEFAULT '';
+	ALTER TABLE audit_logs ADD COLUMN IF NOT EXISTS entry_hash VARCHAR(64) NOT NULL DEFAULT '';
 	CREATE INDEX IF NOT EXISTS idx_audit_logs_timestamp ON audit_logs(timestamp DESC);
 	CREATE INDEX IF NOT EXISTS idx_audit_logs_actor ON audit_logs(actor_email);
 	CREATE INDEX IF NOT EXISTS idx_audit_logs_action ON audit_logs(action);
@@ -185,8 +191,10 @@ func (p *PostgresStore) autoMigrate(ctx context.Context) error {
 		parameters JSONB,
 		eta_seconds BIGINT NOT NULL DEFAULT 30,
 		created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
-		result_logs TEXT
+		result_logs TEXT,
+		proposed_by VARCHAR(255) NOT NULL DEFAULT ''
 	);
+	ALTER TABLE queued_actions ADD COLUMN IF NOT EXISTS proposed_by VARCHAR(255) NOT NULL DEFAULT '';
 	ALTER TABLE queued_actions ADD COLUMN IF NOT EXISTS eta_seconds BIGINT NOT NULL DEFAULT 30;
 	CREATE INDEX IF NOT EXISTS idx_queued_actions_poll ON queued_actions(app_id, state, expires_at);
 
@@ -237,8 +245,160 @@ func (p *PostgresStore) autoMigrate(ctx context.Context) error {
 	CREATE INDEX IF NOT EXISTS idx_topology_edges_state ON topology_edges(state);
 	CREATE INDEX IF NOT EXISTS idx_topology_edges_source ON topology_edges(source);
 	`
-	_, err := p.db.ExecContext(ctx, schema)
-	return err
+	if _, err := p.db.ExecContext(ctx, schema); err != nil {
+		return err
+	}
+	if err := p.applyEmbeddedMigrations(ctx); err != nil {
+		return err
+	}
+	if err := p.hashLegacySessionIDs(ctx); err != nil {
+		return err
+	}
+	return p.backfillAuditChain(ctx)
+}
+
+func (p *PostgresStore) applyEmbeddedMigrations(ctx context.Context) error {
+	if _, err := p.db.ExecContext(ctx, `CREATE TABLE IF NOT EXISTS aegis_schema_migrations (version VARCHAR(128) PRIMARY KEY, applied_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW())`); err != nil {
+		return fmt.Errorf("create schema migrations table: %w", err)
+	}
+	files, err := migrations.ListSQLFiles()
+	if err != nil {
+		return fmt.Errorf("list embedded migrations: %w", err)
+	}
+	for _, name := range files {
+		rawSQL, err := fs.ReadFile(migrations.FS, name)
+		if err != nil {
+			return fmt.Errorf("read migration %s: %w", name, err)
+		}
+		tx, err := p.db.BeginTx(ctx, nil)
+		if err != nil {
+			return fmt.Errorf("begin migration tx %s: %w", name, err)
+		}
+		if _, err := tx.ExecContext(ctx, `SELECT pg_advisory_xact_lock(70934181)`); err != nil {
+			_ = tx.Rollback()
+			return fmt.Errorf("acquire migration lock %s: %w", name, err)
+		}
+		var applied bool
+		if err := tx.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM aegis_schema_migrations WHERE version=$1)`, name).Scan(&applied); err != nil {
+			_ = tx.Rollback()
+			return fmt.Errorf("check migration %s: %w", name, err)
+		}
+		if !applied {
+			if _, err := tx.ExecContext(ctx, string(rawSQL)); err != nil {
+				_ = tx.Rollback()
+				return fmt.Errorf("apply migration %s: %w", name, err)
+			}
+			if _, err := tx.ExecContext(ctx, `INSERT INTO aegis_schema_migrations(version) VALUES($1)`, name); err != nil {
+				_ = tx.Rollback()
+				return fmt.Errorf("record migration %s: %w", name, err)
+			}
+		}
+		if err := tx.Commit(); err != nil {
+			return fmt.Errorf("commit migration %s: %w", name, err)
+		}
+	}
+	return nil
+}
+
+func (p *PostgresStore) backfillAuditChain(ctx context.Context) error {
+	tx, err := p.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback() }()
+	if _, err := tx.ExecContext(ctx, `SELECT pg_advisory_xact_lock(70934182)`); err != nil {
+		return err
+	}
+	rows, err := tx.QueryContext(ctx, `SELECT id,timestamp,actor_id,actor_email,actor_role,action,COALESCE(target_service_id,''),COALESCE(risk_level,''),COALESCE(approval_status,''),COALESCE(payload,''),result_status,COALESCE(error_message,''),COALESCE(ip_address,''),previous_hash,entry_hash FROM audit_logs ORDER BY id`)
+	if err != nil {
+		return err
+	}
+	type legacyAudit struct{ entry AuditLogEntry }
+	entries := make([]legacyAudit, 0)
+	for rows.Next() {
+		var item legacyAudit
+		if err := rows.Scan(&item.entry.ID, &item.entry.Timestamp, &item.entry.ActorID, &item.entry.ActorEmail, &item.entry.ActorRole, &item.entry.Action, &item.entry.TargetServiceID, &item.entry.RiskLevel, &item.entry.ApprovalStatus, &item.entry.Payload, &item.entry.ResultStatus, &item.entry.ErrorMessage, &item.entry.IPAddress, &item.entry.PreviousHash, &item.entry.EntryHash); err != nil {
+			rows.Close()
+			return err
+		}
+		entries = append(entries, item)
+	}
+	if err := rows.Err(); err != nil {
+		rows.Close()
+		return err
+	}
+	rows.Close()
+	secret := currentAuditSigningSecret()
+	chain := make([]*AuditLogEntry, 0, len(entries))
+	hasStoredHashes := false
+	for i := range entries {
+		chain = append(chain, &entries[i].entry)
+		if entries[i].entry.EntryHash != "" {
+			hasStoredHashes = true
+		}
+	}
+	if hasStoredHashes {
+		if !VerifyAuditChain(chain, secret) {
+			return errors.New("audit chain integrity verification failed")
+		}
+		return tx.Commit()
+	}
+	previous := ""
+	for i := range entries {
+		entry := &entries[i].entry
+		entry.PreviousHash = previous
+		entry.EntryHash = auditEntryHash(entry, secret)
+		if _, err := tx.ExecContext(ctx, `UPDATE audit_logs SET previous_hash=$1,entry_hash=$2 WHERE id=$3`, entry.PreviousHash, entry.EntryHash, entry.ID); err != nil {
+			return err
+		}
+		previous = entry.EntryHash
+	}
+	return tx.Commit()
+}
+
+func (p *PostgresStore) hashLegacySessionIDs(ctx context.Context) error {
+	if _, err := p.db.ExecContext(ctx, `CREATE TABLE IF NOT EXISTS aegis_schema_migrations (version VARCHAR(128) PRIMARY KEY, applied_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW())`); err != nil {
+		return err
+	}
+	tx, err := p.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback() }()
+	var applied bool
+	if err := tx.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM aegis_schema_migrations WHERE version=$1)`, "session-token-hash-v1").Scan(&applied); err != nil {
+		return err
+	}
+	if applied {
+		return tx.Commit()
+	}
+	rows, err := tx.QueryContext(ctx, `SELECT id FROM sessions FOR UPDATE`)
+	if err != nil {
+		return err
+	}
+	ids := make([]string, 0)
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			rows.Close()
+			return err
+		}
+		ids = append(ids, id)
+	}
+	if err := rows.Err(); err != nil {
+		rows.Close()
+		return err
+	}
+	rows.Close()
+	for _, id := range ids {
+		if _, err := tx.ExecContext(ctx, `UPDATE sessions SET id=$1 WHERE id=$2`, HashSessionToken(id), id); err != nil {
+			return err
+		}
+	}
+	if _, err := tx.ExecContext(ctx, `INSERT INTO aegis_schema_migrations(version) VALUES($1)`, "session-token-hash-v1"); err != nil {
+		return err
+	}
+	return tx.Commit()
 }
 
 func (p *PostgresStore) GetUserByEmail(ctx context.Context, email string) (*User, error) {
@@ -374,7 +534,7 @@ func (p *PostgresStore) CreateSession(ctx context.Context, session *Session) err
 	_, err := p.db.ExecContext(ctx, `
 		INSERT INTO sessions (id, user_id, expires_at, revoked_at, created_at)
 		VALUES ($1, $2, $3, $4, $5)
-	`, session.ID, session.UserID, session.ExpiresAt, session.RevokedAt, session.CreatedAt)
+	`, HashSessionToken(session.ID), session.UserID, session.ExpiresAt, session.RevokedAt, session.CreatedAt)
 	return err
 }
 
@@ -385,7 +545,7 @@ func (p *PostgresStore) GetSession(ctx context.Context, token string) (*Session,
 		FROM sessions s
 		JOIN users u ON s.user_id = u.id
 		WHERE s.id = $1
-	`, token)
+	`, HashSessionToken(token))
 
 	var s Session
 	var u User
@@ -409,7 +569,7 @@ func (p *PostgresStore) GetSession(ctx context.Context, token string) (*Session,
 }
 
 func (p *PostgresStore) RevokeSession(ctx context.Context, token string) error {
-	res, err := p.db.ExecContext(ctx, `UPDATE sessions SET revoked_at = NOW() WHERE id = $1 AND revoked_at IS NULL`, token)
+	res, err := p.db.ExecContext(ctx, `UPDATE sessions SET revoked_at = NOW() WHERE id = $1 AND revoked_at IS NULL`, HashSessionToken(token))
 	if err != nil {
 		return err
 	}
@@ -503,12 +663,32 @@ func (p *PostgresStore) AppendAuditLog(ctx context.Context, entry *AuditLogEntry
 	if entry.Timestamp.IsZero() {
 		entry.Timestamp = time.Now().UTC()
 	}
-	err := p.db.QueryRowContext(ctx, `
-		INSERT INTO audit_logs (timestamp, actor_id, actor_email, actor_role, action, target_service_id, risk_level, approval_status, payload, result_status, error_message, ip_address)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
-		RETURNING id
-	`, entry.Timestamp, entry.ActorID, entry.ActorEmail, entry.ActorRole, entry.Action, entry.TargetServiceID, entry.RiskLevel, entry.ApprovalStatus, entry.Payload, entry.ResultStatus, entry.ErrorMessage, entry.IPAddress).Scan(&entry.ID)
-	return err
+	tx, err := p.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback() }()
+	if _, err := tx.ExecContext(ctx, `SELECT pg_advisory_xact_lock(70934182)`); err != nil {
+		return err
+	}
+	var previous string
+	err = tx.QueryRowContext(ctx, `SELECT entry_hash FROM audit_logs ORDER BY id DESC LIMIT 1`).Scan(&previous)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return err
+	}
+	if err := tx.QueryRowContext(ctx, `SELECT nextval(pg_get_serial_sequence('audit_logs','id'))`).Scan(&entry.ID); err != nil {
+		return err
+	}
+	entry.PreviousHash = previous
+	entry.EntryHash = auditEntryHash(entry, currentAuditSigningSecret())
+	_, err = tx.ExecContext(ctx, `
+		INSERT INTO audit_logs (id,timestamp, actor_id, actor_email, actor_role, action, target_service_id, risk_level, approval_status, payload, result_status, error_message, ip_address, previous_hash, entry_hash)
+		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)
+	`, entry.ID, entry.Timestamp, entry.ActorID, entry.ActorEmail, entry.ActorRole, entry.Action, entry.TargetServiceID, entry.RiskLevel, entry.ApprovalStatus, entry.Payload, entry.ResultStatus, entry.ErrorMessage, entry.IPAddress, entry.PreviousHash, entry.EntryHash)
+	if err != nil {
+		return err
+	}
+	return tx.Commit()
 }
 
 func (p *PostgresStore) ListAuditLogs(ctx context.Context, limit int) ([]*AuditLogEntry, error) {
@@ -516,7 +696,7 @@ func (p *PostgresStore) ListAuditLogs(ctx context.Context, limit int) ([]*AuditL
 		limit = 100
 	}
 	rows, err := p.db.QueryContext(ctx, `
-		SELECT id, timestamp, actor_id, actor_email, actor_role, action, COALESCE(target_service_id, ''), COALESCE(risk_level, ''), COALESCE(approval_status, ''), COALESCE(payload, ''), result_status, COALESCE(error_message, ''), COALESCE(ip_address, '')
+		SELECT id, timestamp, actor_id, actor_email, actor_role, action, COALESCE(target_service_id, ''), COALESCE(risk_level, ''), COALESCE(approval_status, ''), COALESCE(payload, ''), result_status, COALESCE(error_message, ''), COALESCE(ip_address, ''),previous_hash,entry_hash
 		FROM audit_logs ORDER BY id DESC LIMIT $1
 	`, limit)
 	if err != nil {
@@ -527,12 +707,35 @@ func (p *PostgresStore) ListAuditLogs(ctx context.Context, limit int) ([]*AuditL
 	entries := make([]*AuditLogEntry, 0)
 	for rows.Next() {
 		var e AuditLogEntry
-		if err := rows.Scan(&e.ID, &e.Timestamp, &e.ActorID, &e.ActorEmail, &e.ActorRole, &e.Action, &e.TargetServiceID, &e.RiskLevel, &e.ApprovalStatus, &e.Payload, &e.ResultStatus, &e.ErrorMessage, &e.IPAddress); err != nil {
+		if err := rows.Scan(&e.ID, &e.Timestamp, &e.ActorID, &e.ActorEmail, &e.ActorRole, &e.Action, &e.TargetServiceID, &e.RiskLevel, &e.ApprovalStatus, &e.Payload, &e.ResultStatus, &e.ErrorMessage, &e.IPAddress, &e.PreviousHash, &e.EntryHash); err != nil {
 			return nil, err
 		}
 		entries = append(entries, &e)
 	}
 	return entries, rows.Err()
+}
+
+func (p *PostgresStore) VerifyAuditLogChain(ctx context.Context) error {
+	rows, err := p.db.QueryContext(ctx, `SELECT id,timestamp,actor_id,actor_email,actor_role,action,COALESCE(target_service_id,''),COALESCE(risk_level,''),COALESCE(approval_status,''),COALESCE(payload,''),result_status,COALESCE(error_message,''),COALESCE(ip_address,''),previous_hash,entry_hash FROM audit_logs ORDER BY id`)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	entries := make([]*AuditLogEntry, 0)
+	for rows.Next() {
+		var e AuditLogEntry
+		if err := rows.Scan(&e.ID, &e.Timestamp, &e.ActorID, &e.ActorEmail, &e.ActorRole, &e.Action, &e.TargetServiceID, &e.RiskLevel, &e.ApprovalStatus, &e.Payload, &e.ResultStatus, &e.ErrorMessage, &e.IPAddress, &e.PreviousHash, &e.EntryHash); err != nil {
+			return err
+		}
+		entries = append(entries, &e)
+	}
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	if !VerifyAuditChain(entries, currentAuditSigningSecret()) {
+		return errors.New("audit chain integrity verification failed")
+	}
+	return nil
 }
 
 func (p *PostgresStore) CreateRecoveryExecution(ctx context.Context, exec *RecoveryExecution) error {
@@ -742,17 +945,33 @@ func (p *PostgresStore) UpsertService(ctx context.Context, svc *TopologyService)
 	if svc.TelemetrySource != nil {
 		srcCopy := *svc.TelemetrySource
 		if srcCopy.AuthToken != "" && !strings.HasPrefix(srcCopy.AuthToken, "enc::") {
-			srcCopy.AuthToken, _ = EncryptCredential(srcCopy.AuthToken)
+			var encryptErr error
+			srcCopy.AuthToken, encryptErr = EncryptCredential(srcCopy.AuthToken)
+			if encryptErr != nil {
+				return encryptErr
+			}
 		}
 		if srcCopy.AuthPassword != "" && !strings.HasPrefix(srcCopy.AuthPassword, "enc::") {
-			srcCopy.AuthPassword, _ = EncryptCredential(srcCopy.AuthPassword)
+			var encryptErr error
+			srcCopy.AuthPassword, encryptErr = EncryptCredential(srcCopy.AuthPassword)
+			if encryptErr != nil {
+				return encryptErr
+			}
 		}
 		telemetryJSON, _ = json.Marshal(srcCopy)
 	}
 
 	var recoveryJSON []byte
 	if svc.RecoveryBinding != nil {
-		recoveryJSON, _ = json.Marshal(svc.RecoveryBinding)
+		binding := *svc.RecoveryBinding
+		if binding.AuthToken != "" && !strings.HasPrefix(binding.AuthToken, "enc::") {
+			var encryptErr error
+			binding.AuthToken, encryptErr = EncryptCredential(binding.AuthToken)
+			if encryptErr != nil {
+				return encryptErr
+			}
+		}
+		recoveryJSON, _ = json.Marshal(&binding)
 	}
 
 	tagsJSON, _ := json.Marshal(svc.Tags)
@@ -1318,13 +1537,111 @@ func (p *PostgresStore) ListApplications(ctx context.Context, createdBy string) 
 func (p *PostgresStore) CreateQueuedAction(ctx context.Context, action *QueuedAction) error {
 	evidence, _ := json.Marshal(action.Evidence)
 	params, _ := json.Marshal(action.Parameters)
-	_, err := p.db.ExecContext(ctx, `INSERT INTO queued_actions (id,app_id,service_id,action,risk_level,evidence,expected_effect,state,expires_at,approved_by,approved_at,signed_token,parameters,eta_seconds,created_at,result_logs) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)`,
-		action.ID, action.AppID, action.ServiceID, action.Action, action.RiskLevel, evidence, action.ExpectedEffect, action.State, action.ExpiresAt, action.ApprovedBy, action.ApprovedAt, action.SignedToken, params, action.ETASeconds, action.CreatedAt, action.ResultLogs)
+	_, err := p.db.ExecContext(ctx, `INSERT INTO queued_actions (id,app_id,service_id,action,risk_level,evidence,expected_effect,state,expires_at,approved_by,approved_at,signed_token,parameters,eta_seconds,created_at,result_logs,proposed_by) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17)`,
+		action.ID, action.AppID, action.ServiceID, action.Action, action.RiskLevel, evidence, action.ExpectedEffect, action.State, action.ExpiresAt, action.ApprovedBy, action.ApprovedAt, action.SignedToken, params, action.ETASeconds, action.CreatedAt, action.ResultLogs, action.ProposedBy)
 	return err
 }
 
+func (p *PostgresStore) GetQueuedAction(ctx context.Context, id string) (*QueuedAction, error) {
+	var action QueuedAction
+	var evidence, params []byte
+	err := p.db.QueryRowContext(ctx, `
+		SELECT id,app_id,service_id,action,risk_level,evidence,expected_effect,state,expires_at,approved_by,approved_at,signed_token,parameters,eta_seconds,created_at,result_logs,
+		       COALESCE(claimed_by,''), lease_expires_at, COALESCE(claim_token,'')
+		       , COALESCE(proposed_by,'') FROM queued_actions WHERE id=$1
+	`, id).Scan(&action.ID, &action.AppID, &action.ServiceID, &action.Action, &action.RiskLevel, &evidence, &action.ExpectedEffect, &action.State, &action.ExpiresAt, &action.ApprovedBy, &action.ApprovedAt, &action.SignedToken, &params, &action.ETASeconds, &action.CreatedAt, &action.ResultLogs, &action.ClaimedBy, &action.LeaseExpiresAt, &action.ClaimToken, &action.ProposedBy)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, ErrNotFound
+		}
+		return nil, err
+	}
+	_ = json.Unmarshal(evidence, &action.Evidence)
+	_ = json.Unmarshal(params, &action.Parameters)
+	return &action, nil
+}
+
+func (p *PostgresStore) ClaimQueuedActions(ctx context.Context, appID, agentKey string, lease time.Duration) ([]*QueuedAction, error) {
+	if lease <= 0 {
+		lease = 60 * time.Second
+	}
+	now := time.Now().UTC()
+	leaseExp := now.Add(lease)
+
+	tx, err := p.db.BeginTx(ctx, nil)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = tx.Rollback() }()
+
+	rows, err := tx.QueryContext(ctx, `
+		SELECT id FROM queued_actions
+		WHERE app_id=$1 AND expires_at>NOW()
+		  AND (state='APPROVED' OR (state='DISPATCHED' AND (lease_expires_at IS NULL OR lease_expires_at<=NOW())))
+		ORDER BY created_at
+		FOR UPDATE SKIP LOCKED
+	`, appID)
+	if err != nil {
+		return nil, err
+	}
+	ids := make([]string, 0)
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			rows.Close()
+			return nil, err
+		}
+		ids = append(ids, id)
+	}
+	if err := rows.Err(); err != nil {
+		rows.Close()
+		return nil, err
+	}
+	rows.Close()
+	for _, id := range ids {
+		claimToken, tokenErr := NewClaimToken()
+		if tokenErr != nil {
+			return nil, tokenErr
+		}
+		if _, err := tx.ExecContext(ctx, `UPDATE queued_actions SET state='DISPATCHED', claimed_by=$1, lease_expires_at=$2, claim_token=$3 WHERE id=$4`, agentKey, leaseExp, claimToken, id); err != nil {
+			return nil, err
+		}
+	}
+
+	rows, err = tx.QueryContext(ctx, `
+		SELECT id,app_id,service_id,action,risk_level,evidence,expected_effect,state,expires_at,approved_by,approved_at,signed_token,parameters,eta_seconds,created_at,result_logs,
+		       COALESCE(claimed_by,''), lease_expires_at, COALESCE(claim_token,''), COALESCE(proposed_by,'')
+		FROM queued_actions
+		WHERE app_id=$1 AND state='DISPATCHED' AND claimed_by=$2 AND lease_expires_at>NOW() AND expires_at>NOW()
+		ORDER BY created_at
+	`, appID, agentKey)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	out := make([]*QueuedAction, 0)
+	for rows.Next() {
+		var action QueuedAction
+		var evidence, params []byte
+		if err := rows.Scan(&action.ID, &action.AppID, &action.ServiceID, &action.Action, &action.RiskLevel, &evidence, &action.ExpectedEffect, &action.State, &action.ExpiresAt, &action.ApprovedBy, &action.ApprovedAt, &action.SignedToken, &params, &action.ETASeconds, &action.CreatedAt, &action.ResultLogs, &action.ClaimedBy, &action.LeaseExpiresAt, &action.ClaimToken, &action.ProposedBy); err != nil {
+			return nil, err
+		}
+		_ = json.Unmarshal(evidence, &action.Evidence)
+		_ = json.Unmarshal(params, &action.Parameters)
+		out = append(out, &action)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	if err := tx.Commit(); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (p *PostgresStore) ListQueuedActions(ctx context.Context, appID string, states []string) ([]*QueuedAction, error) {
-	rows, err := p.db.QueryContext(ctx, `SELECT id,app_id,service_id,action,risk_level,evidence,expected_effect,state,expires_at,approved_by,approved_at,signed_token,parameters,eta_seconds,created_at,result_logs FROM queued_actions WHERE app_id=$1 AND expires_at>NOW() AND state IN ('APPROVED','DISPATCHED','PROPOSED') ORDER BY created_at`, appID)
+	rows, err := p.db.QueryContext(ctx, `SELECT id,app_id,service_id,action,risk_level,evidence,expected_effect,state,expires_at,approved_by,approved_at,signed_token,parameters,eta_seconds,created_at,result_logs,COALESCE(proposed_by,'') FROM queued_actions WHERE app_id=$1 AND expires_at>NOW() AND state IN ('APPROVED','DISPATCHED','PROPOSED') ORDER BY created_at`, appID)
 	if err != nil {
 		return nil, err
 	}
@@ -1333,7 +1650,7 @@ func (p *PostgresStore) ListQueuedActions(ctx context.Context, appID string, sta
 	for rows.Next() {
 		var action QueuedAction
 		var evidence, params []byte
-		if err := rows.Scan(&action.ID, &action.AppID, &action.ServiceID, &action.Action, &action.RiskLevel, &evidence, &action.ExpectedEffect, &action.State, &action.ExpiresAt, &action.ApprovedBy, &action.ApprovedAt, &action.SignedToken, &params, &action.ETASeconds, &action.CreatedAt, &action.ResultLogs); err != nil {
+		if err := rows.Scan(&action.ID, &action.AppID, &action.ServiceID, &action.Action, &action.RiskLevel, &evidence, &action.ExpectedEffect, &action.State, &action.ExpiresAt, &action.ApprovedBy, &action.ApprovedAt, &action.SignedToken, &params, &action.ETASeconds, &action.CreatedAt, &action.ResultLogs, &action.ProposedBy); err != nil {
 			return nil, err
 		}
 		_ = json.Unmarshal(evidence, &action.Evidence)
@@ -1364,4 +1681,96 @@ func (p *PostgresStore) UpdateQueuedAction(ctx context.Context, action *QueuedAc
 		return ErrNotFound
 	}
 	return nil
+}
+
+func (p *PostgresStore) UpsertIncident(ctx context.Context, inc *Incident) error {
+	affected, err := json.Marshal(inc.AffectedServices)
+	if err != nil {
+		return fmt.Errorf("marshal affected services: %w", err)
+	}
+	evidence, err := json.Marshal(inc.Evidence)
+	if err != nil {
+		return fmt.Errorf("marshal incident evidence: %w", err)
+	}
+	_, err = p.db.ExecContext(ctx, `
+		INSERT INTO incidents (
+			id, group_key, state, root_service_id, affected_services, fault_family,
+			evidence, open_windows, close_windows, bad_windows, good_windows,
+			opened_at, recovering_at, closed_at, last_updated_at, created_at
+		) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)
+		ON CONFLICT (id) DO UPDATE SET
+			group_key = EXCLUDED.group_key,
+			state = EXCLUDED.state,
+			root_service_id = EXCLUDED.root_service_id,
+			affected_services = EXCLUDED.affected_services,
+			fault_family = EXCLUDED.fault_family,
+			evidence = EXCLUDED.evidence,
+			open_windows = EXCLUDED.open_windows,
+			close_windows = EXCLUDED.close_windows,
+			bad_windows = EXCLUDED.bad_windows,
+			good_windows = EXCLUDED.good_windows,
+			opened_at = EXCLUDED.opened_at,
+			recovering_at = EXCLUDED.recovering_at,
+			closed_at = EXCLUDED.closed_at,
+			last_updated_at = EXCLUDED.last_updated_at
+	`, inc.ID, inc.GroupKey, inc.State, inc.RootServiceID, affected, inc.FaultFamily,
+		evidence, inc.OpenWindows, inc.CloseWindows, inc.BadWindows, inc.GoodWindows,
+		inc.OpenedAt, inc.RecoveringAt, inc.ClosedAt, inc.LastUpdatedAt, inc.CreatedAt)
+	return err
+}
+
+func (p *PostgresStore) GetIncident(ctx context.Context, id string) (*Incident, error) {
+	var inc Incident
+	var affected, evidence []byte
+	err := p.db.QueryRowContext(ctx, `
+		SELECT id, group_key, state, root_service_id, affected_services, fault_family,
+		       evidence, open_windows, close_windows, bad_windows, good_windows,
+		       opened_at, recovering_at, closed_at, last_updated_at, created_at
+		FROM incidents WHERE id = $1
+	`, id).Scan(
+		&inc.ID, &inc.GroupKey, &inc.State, &inc.RootServiceID, &affected, &inc.FaultFamily,
+		&evidence, &inc.OpenWindows, &inc.CloseWindows, &inc.BadWindows, &inc.GoodWindows,
+		&inc.OpenedAt, &inc.RecoveringAt, &inc.ClosedAt, &inc.LastUpdatedAt, &inc.CreatedAt,
+	)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, ErrNotFound
+		}
+		return nil, err
+	}
+	_ = json.Unmarshal(affected, &inc.AffectedServices)
+	_ = json.Unmarshal(evidence, &inc.Evidence)
+	return &inc, nil
+}
+
+func (p *PostgresStore) ListIncidents(ctx context.Context, limit int) ([]*Incident, error) {
+	if limit <= 0 {
+		limit = 100
+	}
+	rows, err := p.db.QueryContext(ctx, `
+		SELECT id, group_key, state, root_service_id, affected_services, fault_family,
+		       evidence, open_windows, close_windows, bad_windows, good_windows,
+		       opened_at, recovering_at, closed_at, last_updated_at, created_at
+		FROM incidents ORDER BY created_at DESC LIMIT $1
+	`, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := make([]*Incident, 0)
+	for rows.Next() {
+		var inc Incident
+		var affected, evidence []byte
+		if err := rows.Scan(
+			&inc.ID, &inc.GroupKey, &inc.State, &inc.RootServiceID, &affected, &inc.FaultFamily,
+			&evidence, &inc.OpenWindows, &inc.CloseWindows, &inc.BadWindows, &inc.GoodWindows,
+			&inc.OpenedAt, &inc.RecoveringAt, &inc.ClosedAt, &inc.LastUpdatedAt, &inc.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		_ = json.Unmarshal(affected, &inc.AffectedServices)
+		_ = json.Unmarshal(evidence, &inc.Evidence)
+		out = append(out, &inc)
+	}
+	return out, rows.Err()
 }

@@ -116,7 +116,9 @@ type PredictionOutput struct {
 	Confidence           float64                `json:"confidence"`
 	ConfidenceLabel      string                 `json:"confidenceLabel,omitempty"`
 	Incident             bool                   `json:"incident"`
-	State                string                 `json:"state"` // nominal, watch, incident
+	IncidentID           string                 `json:"incidentId,omitempty"`
+	IncidentState        string                 `json:"incidentState,omitempty"` // HEALTHY, PENDING, OPEN, RECOVERING, CLOSED
+	State                string                 `json:"state"`                   // nominal, watch, incident
 	DataFresh            bool                   `json:"dataFresh"`
 	EstimatedFailureSec  int                    `json:"estimatedFailureSec"`
 	RootCauseServiceID   string                 `json:"rootCauseServiceId"`
@@ -246,12 +248,14 @@ type TopologyYAML struct {
 }
 
 type ApprovalRecord struct {
-	ActionID        string `json:"actionId"`
-	TargetServiceID string `json:"targetServiceId"`
-	ActionType      string `json:"actionType"`
-	Approver        string `json:"approver"`
-	Timestamp       string `json:"timestamp"`
-	Reason          string `json:"reason,omitempty"`
+	ActionID        string    `json:"actionId"`
+	TargetServiceID string    `json:"targetServiceId"`
+	ActionType      string    `json:"actionType"`
+	PayloadDigest   string    `json:"payloadDigest"`
+	Approver        string    `json:"approver"`
+	Timestamp       string    `json:"timestamp"`
+	ExpiresAt       time.Time `json:"expiresAt"`
+	Reason          string    `json:"reason,omitempty"`
 }
 
 type ControlPlaneState struct {
@@ -706,6 +710,17 @@ func (s *ControlPlaneState) runTicker() {
 		}
 
 		s.mu.Unlock()
+
+		// 3b. Advance incident lifecycle once per scrape interval in this single background loop.
+		intervalSec := getIncidentGateConfig().ScrapeIntervalSec
+		if intervalSec < 1 {
+			intervalSec = 1
+		}
+		if tickCounter%intervalSec == 0 {
+			if _, err := AdvanceIncidentWindow(time.Now().UTC()); err != nil {
+				log.Printf("[incident-lifecycle] background window advance failed: %v", err)
+			}
+		}
 
 		// 4. Autonomous Recovery Loop (Phase 4 closed loop: chaos -> predict -> decide -> order -> recover -> observe)
 		if s.AutonomousRecovery && Safety != nil && Safety.ActiveDispatchCount() == 0 {

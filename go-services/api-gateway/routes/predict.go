@@ -13,6 +13,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/aegis/go-services/api-gateway/storage"
 	graphpb "github.com/aegis/go-services/shared/pb/graph"
 	predictpb "github.com/aegis/go-services/shared/pb/predict"
 	telemetrypb "github.com/aegis/go-services/shared/pb/telemetry"
@@ -127,6 +128,18 @@ func DecisionTraceHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func ComputePredictionOutput() PredictionOutput {
+	pred, _ := computePredictionOutput(false, time.Now().UTC())
+	return pred
+}
+
+// AdvanceIncidentWindow evaluates telemetry and advances the persisted incident
+// lifecycle by exactly one window. Must only be called from the background
+// window loop (or tests simulating a window tick), never from API read handlers.
+func AdvanceIncidentWindow(now time.Time) (PredictionOutput, error) {
+	return computePredictionOutput(true, now)
+}
+
+func computePredictionOutput(advanceIncident bool, now time.Time) (PredictionOutput, error) {
 	State.mu.Lock()
 	defer State.mu.Unlock()
 
@@ -256,9 +269,6 @@ func ComputePredictionOutput() PredictionOutput {
 				if State.NodeBreachCounts[id] >= cfg.MinWindows {
 					hasSustainedBreach = true
 				}
-			} else if svc.HeldStatus != "" && time.Since(svc.LastBreachAt) < incidentHold && State.NodeBreachCounts[id] >= cfg.MinWindows {
-				anyNodeBreached = true
-				hasSustainedBreach = true
 			} else {
 				State.NodeBreachCounts[id] = 0
 			}
@@ -665,16 +675,56 @@ func ComputePredictionOutput() PredictionOutput {
 		failProbScaled = math.Round(failProbScaled*10.0) / 10.0
 	}
 
-	// 8. INCIDENT GATE: incident ONLY IF (prob >= INCIDENT_MIN_PROB) AND (sustained metric breach for N windows) AND data fresh
-	isIncident := (failProbScaled >= cfg.MinProb) && hasSustainedBreach && dataFresh
+	// 8. INCIDENT LIFECYCLE: Go owns and persists HEALTHY -> PENDING -> OPEN -> RECOVERING -> CLOSED
+	// Only the background window loop advances incident state; API reads observe a snapshot.
+	var activeInc *storage.Incident
+	var incidentState string
+	var lifecycleErr error
+	if advanceIncident {
+		activeInc, incidentState, lifecycleErr = evaluateIncidentLifecycle(
+			now,
+			staleThreshold,
+			cfg,
+			anyNodeBreached,
+			dataFresh,
+			chosenRootCauseID,
+			incidentGroupIDs,
+			chosenFaultFamily,
+		)
+		if lifecycleErr != nil {
+			return PredictionOutput{}, lifecycleErr
+		}
+	} else {
+		activeInc, incidentState, lifecycleErr = readActiveIncidentSnapshot()
+		if lifecycleErr != nil {
+			log.Printf("[predict] incident snapshot read failed: %v", lifecycleErr)
+		}
+	}
+	_ = hasSustainedBreach
+	isIncident := incidentState == storage.IncidentStateOpen || incidentState == storage.IncidentStateRecovering
 	var clusterState string
 
 	if isIncident {
 		clusterState = "incident"
-	} else if (failProbScaled >= 30.0 || anyNodeBreached) && dataFresh {
+		if activeInc != nil {
+			if chosenRootCauseID == "" {
+				chosenRootCauseID = activeInc.RootServiceID
+			}
+			if chosenFaultFamily == "" || chosenFaultFamily == "nominal" {
+				chosenFaultFamily = activeInc.FaultFamily
+			}
+			if len(incidentGroupIDs) == 0 {
+				incidentGroupIDs = activeInc.AffectedServices
+			}
+		}
+	} else if incidentState == storage.IncidentStatePending || ((failProbScaled >= 30.0 || anyNodeBreached) && dataFresh) {
 		clusterState = "watch"
 	} else {
 		clusterState = "nominal"
+	}
+	activeIncidentID := ""
+	if activeInc != nil {
+		activeIncidentID = activeInc.ID
 	}
 
 	// Build blast radius deterministically rooted at chosenRootCauseID
@@ -729,6 +779,8 @@ func ComputePredictionOutput() PredictionOutput {
 			Confidence:           0.0,
 			ConfidenceLabel:      "n/a",
 			Incident:             false,
+			IncidentID:           activeIncidentID,
+			IncidentState:        incidentState,
 			State:                "nominal",
 			DataFresh:            dataFresh,
 			EstimatedFailureSec:  0,
@@ -772,6 +824,8 @@ func ComputePredictionOutput() PredictionOutput {
 			Confidence:           rawConf,
 			ConfidenceLabel:      confLabel,
 			Incident:             isIncident,
+			IncidentID:           activeIncidentID,
+			IncidentState:        incidentState,
 			State:                clusterState,
 			DataFresh:            dataFresh,
 			EstimatedFailureSec:  int(estimatedFailureSec),
@@ -860,7 +914,7 @@ func ComputePredictionOutput() PredictionOutput {
 	}
 	pred.TopologyVersion = latestVer
 
-	return pred
+	return pred, nil
 }
 
 func serviceCapabilitiesString(serviceID, inMemoryCaps string) string {
