@@ -163,7 +163,11 @@ func CreateApplicationHandler(w http.ResponseWriter, r *http.Request) {
 func ListApplicationsHandler(w http.ResponseWriter, r *http.Request) {
 	caller := GetCaller(r)
 	owner := ""
-	if caller != nil && caller.Role == storage.RoleViewer {
+	if caller == nil {
+		http.Error(w, `{"error":"authentication required"}`, http.StatusUnauthorized)
+		return
+	}
+	if caller.Role != storage.RoleAdmin {
 		owner = caller.ActorID
 	}
 	apps, err := GetAuthStore().ListApplications(r.Context(), owner)
@@ -180,6 +184,10 @@ func GetApplicationHandler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, `{"error":"application not found"}`, http.StatusNotFound)
 		return
 	}
+	if !applicationOwnedByCaller(app, GetCaller(r)) {
+		http.Error(w, `{"error":"application not found"}`, http.StatusNotFound)
+		return
+	}
 
 	_ = json.NewEncoder(w).Encode(app)
 }
@@ -187,6 +195,10 @@ func GetApplicationHandler(w http.ResponseWriter, r *http.Request) {
 func UpdateApplicationPermissionsHandler(w http.ResponseWriter, r *http.Request) {
 	app, err := GetAuthStore().GetApplication(r.Context(), mux.Vars(r)["id"])
 	if err != nil {
+		http.Error(w, `{"error":"application not found"}`, http.StatusNotFound)
+		return
+	}
+	if !applicationOwnedByCaller(app, GetCaller(r)) {
 		http.Error(w, `{"error":"application not found"}`, http.StatusNotFound)
 		return
 	}
@@ -218,6 +230,13 @@ func UpdateApplicationPermissionsHandler(w http.ResponseWriter, r *http.Request)
 	http.Error(w, `{"error":"service not found"}`, http.StatusNotFound)
 }
 
+func applicationOwnedByCaller(app *storage.Application, caller *storage.CallerContext) bool {
+	if app == nil || caller == nil {
+		return false
+	}
+	return caller.Role == storage.RoleAdmin || (caller.ActorID != "" && app.CreatedBy == caller.ActorID)
+}
+
 func riskForAppAction(action string) string {
 	switch strings.ToUpper(action) {
 	case "FLUSH_CACHE":
@@ -232,9 +251,12 @@ func riskForAppAction(action string) string {
 }
 
 func actionSignature(action *storage.QueuedAction) string {
-	secret := os.Getenv("AEGIS_ACTION_SIGNING_SECRET")
-	if secret == "" {
-		secret = "development-only-action-secret"
+	return actionSignatureWithSecret(action, os.Getenv("AEGIS_ACTION_SIGNING_SECRET"))
+}
+
+func actionSignatureWithSecret(action *storage.QueuedAction, secret string) string {
+	if secret == "" || action == nil {
+		return ""
 	}
 	mac := hmac.New(sha256.New, []byte(secret))
 	params := action.Parameters
@@ -310,6 +332,9 @@ func QueueApprovedRecoveryAction(ctx context.Context, store storage.Store, queue
 		ApprovedAt: &now, SignedToken: "", Parameters: parameters, CreatedAt: now,
 	}
 	queued.SignedToken = actionSignature(queued)
+	if queued.SignedToken == "" {
+		return nil, fmt.Errorf("action signing is not configured")
+	}
 	if err := store.CreateQueuedAction(ctx, queued); err != nil {
 		return nil, fmt.Errorf("queue approved recovery action: %w", err)
 	}
@@ -329,6 +354,11 @@ func ProposeApplicationActionHandler(w http.ResponseWriter, r *http.Request) {
 	appIDValue := mux.Vars(r)["id"]
 	app, err := GetAuthStore().GetApplication(r.Context(), appIDValue)
 	if err != nil {
+		http.Error(w, `{"error":"application not found"}`, http.StatusNotFound)
+		return
+	}
+	caller := GetCaller(r)
+	if !applicationOwnedByCaller(app, caller) {
 		http.Error(w, `{"error":"application not found"}`, http.StatusNotFound)
 		return
 	}
@@ -365,12 +395,16 @@ func ProposeApplicationActionHandler(w http.ResponseWriter, r *http.Request) {
 		ttl = 10 * time.Minute
 	}
 	now := time.Now().UTC().Truncate(time.Microsecond)
-	queued := &storage.QueuedAction{ID: fmt.Sprintf("act-%d-%d", time.Now().UnixNano(), appUniqueSeq.Add(1)), AppID: appIDValue, ServiceID: req.ServiceID, Action: action, RiskLevel: riskForAppAction(action), Evidence: req.Evidence, ExpectedEffect: req.ExpectedEffect, State: "PROPOSED", ExpiresAt: now.Add(ttl), Parameters: req.Parameters, CreatedAt: now}
+	queued := &storage.QueuedAction{ID: fmt.Sprintf("act-%d-%d", time.Now().UnixNano(), appUniqueSeq.Add(1)), AppID: appIDValue, ServiceID: req.ServiceID, Action: action, RiskLevel: riskForAppAction(action), Evidence: req.Evidence, ExpectedEffect: req.ExpectedEffect, State: "PROPOSED", ExpiresAt: now.Add(ttl), Parameters: req.Parameters, CreatedAt: now, ProposedBy: caller.ActorID}
 	queued.ETASeconds = 30
 	if service.Mode == "auto_low" && queued.RiskLevel == "LOW" {
 		queued.State = "APPROVED"
 	}
 	queued.SignedToken = actionSignature(queued)
+	if queued.SignedToken == "" {
+		http.Error(w, `{"error":"action signing is not configured"}`, http.StatusServiceUnavailable)
+		return
+	}
 	if err := GetAuthStore().CreateQueuedAction(r.Context(), queued); err != nil {
 		http.Error(w, `{"error":"failed to queue action"}`, http.StatusInternalServerError)
 		return
@@ -401,6 +435,15 @@ func ApproveApplicationActionHandler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, `{"error":"application not found"}`, http.StatusNotFound)
 		return
 	}
+	caller := GetCaller(r)
+	if !applicationOwnedByCaller(app, caller) {
+		http.Error(w, `{"error":"application not found"}`, http.StatusNotFound)
+		return
+	}
+	if caller == nil || found.ProposedBy == "" || found.ProposedBy == caller.ActorID {
+		http.Error(w, `{"error":"a different authenticated operator must approve this action"}`, http.StatusForbidden)
+		return
+	}
 	for _, service := range app.Services {
 		if service.ID == found.ServiceID && (service.Mode == "observe" || service.Mode == "recommend") {
 			LogAudit(r, "application.action.blocked", found.ServiceID, found.RiskLevel, "REJECTED", found.Action, "BLOCKED", "service mode does not permit execution")
@@ -408,7 +451,6 @@ func ApproveApplicationActionHandler(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	caller := GetCaller(r)
 	if caller == nil {
 		http.Error(w, `{"error":"approval identity required"}`, http.StatusForbidden)
 		return
@@ -417,12 +459,160 @@ func ApproveApplicationActionHandler(w http.ResponseWriter, r *http.Request) {
 	found.State = "APPROVED"
 	found.ApprovedBy = caller.Email
 	found.ApprovedAt = &now
-	if err := GetAuthStore().UpdateQueuedAction(r.Context(), found); err != nil {
+	if err := GetAuthStore().UpdateQueuedActionIfState(r.Context(), found.ID, []string{"PROPOSED"}, "", "", found); err != nil {
+		if err == storage.ErrConflict {
+			http.Error(w, `{"error":"action state changed concurrently"}`, http.StatusConflict)
+			return
+		}
 		http.Error(w, `{"error":"failed to approve action"}`, http.StatusInternalServerError)
 		return
 	}
 	LogAudit(r, "application.action.approve", found.ServiceID, found.RiskLevel, "APPROVED", found.Action, "SUCCESS", "")
 	_ = json.NewEncoder(w).Encode(found)
+}
+
+func CreateApplicationAgentHandler(w http.ResponseWriter, r *http.Request) {
+	appIDValue := mux.Vars(r)["id"]
+	app, err := GetAuthStore().GetApplication(r.Context(), appIDValue)
+	if err != nil {
+		http.Error(w, `{"error":"application not found"}`, http.StatusNotFound)
+		return
+	}
+	caller := GetCaller(r)
+	if !applicationOwnedByCaller(app, caller) {
+		http.Error(w, `{"error":"application not found"}`, http.StatusNotFound)
+		return
+	}
+	var req struct {
+		AgentID string `json:"agent_id"`
+		Name    string `json:"name"`
+	}
+	if r.Body != nil {
+		_ = json.NewDecoder(r.Body).Decode(&req)
+	}
+	agentID := strings.TrimSpace(req.AgentID)
+	if agentID == "" {
+		var buf [8]byte
+		_, _ = rand.Read(buf[:])
+		agentID = "agent-" + hex.EncodeToString(buf[:])
+	}
+	var secretBuf [32]byte
+	if _, err := rand.Read(secretBuf[:]); err != nil {
+		http.Error(w, `{"error":"failed to generate signing key"}`, http.StatusInternalServerError)
+		return
+	}
+	signingSecret := hex.EncodeToString(secretBuf[:])
+	rawKey, hash, prefix := newAppKey()
+	createdBy := "system"
+	if caller != nil {
+		createdBy = caller.ActorID
+	}
+	keyName := strings.TrimSpace(req.Name)
+	if keyName == "" {
+		keyName = app.Name + " (" + agentID + ")"
+	}
+	key := &storage.APIKey{
+		ID:            fmt.Sprintf("key-%s-%d", agentID, appUniqueSeq.Add(1)),
+		Name:          keyName,
+		KeyPrefix:     prefix,
+		KeyHash:       hash,
+		Scopes:        "agent:poll,agent:result,ingest",
+		Role:          storage.RoleOperator,
+		CreatedBy:     createdBy,
+		AppID:         app.ID,
+		AgentID:       agentID,
+		SigningSecret: signingSecret,
+	}
+	if err := GetAuthStore().CreateAPIKey(r.Context(), key); err != nil {
+		http.Error(w, `{"error":"failed to create per-agent credential"}`, http.StatusInternalServerError)
+		return
+	}
+	LogAudit(r, "application.agent.create", app.ID, "LOW", "", "agent_id="+agentID, "SUCCESS", "")
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusCreated)
+	_ = json.NewEncoder(w).Encode(map[string]interface{}{
+		"app_id":         app.ID,
+		"agent_id":       agentID,
+		"key_id":         key.ID,
+		"api_key":        rawKey,
+		"signing_secret": signingSecret,
+		"warning":        "Store this API key and signing secret now. They will not be shown again.",
+	})
+}
+
+func ResolveApplicationActionHandler(w http.ResponseWriter, r *http.Request) {
+	appIDValue := mux.Vars(r)["id"]
+	actionID := mux.Vars(r)["action"]
+	app, err := GetAuthStore().GetApplication(r.Context(), appIDValue)
+	if err != nil {
+		http.Error(w, `{"error":"application not found"}`, http.StatusNotFound)
+		return
+	}
+	caller := GetCaller(r)
+	if !applicationOwnedByCaller(app, caller) {
+		http.Error(w, `{"error":"application not found"}`, http.StatusNotFound)
+		return
+	}
+	var req struct {
+		Status string `json:"status"`
+		Reason string `json:"reason"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		http.Error(w, `{"error":"invalid resolve payload"}`, http.StatusBadRequest)
+		return
+	}
+	status := strings.ToUpper(strings.TrimSpace(req.Status))
+	if status != "SUCCEEDED" && status != "FAILED" {
+		http.Error(w, `{"error":"status must be SUCCEEDED or FAILED"}`, http.StatusBadRequest)
+		return
+	}
+	action, err := GetAuthStore().GetQueuedAction(r.Context(), actionID)
+	if err != nil || action == nil || action.AppID != appIDValue {
+		http.Error(w, `{"error":"action not found"}`, http.StatusNotFound)
+		return
+	}
+	if action.State != "UNKNOWN" {
+		http.Error(w, `{"error":"only UNKNOWN actions can be resolved by an operator"}`, http.StatusConflict)
+		return
+	}
+	resolvedNote := strings.TrimSpace(req.Reason)
+	if resolvedNote == "" {
+		resolvedNote = "operator resolved UNKNOWN"
+	}
+	combinedLogs := strings.TrimSpace(action.ResultLogs)
+	if combinedLogs != "" {
+		combinedLogs += "\n"
+	}
+	combinedLogs += fmt.Sprintf("[operator:%s] resolved UNKNOWN -> %s: %s", caller.Email, status, resolvedNote)
+	next := &storage.QueuedAction{
+		State:      status,
+		ResultLogs: combinedLogs,
+	}
+	if err := GetAuthStore().UpdateQueuedActionIfState(r.Context(), action.ID, []string{"UNKNOWN"}, "", "", next); err != nil {
+		if err == storage.ErrConflict {
+			http.Error(w, `{"error":"action is no longer in UNKNOWN state"}`, http.StatusConflict)
+			return
+		}
+		http.Error(w, `{"error":"failed to resolve action"}`, http.StatusInternalServerError)
+		return
+	}
+	if exec, execErr := GetAuthStore().GetRecoveryExecution(r.Context(), action.ID); execErr == nil && exec != nil {
+		execStatus := "AgentFailed"
+		if status == "SUCCEEDED" {
+			execStatus = "AgentSucceeded"
+		}
+		now := time.Now().UTC()
+		_ = GetAuthStore().UpdateRecoveryExecution(r.Context(), &storage.RecoveryExecution{
+			ID:           exec.ID,
+			Status:       execStatus,
+			ErrorMessage: resolvedNote,
+			CompletedAt:  &now,
+		})
+	}
+	LogAudit(r, "application.action.resolve", action.ServiceID, action.RiskLevel, status, fmt.Sprintf("action_id=%s reason=%s", action.ID, resolvedNote), "SUCCESS", "")
+	updated, _ := GetAuthStore().GetQueuedAction(r.Context(), action.ID)
+	w.Header().Set("Content-Type", "application/json")
+	_ = json.NewEncoder(w).Encode(updated)
 }
 
 var ingestLimiter = struct {

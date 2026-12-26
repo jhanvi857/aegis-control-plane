@@ -284,28 +284,22 @@ func TestPhase2_Recovery_RollbackAction(t *testing.T) {
 	rr := httptest.NewRecorder()
 	router.ServeHTTP(rr, req)
 
-	if rr.Code != http.StatusOK {
-		t.Fatalf("expected 200 OK from rollback handler, got %d. Body: %s", rr.Code, rr.Body.String())
+	if rr.Code != http.StatusNotImplemented {
+		t.Fatalf("expected 501 Not Implemented from synthetic rollback handler, got %d. Body: %s", rr.Code, rr.Body.String())
 	}
 
-	var resp map[string]interface{}
-	_ = json.Unmarshal(rr.Body.Bytes(), &resp)
-	if resp["status"] != "RolledBack" {
-		t.Errorf("expected status 'RolledBack', got '%v'", resp["status"])
-	}
-
-	// Service replicas should be reduced back
+	// Service replicas must NOT be mutated synthetically in memory
 	State.mu.RLock()
 	restoredReplicas := State.Services["node-a"].Replicas
 	State.mu.RUnlock()
-	if restoredReplicas != 2 {
-		t.Errorf("expected replicas reduced back to 2, got %d", restoredReplicas)
+	if restoredReplicas != 4 {
+		t.Errorf("expected replicas untouched at 4, got %d", restoredReplicas)
 	}
 
-	// Storage record updated to RolledBack
+	// Storage record must remain Verified
 	updated, err := store.GetRecoveryExecution(context.Background(), planID)
-	if err != nil || updated.Status != "RolledBack" {
-		t.Errorf("expected stored execution status RolledBack, got %s, err: %v", updated.Status, err)
+	if err != nil || updated.Status != "Verified" {
+		t.Errorf("expected stored execution status Verified, got %s, err: %v", updated.Status, err)
 	}
 }
 

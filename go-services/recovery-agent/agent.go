@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"crypto/hmac"
+	"crypto/rand"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -13,43 +14,65 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
-	"strconv"
 	"strings"
 	"sync"
 	"time"
 )
 
 type Action struct {
-	ID          string            `json:"id"`
-	AppID       string            `json:"app_id"`
-	ServiceID   string            `json:"service_id"`
-	Action      string            `json:"action"`
-	State       string            `json:"state"`
-	ExpiresAt   time.Time         `json:"expires_at"`
-	SignedToken string            `json:"signed_token"`
-	Parameters  map[string]string `json:"parameters,omitempty"`
+	ID             string            `json:"id"`
+	AppID          string            `json:"app_id"`
+	ServiceID      string            `json:"service_id"`
+	Action         string            `json:"action"`
+	State          string            `json:"state"`
+	ExpiresAt      time.Time         `json:"expires_at"`
+	LeaseExpiresAt *time.Time        `json:"lease_expires_at,omitempty"`
+	ClaimToken     string            `json:"claim_token"`
+	SignedToken    string            `json:"signed_token"`
+	Parameters     map[string]string `json:"parameters,omitempty"`
 }
 
 type Target struct {
-	Container       string   `json:"container,omitempty"`
-	ComposeFile     string   `json:"compose_file,omitempty"`
-	ComposeFiles    []string `json:"compose_files,omitempty"`
-	ComposeProject  string   `json:"compose_project,omitempty"`
-	ComposeProfiles []string `json:"compose_profiles,omitempty"`
-	ComposeService  string   `json:"compose_service,omitempty"`
-	AllowedActions  []string `json:"allowed_actions"`
-	MinReplicas     int      `json:"min_replicas,omitempty"`
-	MaxReplicas     int      `json:"max_replicas,omitempty"`
+	Executor             string   `json:"executor,omitempty"`
+	SystemdUnit          string   `json:"systemd_unit,omitempty"`
+	Container            string   `json:"container,omitempty"`
+	ComposeFile          string   `json:"compose_file,omitempty"`
+	ComposeFiles         []string `json:"compose_files,omitempty"`
+	ComposeProject       string   `json:"compose_project,omitempty"`
+	ComposeProfiles      []string `json:"compose_profiles,omitempty"`
+	ComposeService       string   `json:"compose_service,omitempty"`
+	K8sNamespace         string   `json:"k8s_namespace,omitempty"`
+	K8sKind              string   `json:"k8s_kind,omitempty"`
+	K8sName              string   `json:"k8s_name,omitempty"`
+	Kubeconfig           string   `json:"kubeconfig,omitempty"`
+	AWSRegion            string   `json:"aws_region,omitempty"`
+	ECSCluster           string   `json:"ecs_cluster,omitempty"`
+	ECSService           string   `json:"ecs_service,omitempty"`
+	EC2InstanceID        string   `json:"ec2_instance_id,omitempty"`
+	AutoScalingGroup     string   `json:"autoscaling_group,omitempty"`
+	RenderServiceID      string   `json:"render_service_id,omitempty"`
+	RenderServiceType    string   `json:"render_service_type,omitempty"`
+	RenderAPIBase        string   `json:"render_api_base,omitempty"`
+	RailwayServiceID     string   `json:"railway_service_id,omitempty"`
+	RailwayEnvironmentID string   `json:"railway_environment_id,omitempty"`
+	RailwayDeploymentID  string   `json:"railway_deployment_id,omitempty"`
+	RailwayAPIBase       string   `json:"railway_api_base,omitempty"`
+	AllowedActions       []string `json:"allowed_actions"`
+	MinReplicas          int      `json:"min_replicas,omitempty"`
+	MaxReplicas          int      `json:"max_replicas,omitempty"`
 }
 
 type Config struct {
-	GatewayURL    string            `json:"gateway_url"`
-	APIKey        string            `json:"api_key,omitempty"`
-	AppID         string            `json:"app_id"`
-	SigningSecret string            `json:"signing_secret,omitempty"`
-	PollInterval  string            `json:"poll_interval,omitempty"`
-	StateFile     string            `json:"state_file"`
-	Targets       map[string]Target `json:"targets"`
+	AgentID           string            `json:"agent_id,omitempty"`
+	GatewayURL        string            `json:"gateway_url"`
+	APIKey            string            `json:"api_key,omitempty"`
+	AppID             string            `json:"app_id"`
+	SigningSecret     string            `json:"signing_secret,omitempty"`
+	PollInterval      string            `json:"poll_interval,omitempty"`
+	ActionTimeout     string            `json:"action_timeout,omitempty"`
+	HeartbeatInterval string            `json:"heartbeat_interval,omitempty"`
+	StateFile         string            `json:"state_file"`
+	Targets           map[string]Target `json:"targets"`
 }
 
 type CommandRunner interface {
@@ -61,6 +84,7 @@ type resultPayload struct {
 	Status      string `json:"status"`
 	Logs        string `json:"logs"`
 	SignedToken string `json:"signed_token"`
+	ClaimToken  string `json:"claim_token"`
 }
 
 type storedResult struct {
@@ -71,15 +95,17 @@ type storedResult struct {
 }
 
 type stateFile struct {
+	AgentID string                  `json:"agent_id,omitempty"`
 	Actions map[string]storedResult `json:"actions"`
 }
 
 type Agent struct {
-	Config Config
-	Client *http.Client
-	Runner CommandRunner
-	mu     sync.Mutex
-	state  stateFile
+	Config    Config
+	Client    *http.Client
+	Runner    CommandRunner
+	Executors map[string]Executor
+	mu        sync.Mutex
+	state     stateFile
 }
 
 func New(config Config, client *http.Client, runner CommandRunner) (*Agent, error) {
@@ -89,6 +115,25 @@ func New(config Config, client *http.Client, runner CommandRunner) (*Agent, erro
 	if len(config.Targets) == 0 {
 		return nil, errors.New("at least one local target is required")
 	}
+	for serviceID, target := range config.Targets {
+		if strings.TrimSpace(serviceID) == "" || len(target.AllowedActions) == 0 {
+			return nil, errors.New("each local target needs an ID and at least one allowed action")
+		}
+		for _, action := range target.AllowedActions {
+			normalized := strings.ToUpper(strings.TrimSpace(action))
+			if normalized == "SCALE" || normalized == "SCALE_UP" {
+				if target.MinReplicas < 1 || target.MaxReplicas < target.MinReplicas {
+					return nil, fmt.Errorf("target %q requires explicit valid min_replicas and max_replicas", serviceID)
+				}
+			}
+		}
+	}
+	if configured := strings.TrimSpace(config.ActionTimeout); configured != "" {
+		parsed, err := time.ParseDuration(configured)
+		if err != nil || parsed <= 0 {
+			return nil, fmt.Errorf("invalid action_timeout %q", configured)
+		}
+	}
 	config.GatewayURL = strings.TrimRight(config.GatewayURL, "/")
 	if client == nil {
 		client = &http.Client{Timeout: 15 * time.Second}
@@ -96,9 +141,22 @@ func New(config Config, client *http.Client, runner CommandRunner) (*Agent, erro
 	if runner == nil {
 		runner = OSCommandRunner{}
 	}
-	agent := &Agent{Config: config, Client: client, Runner: runner, state: stateFile{Actions: map[string]storedResult{}}}
+	agent := &Agent{Config: config, Client: client, Runner: runner, Executors: defaultExecutors(), state: stateFile{Actions: map[string]storedResult{}}}
 	if err := agent.loadState(); err != nil {
 		return nil, err
+	}
+	if strings.TrimSpace(agent.Config.AgentID) != "" {
+		agent.state.AgentID = strings.TrimSpace(agent.Config.AgentID)
+	} else if strings.TrimSpace(agent.state.AgentID) == "" {
+		var buf [8]byte
+		_, _ = rand.Read(buf[:])
+		agent.state.AgentID = "agent-" + hex.EncodeToString(buf[:])
+		agent.Config.AgentID = agent.state.AgentID
+		if err := agent.saveState(); err != nil {
+			return nil, err
+		}
+	} else {
+		agent.Config.AgentID = agent.state.AgentID
 	}
 	return agent, nil
 }
@@ -111,6 +169,9 @@ func LoadConfig(path string) (Config, error) {
 	var config Config
 	if err := json.Unmarshal(data, &config); err != nil {
 		return Config{}, err
+	}
+	if config.GatewayURL == "" {
+		config.GatewayURL = os.Getenv("AEGIS_GATEWAY_URL")
 	}
 	if config.APIKey == "" {
 		config.APIKey = os.Getenv("AEGIS_AGENT_API_KEY")
@@ -153,6 +214,7 @@ func (a *Agent) PollOnce(ctx context.Context) error {
 		return err
 	}
 	req.Header.Set("X-API-Key", a.Config.APIKey)
+	req.Header.Set("X-Agent-ID", a.Config.AgentID)
 	resp, err := a.Client.Do(req)
 	if err != nil {
 		return err
@@ -184,7 +246,7 @@ func (a *Agent) PollOnce(ctx context.Context) error {
 }
 
 func (a *Agent) processAction(ctx context.Context, action Action) error {
-	if action.ID == "" || !action.ExpiresAt.After(time.Now()) {
+	if action.ID == "" || !action.ExpiresAt.After(time.Now()) || action.LeaseExpiresAt == nil || !action.LeaseExpiresAt.After(time.Now()) || action.ClaimToken == "" {
 		return errors.New("action is missing an ID or has expired")
 	}
 	if !VerifySignature(action, a.Config.SigningSecret) {
@@ -205,6 +267,18 @@ func (a *Agent) processAction(ctx context.Context, action Action) error {
 	}
 	a.mu.Unlock()
 	if exists {
+		if prior.Started && prior.Status == "" {
+			prior.Status = "UNKNOWN"
+			prior.Logs = "agent restarted mid-action; execution outcome unknown, reconciliation required"
+			a.mu.Lock()
+			a.state.Actions[action.ID] = prior
+			saveErr := a.saveState()
+			a.mu.Unlock()
+			if saveErr != nil {
+				return fmt.Errorf("persist unknown crash state: %w", saveErr)
+			}
+			return a.reportResult(ctx, action, prior)
+		}
 		if prior.Status != "" && !prior.Reported {
 			return a.reportResult(ctx, action, prior)
 		}
@@ -215,11 +289,30 @@ func (a *Agent) processAction(ctx context.Context, action Action) error {
 	target, allowed := a.Config.Targets[action.ServiceID]
 	if !allowed || !containsAction(target.AllowedActions, action.Action) {
 		result.Logs = "local allowlist rejected service/action"
-	} else if output, runErr := ExecuteDockerAction(ctx, a.Runner, target, action); runErr != nil {
-		result.Logs = output + errorString(runErr)
 	} else {
-		result.Status = "SUCCEEDED"
-		result.Logs = output
+		execName := resolveExecutorName(target)
+		exec, ok := a.Executors[execName]
+		if !ok {
+			result.Logs = fmt.Sprintf("unsupported executor %q", execName)
+		} else {
+			execTimeout := 60 * time.Second
+			if configured := strings.TrimSpace(a.Config.ActionTimeout); configured != "" {
+				if parsed, err := time.ParseDuration(configured); err == nil && parsed > 0 {
+					execTimeout = parsed
+				}
+			}
+			execCtx, cancel := context.WithTimeout(ctx, execTimeout)
+			hbDone := a.startHeartbeat(execCtx, action)
+			output, runErr := exec.Execute(execCtx, a.Runner, target, action)
+			cancel()
+			<-hbDone
+			if runErr != nil {
+				result.Logs = output + errorString(runErr)
+			} else {
+				result.Status = "SUCCEEDED"
+				result.Logs = output
+			}
+		}
 	}
 	a.mu.Lock()
 	a.state.Actions[action.ID] = result
@@ -232,7 +325,7 @@ func (a *Agent) processAction(ctx context.Context, action Action) error {
 }
 
 func (a *Agent) reportResult(ctx context.Context, action Action, result storedResult) error {
-	payload := resultPayload{ActionID: action.ID, Status: result.Status, Logs: result.Logs, SignedToken: action.SignedToken}
+	payload := resultPayload{ActionID: action.ID, Status: result.Status, Logs: result.Logs, SignedToken: action.SignedToken, ClaimToken: action.ClaimToken}
 	encoded, err := json.Marshal(payload)
 	if err != nil {
 		return err
@@ -242,6 +335,7 @@ func (a *Agent) reportResult(ctx context.Context, action Action, result storedRe
 		return err
 	}
 	req.Header.Set("X-API-Key", a.Config.APIKey)
+	req.Header.Set("X-Agent-ID", a.Config.AgentID)
 	req.Header.Set("Content-Type", "application/json")
 	resp, err := a.Client.Do(req)
 	if err != nil {
@@ -252,6 +346,9 @@ func (a *Agent) reportResult(ctx context.Context, action Action, result storedRe
 	if readErr != nil {
 		return readErr
 	}
+	if resp.StatusCode == http.StatusConflict {
+		return fmt.Errorf("result conflict (HTTP 409): %s", strings.TrimSpace(string(body)))
+	}
 	if resp.StatusCode != http.StatusOK {
 		return fmt.Errorf("result returned HTTP %d: %s", resp.StatusCode, strings.TrimSpace(string(body)))
 	}
@@ -261,6 +358,64 @@ func (a *Agent) reportResult(ctx context.Context, action Action, result storedRe
 	err = a.saveState()
 	a.mu.Unlock()
 	return err
+}
+
+func (a *Agent) startHeartbeat(ctx context.Context, action Action) <-chan struct{} {
+	done := make(chan struct{})
+	interval := 15 * time.Second
+	if configured := strings.TrimSpace(a.Config.HeartbeatInterval); configured != "" {
+		if parsed, err := time.ParseDuration(configured); err == nil && parsed > 0 {
+			interval = parsed
+		}
+	} else if action.LeaseExpiresAt != nil {
+		remaining := time.Until(*action.LeaseExpiresAt)
+		if remaining > 3*time.Second {
+			candidate := remaining / 3
+			if candidate < interval {
+				interval = candidate
+			}
+		}
+	}
+	go func() {
+		defer close(done)
+		ticker := time.NewTicker(interval)
+		defer ticker.Stop()
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case <-ticker.C:
+				_ = a.sendHeartbeat(ctx, action)
+			}
+		}
+	}()
+	return done
+}
+
+func (a *Agent) sendHeartbeat(ctx context.Context, action Action) error {
+	payload, err := json.Marshal(map[string]string{
+		"action_id":   action.ID,
+		"claim_token": action.ClaimToken,
+	})
+	if err != nil {
+		return err
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, a.Config.GatewayURL+"/agent/heartbeat", bytes.NewReader(payload))
+	if err != nil {
+		return err
+	}
+	req.Header.Set("X-API-Key", a.Config.APIKey)
+	req.Header.Set("X-Agent-ID", a.Config.AgentID)
+	req.Header.Set("Content-Type", "application/json")
+	resp, err := a.Client.Do(req)
+	if err != nil {
+		return err
+	}
+	_ = resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return fmt.Errorf("heartbeat returned HTTP %d", resp.StatusCode)
+	}
+	return nil
 }
 
 func (a *Agent) loadState() error {
@@ -281,7 +436,8 @@ func (a *Agent) loadState() error {
 }
 
 func (a *Agent) saveState() error {
-	if err := os.MkdirAll(filepath.Dir(a.Config.StateFile), 0o700); err != nil {
+	dir := filepath.Dir(a.Config.StateFile)
+	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return err
 	}
 	data, err := json.MarshalIndent(a.state, "", "  ")
@@ -289,10 +445,29 @@ func (a *Agent) saveState() error {
 		return err
 	}
 	tmp := a.Config.StateFile + ".tmp"
-	if err := os.WriteFile(tmp, data, 0o600); err != nil {
+	f, err := os.OpenFile(tmp, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o600)
+	if err != nil {
 		return err
 	}
-	return os.Rename(tmp, a.Config.StateFile)
+	if _, err := f.Write(data); err != nil {
+		_ = f.Close()
+		return err
+	}
+	if err := f.Sync(); err != nil {
+		_ = f.Close()
+		return err
+	}
+	if err := f.Close(); err != nil {
+		return err
+	}
+	if err := os.Rename(tmp, a.Config.StateFile); err != nil {
+		return err
+	}
+	if d, err := os.Open(dir); err == nil {
+		_ = d.Sync()
+		_ = d.Close()
+	}
+	return nil
 }
 
 func VerifySignature(action Action, secret string) bool {
@@ -313,45 +488,6 @@ func VerifySignature(action Action, secret string) bool {
 	}
 	expectedBytes, _ := hex.DecodeString(expected)
 	return hmac.Equal(provided, expectedBytes)
-}
-
-func ExecuteDockerAction(ctx context.Context, runner CommandRunner, target Target, action Action) (string, error) {
-	if runner == nil {
-		return "", errors.New("Docker command runner is not configured")
-	}
-	switch strings.ToUpper(strings.TrimSpace(action.Action)) {
-	case "RESTART":
-		if target.Container == "" {
-			return "", errors.New("local allowlist has no Docker container")
-		}
-		return runner.Run(ctx, "docker", "restart", target.Container)
-	case "SCALE", "SCALE_UP":
-		composeFiles := target.ComposeFiles
-		if len(composeFiles) == 0 && target.ComposeFile != "" {
-			composeFiles = []string{target.ComposeFile}
-		}
-		if len(composeFiles) == 0 || target.ComposeService == "" {
-			return "", errors.New("local allowlist has no Compose file/service")
-		}
-		replicas, err := strconv.Atoi(action.Parameters["replicas"])
-		if err != nil || replicas < 1 || target.MaxReplicas > 0 && replicas > target.MaxReplicas || target.MinReplicas > 0 && replicas < target.MinReplicas {
-			return "", errors.New("replicas is outside the local allowlist range")
-		}
-		args := []string{"compose"}
-		for _, profile := range target.ComposeProfiles {
-			args = append(args, "--profile", profile)
-		}
-		for _, composeFile := range composeFiles {
-			args = append(args, "-f", composeFile)
-		}
-		if target.ComposeProject != "" {
-			args = append(args, "-p", target.ComposeProject)
-		}
-		args = append(args, "up", "-d", "--no-deps", "--scale", target.ComposeService+"="+strconv.Itoa(replicas), target.ComposeService)
-		return runner.Run(ctx, "docker", args...)
-	default:
-		return "", fmt.Errorf("unsupported Docker action %q", action.Action)
-	}
 }
 
 func containsAction(actions []string, action string) bool {

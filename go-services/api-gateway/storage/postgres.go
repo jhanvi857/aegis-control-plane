@@ -592,21 +592,30 @@ func (p *PostgresStore) CreateAPIKey(ctx context.Context, key *APIKey) error {
 	if key.CreatedAt.IsZero() {
 		key.CreatedAt = time.Now().UTC()
 	}
+	secretEnc := ""
+	if key.SigningSecret != "" {
+		var err error
+		secretEnc, err = EncryptCredential(key.SigningSecret)
+		if err != nil {
+			return fmt.Errorf("encrypt agent signing secret: %w", err)
+		}
+	}
 	_, err := p.db.ExecContext(ctx, `
-		INSERT INTO api_keys (id, name, key_prefix, key_hash, scopes, role, created_by, expires_at, revoked_at, created_at, app_id)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
-	`, key.ID, key.Name, key.KeyPrefix, key.KeyHash, key.Scopes, key.Role, key.CreatedBy, key.ExpiresAt, key.RevokedAt, key.CreatedAt, key.AppID)
+		INSERT INTO api_keys (id, name, key_prefix, key_hash, scopes, role, created_by, expires_at, revoked_at, created_at, app_id, agent_id, signing_secret_enc)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
+	`, key.ID, key.Name, key.KeyPrefix, key.KeyHash, key.Scopes, key.Role, key.CreatedBy, key.ExpiresAt, key.RevokedAt, key.CreatedAt, key.AppID, key.AgentID, secretEnc)
 	return err
 }
 
 func (p *PostgresStore) GetAPIKeyByHash(ctx context.Context, hash string) (*APIKey, error) {
 	row := p.db.QueryRowContext(ctx, `
-		SELECT id, name, key_prefix, key_hash, scopes, role, created_by, expires_at, revoked_at, created_at, COALESCE(app_id, '')
+		SELECT id, name, key_prefix, key_hash, scopes, role, created_by, expires_at, revoked_at, created_at, COALESCE(app_id, ''), COALESCE(agent_id, ''), COALESCE(signing_secret_enc, '')
 		FROM api_keys WHERE key_hash = $1
 	`, hash)
 
 	var k APIKey
-	err := row.Scan(&k.ID, &k.Name, &k.KeyPrefix, &k.KeyHash, &k.Scopes, &k.Role, &k.CreatedBy, &k.ExpiresAt, &k.RevokedAt, &k.CreatedAt, &k.AppID)
+	var secretEnc string
+	err := row.Scan(&k.ID, &k.Name, &k.KeyPrefix, &k.KeyHash, &k.Scopes, &k.Role, &k.CreatedBy, &k.ExpiresAt, &k.RevokedAt, &k.CreatedAt, &k.AppID, &k.AgentID, &secretEnc)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrNotFound
 	}
@@ -619,12 +628,19 @@ func (p *PostgresStore) GetAPIKeyByHash(ctx context.Context, hash string) (*APIK
 	if k.ExpiresAt != nil && time.Now().After(*k.ExpiresAt) {
 		return nil, errors.New("API key has expired")
 	}
+	if secretEnc != "" {
+		plain, decErr := DecryptCredential(secretEnc)
+		if decErr != nil {
+			return nil, fmt.Errorf("decrypt agent signing secret: %w", decErr)
+		}
+		k.SigningSecret = plain
+	}
 	return &k, nil
 }
 
 func (p *PostgresStore) ListAPIKeys(ctx context.Context) ([]*APIKey, error) {
 	rows, err := p.db.QueryContext(ctx, `
-		SELECT id, name, key_prefix, scopes, role, created_by, expires_at, revoked_at, created_at
+		SELECT id, name, key_prefix, scopes, role, created_by, expires_at, revoked_at, created_at, COALESCE(app_id, ''), COALESCE(agent_id, '')
 		FROM api_keys ORDER BY created_at DESC
 	`)
 	if err != nil {
@@ -636,7 +652,7 @@ func (p *PostgresStore) ListAPIKeys(ctx context.Context) ([]*APIKey, error) {
 	keys := make([]*APIKey, 0)
 	for rows.Next() {
 		var k APIKey
-		if err := rows.Scan(&k.ID, &k.Name, &k.KeyPrefix, &k.Scopes, &k.Role, &k.CreatedBy, &k.ExpiresAt, &k.RevokedAt, &k.CreatedAt); err != nil {
+		if err := rows.Scan(&k.ID, &k.Name, &k.KeyPrefix, &k.Scopes, &k.Role, &k.CreatedBy, &k.ExpiresAt, &k.RevokedAt, &k.CreatedAt, &k.AppID, &k.AgentID); err != nil {
 			return nil, err
 		}
 		keys = append(keys, &k)
@@ -1563,7 +1579,7 @@ func (p *PostgresStore) GetQueuedAction(ctx context.Context, id string) (*Queued
 
 func (p *PostgresStore) ClaimQueuedActions(ctx context.Context, appID, agentKey string, lease time.Duration) ([]*QueuedAction, error) {
 	if lease <= 0 {
-		lease = 60 * time.Second
+		lease = 180 * time.Second
 	}
 	now := time.Now().UTC()
 	leaseExp := now.Add(lease)
@@ -1574,70 +1590,80 @@ func (p *PostgresStore) ClaimQueuedActions(ctx context.Context, appID, agentKey 
 	}
 	defer func() { _ = tx.Rollback() }()
 
-	rows, err := tx.QueryContext(ctx, `
+	// Never let another agent re-run a started action: expired DISPATCHED leases transition to UNKNOWN.
+	if _, err := tx.ExecContext(ctx, `
+		UPDATE queued_actions
+		SET state='UNKNOWN', result_logs=COALESCE(NULLIF(result_logs,''), 'agent claim lease expired before completion; outcome unknown')
+		WHERE app_id=$1 AND state='DISPATCHED' AND (lease_expires_at IS NULL OR lease_expires_at<=NOW())
+	`, appID); err != nil {
+		return nil, err
+	}
+
+	var id string
+	err = tx.QueryRowContext(ctx, `
 		SELECT id FROM queued_actions
-		WHERE app_id=$1 AND expires_at>NOW()
-		  AND (state='APPROVED' OR (state='DISPATCHED' AND (lease_expires_at IS NULL OR lease_expires_at<=NOW())))
+		WHERE app_id=$1 AND expires_at>NOW() AND state='APPROVED'
 		ORDER BY created_at
+		LIMIT 1
 		FOR UPDATE SKIP LOCKED
-	`, appID)
+	`, appID).Scan(&id)
+	if errors.Is(err, sql.ErrNoRows) {
+		if err := tx.Commit(); err != nil {
+			return nil, err
+		}
+		return []*QueuedAction{}, nil
+	}
 	if err != nil {
 		return nil, err
 	}
-	ids := make([]string, 0)
-	for rows.Next() {
-		var id string
-		if err := rows.Scan(&id); err != nil {
-			rows.Close()
-			return nil, err
-		}
-		ids = append(ids, id)
+
+	claimToken, tokenErr := NewClaimToken()
+	if tokenErr != nil {
+		return nil, tokenErr
 	}
-	if err := rows.Err(); err != nil {
-		rows.Close()
+	if _, err := tx.ExecContext(ctx, `UPDATE queued_actions SET state='DISPATCHED', claimed_by=$1, lease_expires_at=$2, claim_token=$3 WHERE id=$4 AND state='APPROVED'`, agentKey, leaseExp, claimToken, id); err != nil {
 		return nil, err
 	}
-	rows.Close()
-	for _, id := range ids {
-		claimToken, tokenErr := NewClaimToken()
-		if tokenErr != nil {
-			return nil, tokenErr
-		}
-		if _, err := tx.ExecContext(ctx, `UPDATE queued_actions SET state='DISPATCHED', claimed_by=$1, lease_expires_at=$2, claim_token=$3 WHERE id=$4`, agentKey, leaseExp, claimToken, id); err != nil {
-			return nil, err
-		}
-	}
 
-	rows, err = tx.QueryContext(ctx, `
+	var action QueuedAction
+	var evidence, params []byte
+	if err := tx.QueryRowContext(ctx, `
 		SELECT id,app_id,service_id,action,risk_level,evidence,expected_effect,state,expires_at,approved_by,approved_at,signed_token,parameters,eta_seconds,created_at,result_logs,
 		       COALESCE(claimed_by,''), lease_expires_at, COALESCE(claim_token,''), COALESCE(proposed_by,'')
 		FROM queued_actions
-		WHERE app_id=$1 AND state='DISPATCHED' AND claimed_by=$2 AND lease_expires_at>NOW() AND expires_at>NOW()
-		ORDER BY created_at
-	`, appID, agentKey)
-	if err != nil {
+		WHERE id=$1
+	`, id).Scan(&action.ID, &action.AppID, &action.ServiceID, &action.Action, &action.RiskLevel, &evidence, &action.ExpectedEffect, &action.State, &action.ExpiresAt, &action.ApprovedBy, &action.ApprovedAt, &action.SignedToken, &params, &action.ETASeconds, &action.CreatedAt, &action.ResultLogs, &action.ClaimedBy, &action.LeaseExpiresAt, &action.ClaimToken, &action.ProposedBy); err != nil {
 		return nil, err
 	}
-	defer rows.Close()
-
-	out := make([]*QueuedAction, 0)
-	for rows.Next() {
-		var action QueuedAction
-		var evidence, params []byte
-		if err := rows.Scan(&action.ID, &action.AppID, &action.ServiceID, &action.Action, &action.RiskLevel, &evidence, &action.ExpectedEffect, &action.State, &action.ExpiresAt, &action.ApprovedBy, &action.ApprovedAt, &action.SignedToken, &params, &action.ETASeconds, &action.CreatedAt, &action.ResultLogs, &action.ClaimedBy, &action.LeaseExpiresAt, &action.ClaimToken, &action.ProposedBy); err != nil {
-			return nil, err
-		}
-		_ = json.Unmarshal(evidence, &action.Evidence)
-		_ = json.Unmarshal(params, &action.Parameters)
-		out = append(out, &action)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
+	_ = json.Unmarshal(evidence, &action.Evidence)
+	_ = json.Unmarshal(params, &action.Parameters)
 	if err := tx.Commit(); err != nil {
 		return nil, err
 	}
-	return out, nil
+	return []*QueuedAction{&action}, nil
+}
+
+func (p *PostgresStore) RenewQueuedActionLease(ctx context.Context, actionID, agentKey, claimToken string, lease time.Duration) (*QueuedAction, error) {
+	if lease <= 0 {
+		lease = 180 * time.Second
+	}
+	leaseExp := time.Now().UTC().Add(lease)
+	res, err := p.db.ExecContext(ctx, `
+		UPDATE queued_actions
+		SET lease_expires_at=$1
+		WHERE id=$2 AND state='DISPATCHED' AND claimed_by=$3 AND claim_token=$4 AND lease_expires_at>NOW() AND expires_at>NOW()
+	`, leaseExp, actionID, agentKey, claimToken)
+	if err != nil {
+		return nil, err
+	}
+	n, _ := res.RowsAffected()
+	if n == 0 {
+		if _, getErr := p.GetQueuedAction(ctx, actionID); errors.Is(getErr, ErrNotFound) {
+			return nil, ErrNotFound
+		}
+		return nil, ErrConflict
+	}
+	return p.GetQueuedAction(ctx, actionID)
 }
 
 func (p *PostgresStore) ListQueuedActions(ctx context.Context, appID string, states []string) ([]*QueuedAction, error) {
@@ -1672,13 +1698,47 @@ func containsState(states []string, state string) bool {
 }
 
 func (p *PostgresStore) UpdateQueuedAction(ctx context.Context, action *QueuedAction) error {
-	res, err := p.db.ExecContext(ctx, `UPDATE queued_actions SET state=$1,approved_by=$2,approved_at=$3,result_logs=$4 WHERE id=$5`, action.State, action.ApprovedBy, action.ApprovedAt, action.ResultLogs, action.ID)
+	res, err := p.db.ExecContext(ctx, `UPDATE queued_actions SET state=$1,approved_by=$2,approved_at=$3,result_logs=$4,signed_token=$5 WHERE id=$6`, action.State, action.ApprovedBy, action.ApprovedAt, action.ResultLogs, action.SignedToken, action.ID)
 	if err != nil {
 		return err
 	}
 	n, _ := res.RowsAffected()
 	if n == 0 {
 		return ErrNotFound
+	}
+	return nil
+}
+
+func (p *PostgresStore) UpdateQueuedActionIfState(ctx context.Context, id string, expectedStates []string, expectedClaimedBy, expectedClaimToken string, next *QueuedAction) error {
+	if len(expectedStates) == 0 {
+		return errors.New("expectedStates must not be empty")
+	}
+	placeholders := make([]string, len(expectedStates))
+	args := make([]interface{}, 0, 8+len(expectedStates))
+	args = append(args, next.State, next.ApprovedBy, next.ApprovedAt, next.ResultLogs, next.SignedToken, id)
+	for i, s := range expectedStates {
+		placeholders[i] = fmt.Sprintf("$%d", 7+i)
+		args = append(args, s)
+	}
+	query := fmt.Sprintf(`UPDATE queued_actions SET state=COALESCE(NULLIF($1,''),state), approved_by=COALESCE(NULLIF($2,''),approved_by), approved_at=COALESCE($3,approved_at), result_logs=COALESCE(NULLIF($4,''),result_logs), signed_token=COALESCE(NULLIF($5,''),signed_token) WHERE id=$6 AND state IN (%s)`, strings.Join(placeholders, ","))
+	if expectedClaimedBy != "" {
+		args = append(args, expectedClaimedBy)
+		query += fmt.Sprintf(" AND claimed_by=$%d", len(args))
+	}
+	if expectedClaimToken != "" {
+		args = append(args, expectedClaimToken)
+		query += fmt.Sprintf(" AND claim_token=$%d", len(args))
+	}
+	res, err := p.db.ExecContext(ctx, query, args...)
+	if err != nil {
+		return err
+	}
+	n, _ := res.RowsAffected()
+	if n == 0 {
+		if _, getErr := p.GetQueuedAction(ctx, id); errors.Is(getErr, ErrNotFound) {
+			return ErrNotFound
+		}
+		return ErrConflict
 	}
 	return nil
 }
