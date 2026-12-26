@@ -1,4 +1,4 @@
--r requirements-serve.txt
+-r ../python-ml/requirements-serve.txt
 grpcio-tools>=1.68.1
 pandas==2.2.3
 joblib==1.5.2

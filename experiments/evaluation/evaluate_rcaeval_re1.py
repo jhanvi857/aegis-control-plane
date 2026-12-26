@@ -16,7 +16,7 @@ import sys
 from statistics import median
 from typing import Any, Dict, List
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "python-ml"))
 from detection.service_detector import ServiceDetector
 
 

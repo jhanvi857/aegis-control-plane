@@ -37,7 +37,6 @@ services:
       OMP_NUM_THREADS: ${OMP_NUM_THREADS:-2}
       AEGIS_DETECTION_CONFIG: /app/configs/detection_rules.example.yaml
       AEGIS_ENGINE: ${AEGIS_ENGINE:-baseline}
-      AEGIS_ML_MODEL_PATH: /app/models/incident_models.joblib
     volumes:
       - ${AEGIS_GRPC_CERT_DIR:-./secrets/grpc}:/run/aegis/grpc:ro
     mem_limit: 2g

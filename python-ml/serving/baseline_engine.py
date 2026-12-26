@@ -14,14 +14,13 @@ from detection.service_detector import ServiceDetector, group_metric_points
 from detection.saturation_detector import SaturationDetector
 from decision_engine.diagnosis import diagnose_fault
 from recovery_planner.plan_builder import RecoveryPlanBuilder
-from serving.incident_models import IncidentModels
 
 
 class PredictionEngine:
-    """Resilience control plane inference engine.
+    """Deterministic resilience control plane analysis engine.
 
-    Defaults to the trained artifact when present and coverage is met; falls
-    back to the baseline ServiceDetector if artifact is missing/corrupt or coverage is low.
+    Uses multi-signal saturation detection, rolling statistical baselines,
+    dependency graph analysis, and evidence-based RCA ranking.
     Emits recommendations only. Action selection remains gated by Go policy checks.
     """
 
@@ -31,7 +30,6 @@ class PredictionEngine:
         self.detector = ServiceDetector.from_yaml(detector_config) if detector_config else ServiceDetector()
         self.saturation_detector = SaturationDetector.from_yaml(detector_config) if detector_config else SaturationDetector()
         self.plan_builder = RecoveryPlanBuilder()
-        self.incident_models, self.incident_models_load_error = IncidentModels.load_configured()
         self._metric_windows: Dict[Tuple[str, str], Deque[Tuple[float, float]]] = defaultdict(
             lambda: deque(maxlen=20)
         )
@@ -209,101 +207,10 @@ class PredictionEngine:
             # candidates remain explanatory and cannot choose an action.
             plan = self.plan_builder.build_detection_plan(anomalies[0], graph)
 
-        # Engine selection policy:
-        # Trained models remain in the repository but are excluded from live decisions.
-        configured_engine = os.environ.get("AEGIS_ENGINE", "baseline").strip().lower()
-
         engine_name = "baseline"
         model_version = "service-baseline-v1"
         fallback_reason = ""
         calibrated_confidence = 0.0
-
-        if configured_engine == "baseline":
-            fallback_reason = "configured by AEGIS_ENGINE=baseline"
-        else:
-            fallback_reason = "trained inference is disabled in the deterministic decision path"
-        use_trained = False
-
-        if use_trained and self.incident_models is not None:
-            try:
-                ml_predictions, coverage = self.incident_models.predict(metrics_by_service)
-                if not ml_predictions:
-                    fallback_reason = "insufficient service metrics for trained model inference"
-                else:
-                    # The Random Forest was successfully loaded and evaluated.
-                    # Keep this engine identity even when no service crosses
-                    # the root-cause ranking threshold.
-                    engine_name = f"trained:{self.incident_models.model_type}"
-                    model_version = (
-                        f"root-{self.incident_models.model_names.get('root_cause', 'unknown')}-"
-                        f"fault-{self.incident_models.model_names.get('fault_family', 'unknown')}-v1"
-                    )
-                    scored_services = sorted(
-                        ml_predictions.items(),
-                        key=lambda item: (-item[1]["root_score"], item[0]),
-                    )
-                    qualifying = [item for item in scored_services if item[1]["root_score"] >= item[1]["root_threshold"]]
-                    if not qualifying and anomalies and scored_services:
-                        qualifying = scored_services[:1]
-
-                    ml_root_causes = []
-                    for service_id, prediction in qualifying:
-                        measured = metrics_by_service.get(service_id, {})
-                        ml_evidence = [{"metric": "ml_root_cause_score", "value": round(prediction["root_score"], 4),
-                                        "threshold": round(prediction["root_threshold"], 4), "unit": "uncalibrated score",
-                                        "source": prediction["root_model"]}]
-                        ml_evidence.extend({"metric": metric, "value": value, "threshold": 0.0, "unit": "observed"}
-                                           for metric, value in sorted(measured.items()))
-                        ml_root_causes.append({
-                            "node_id": service_id,
-                            "probability": 0.0,
-                            "ranking_score": round(prediction["root_score"], 4),
-                            "fault_family": prediction["fault_family"],
-                            "evidence": ml_evidence,
-                            "contributing_metrics": [entry["metric"] for entry in ml_evidence],
-                            "explanation": (
-                                f"{service_id} ranks as an incident root-service candidate under the trained "
-                                f"{prediction['root_model']} model (score {prediction['root_score']:.3f}); "
-                                f"the trained {prediction['fault_model']} model predicts {prediction['raw_fault']} "
-                                f"(score {prediction['fault_score']:.3f}). This is not calibrated causal confidence."
-                            ),
-                            "uncertainty": "supervised score trained on RCAEval incident labels; not calibrated and not proof of causality",
-                            "trace_refs": [],
-                            "log_refs": [],
-                            "observed_metrics": measured,
-                            "ml_fault_score": round(prediction["fault_score"], 4),
-                        })
-
-                    if ml_root_causes:
-                        root_causes = ml_root_causes
-                        primary = ml_root_causes[0]
-                        incidents = [{"incident_id": "ml-ranked-incident", "affected_services": [primary["node_id"]],
-                                      "method": "supervised_root_service_model", "uncertainty": primary["uncertainty"]}]
-                        propagation = self._blast_radius(graph, [primary["node_id"]])
-                        if generate_plan:
-                            plan = self.plan_builder.build_plan(
-                                graph=graph,
-                                root_causes=[primary],
-                                propagation_set=[primary["node_id"]],
-                                telemetry_by_node=metrics_by_service,
-                                capabilities_by_node=capabilities_by_node or None,
-                            )
-                        failure_predictions = [
-                            {
-                                "node_id": s_id,
-                                "failure_probability": float(pred["root_score"]),
-                                "confidence": eta_by_service.get(s_id, (-1, 0.0))[1],
-                                "estimated_time_to_failure_sec": eta_by_service.get(s_id, (-1, 0.0))[0],
-                            }
-                            for s_id, pred in sorted(ml_predictions.items())
-                        ]
-                        fallback_reason = ""
-            except Exception as exc:
-                fallback_reason = f"inference fallback: {exc}"
-                engine_name = "baseline"
-        elif use_trained and self.incident_models is None:
-            fallback_reason = self.incident_models_load_error or "trained artifact missing"
-            engine_name = "baseline"
 
         return {
             "failure_predictions": failure_predictions,

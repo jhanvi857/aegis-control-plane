@@ -199,7 +199,6 @@ class TestPhase4RecoveryPlanner(unittest.TestCase):
             },
         }
         engine = PredictionEngine()
-        engine.incident_models = None
         prediction = engine.predict(graph_representation, target_node_id="worker")
         self.assertEqual(prediction["engine"], "baseline")
         self.assertEqual(prediction["root_causes"], [])

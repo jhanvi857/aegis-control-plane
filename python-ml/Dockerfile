@@ -3,7 +3,7 @@ FROM python:3.11-slim AS proto-builder
 WORKDIR /build
 RUN python -m venv /opt/proto-venv
 ENV PATH="/opt/proto-venv/bin:$PATH"
-COPY python-ml/requirements-serve.txt python-ml/requirements-train.txt /tmp/
+COPY python-ml/requirements-serve.txt /tmp/
 RUN --mount=type=cache,target=/root/.cache/pip \
     pip install --disable-pip-version-check --no-warn-script-location \
     grpcio-tools==1.68.1
@@ -32,12 +32,10 @@ RUN --mount=type=cache,target=/root/.cache/pip \
 COPY proto /app/proto
 COPY configs /app/configs
 COPY python-ml /app/python-ml
-RUN mkdir -p /app/models
 COPY --from=proto-builder /build/generated/ /app/python-ml/shared/pb/
 
 ENV PYTHONPATH=/app/python-ml:/app/python-ml/shared/pb \
     PORT=50051 \
-    AEGIS_ML_MODEL_PATH=/app/models/incident_models.joblib \
     OMP_NUM_THREADS=2
 
 RUN useradd --create-home --uid 10001 aegis && \

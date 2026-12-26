@@ -41,7 +41,7 @@ class IncidentModels:
             if env_path:
                 mapping_path = Path(env_path)
             else:
-                mapping_path = Path(__file__).resolve().parents[2] / "configs" / "metric_mapping.yaml"
+                mapping_path = Path(__file__).resolve().parents[1] / "configs" / "metric_mapping.yaml"
         if mapping_path and mapping_path.is_file():
             try:
                 with mapping_path.open(encoding="utf-8") as f:
@@ -54,7 +54,7 @@ class IncidentModels:
     @classmethod
     def load_configured(cls, configured_path: Optional[str] = None) -> Tuple[Optional["IncidentModels"], Optional[str]]:
         path_str = configured_path or os.environ.get("AEGIS_MODEL_PATH", "").strip() or os.environ.get("AEGIS_ML_MODEL_PATH", "").strip()
-        path = Path(path_str) if path_str else Path(__file__).resolve().parents[1] / "artifacts" / "incident_models.joblib"
+        path = Path(path_str) if path_str else Path(__file__).resolve().parent / "artifacts" / "incident_models.joblib"
         if not path.is_file():
             return None, f"artifact file not found at {path}"
         try:
