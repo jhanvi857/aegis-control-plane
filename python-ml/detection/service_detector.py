@@ -291,6 +291,111 @@ class ServiceDetector:
         self._last_result[service_id] = result
         return result
 
+    def evaluate_window(
+        self,
+        service_id: str,
+        values: Mapping[str, Any],
+        observed_at: Optional[datetime] = None,
+        window_start: Optional[datetime] = None,
+        window_seconds: Optional[float] = None,
+        data_fresh: bool = True,
+        request_count: Optional[int] = None,
+    ) -> Dict[str, Any]:
+        """Evaluate a single telemetry window and return per-window evidence only.
+
+        Does not track or persist incident lifecycle state across windows.
+        """
+        if not service_id or not service_id.strip():
+            raise ValueError("service_id is required")
+        end = observed_at or datetime.now(timezone.utc)
+        if end.tzinfo is None:
+            raise ValueError("observed_at must be timezone-aware")
+
+        if not data_fresh or (request_count is not None and request_count < 20):
+            return {
+                "service_id": service_id,
+                "observed_at": end.isoformat(),
+                "status": "insufficient_data",
+                "breached": False,
+                "score": 0.0,
+                "evidence": [],
+                "signals_observed": [],
+                "signals_missing": sorted(self.rules),
+            }
+
+        rules = {**self.rules, **self.service_rules.get(service_id, {})}
+        evidence = []
+        valid_signal_observed = False
+        for raw_name, raw_value in values.items():
+            name = self._canonical_name(raw_name, self._metric_mapping)
+            rule = rules.get(name)
+            if rule is None:
+                continue
+            try:
+                value = float(raw_value)
+            except (TypeError, ValueError):
+                continue
+            if not math.isfinite(value):
+                continue
+            valid_signal_observed = True
+
+            history = self._history[(service_id, name)]
+            baseline = list(history)
+            threshold_exceeded = value >= rule.threshold if rule.direction == "high" else value <= rule.threshold
+            threshold_severity = (
+                max(0.0, (value - rule.threshold) / max(abs(rule.threshold), 1e-9))
+                if rule.direction == "high"
+                else max(0.0, (rule.threshold - value) / max(abs(rule.threshold), 1e-9))
+            )
+            robust_z = None
+            if len(baseline) >= self.min_baseline_samples:
+                center = statistics.median(v for _, v in baseline)
+                mad = statistics.median(abs(v - center) for v in baseline)
+                scale = max(1.4826 * mad, abs(center) * 0.01, 1e-9)
+                robust_z = ((value - center) if rule.direction == "high" else (center - value)) / scale
+
+            rolling_exceeded = robust_z is not None and robust_z >= self.robust_z_threshold
+            method = "threshold+rolling_mad" if robust_z is not None else "threshold"
+            if threshold_exceeded or rolling_exceeded:
+                evidence.append({
+                    "metric": name,
+                    "value": value,
+                    "threshold": rule.threshold,
+                    "unit": rule.unit,
+                    "baseline_samples": len(baseline),
+                    "threshold_score": min(1.0, threshold_severity),
+                    "robust_z": round(robust_z, 3) if robust_z is not None else None,
+                    "method": method,
+                })
+            elif not threshold_exceeded and not rolling_exceeded:
+                history.append((end, value))
+
+        score = max((float(item.get("threshold_score", 0.0)) for item in evidence), default=0.0)
+        for item in evidence:
+            z = item.get("robust_z")
+            if z is not None:
+                score = max(score, min(1.0, z / (2 * self.robust_z_threshold)))
+
+        start = window_start
+        if start is None and window_seconds is not None:
+            from datetime import timedelta
+            start = end - timedelta(seconds=window_seconds)
+
+        return {
+            "service_id": service_id,
+            "observed_at": end.isoformat(),
+            "window_start": start.isoformat() if isinstance(start, datetime) else None,
+            "window_end": end.isoformat(),
+            "window_seconds": window_seconds,
+            "breached": bool(evidence),
+            "score": round(score, 4),
+            "status": "scored" if valid_signal_observed else "insufficient_data",
+            "method": sorted({item["method"] for item in evidence}) or ["threshold"],
+            "evidence": evidence,
+            "signals_observed": sorted(k for k in values if self._canonical_name(k, self._metric_mapping) in rules),
+            "signals_missing": sorted(set(rules) - {self._canonical_name(k, self._metric_mapping) for k in values}),
+        }
+
     def _memory_leak_evidence(self, service_id, values, rules):
         series = list(self._memory_trend[service_id])
         if len(series) < self.memory_leak_min_points:

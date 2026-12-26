@@ -48,7 +48,7 @@ func TestLiveDockerContainerRestartEndToEnd(t *testing.T) {
 	_ = store.CreateUser(ctx, opUser)
 	opToken := "tok-live-op"
 	_ = store.CreateSession(ctx, &storage.Session{
-		ID: storage.HashSessionToken(opToken), UserID: opUser.ID, ExpiresAt: time.Now().Add(time.Hour), CreatedAt: time.Now().UTC(),
+		ID: opToken, UserID: opUser.ID, ExpiresAt: time.Now().Add(time.Hour), CreatedAt: time.Now().UTC(),
 	})
 
 	regReq := appRequest(t, http.MethodPost, "/api/apps", map[string]interface{}{

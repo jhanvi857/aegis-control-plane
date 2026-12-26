@@ -189,6 +189,17 @@ class TestServiceDetector(unittest.TestCase):
                                       self.start + timedelta(seconds=i))
         self.assertEqual(result["memory_leak"]["status"], "warning")
 
+    def test_evaluate_window_is_stateless_per_window_evidence_only(self):
+        first = self.detector.evaluate_window("svc-stateless", {"latency_ms": 400}, self.start)
+        second = self.detector.evaluate_window("svc-stateless", {"latency_ms": 400}, self.start + timedelta(seconds=1))
+        third = self.detector.evaluate_window("svc-stateless", {"latency_ms": 400}, self.start + timedelta(seconds=2))
+        self.assertTrue(first["breached"])
+        self.assertTrue(second["breached"])
+        self.assertTrue(third["breached"])
+        self.assertNotIn("breach_streaks", third)
+        self.assertNotIn("anomaly_onset", third)
+        self.assertEqual(third["status"], "scored")
+
 
 if __name__ == "__main__":
     unittest.main()

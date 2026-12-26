@@ -369,7 +369,28 @@ def serve(port: int = 50051):
             server = grpc.server(futures.ThreadPoolExecutor(max_workers=10))
             predict_pb2_grpc.add_PredictionServiceServicer_to_server(PredictionServiceServicer(engine), server)
             recovery_pb2_grpc.add_RecoveryServiceServicer_to_server(RecoveryServiceServicer(engine), server)
-            server.add_insecure_port(f"[::]:{port}")
+            if os.getenv("AEGIS_ENV", "development").lower() == "production":
+                ca_path = os.getenv("AEGIS_GRPC_CA_FILE", "").strip()
+                cert_path = os.getenv("AEGIS_GRPC_SERVER_CERT_FILE", "").strip()
+                key_path = os.getenv("AEGIS_GRPC_SERVER_KEY_FILE", "").strip()
+                if not ca_path or not cert_path or not key_path:
+                    raise RuntimeError("production gRPC requires CA and server certificate/key files")
+                with open(ca_path, "rb") as cert_file:
+                    ca_cert = cert_file.read()
+                with open(cert_path, "rb") as cert_file:
+                    server_cert = cert_file.read()
+                with open(key_path, "rb") as key_file:
+                    server_key = key_file.read()
+                credentials = grpc.ssl_server_credentials(
+                    [(server_key, server_cert)],
+                    root_certificates=ca_cert,
+                    require_client_auth=True,
+                )
+                if server.add_secure_port(f"[::]:{port}", credentials) == 0:
+                    raise RuntimeError("failed to bind secure gRPC listener")
+            else:
+                if server.add_insecure_port(f"[::]:{port}") == 0:
+                    raise RuntimeError("failed to bind development gRPC listener")
             server.start()
             logger.info(f"[grpc-server] gRPC server listening on port {port} with PredictionService and RecoveryService registered")
             server.wait_for_termination()
