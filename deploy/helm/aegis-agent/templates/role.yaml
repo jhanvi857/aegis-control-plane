@@ -1,0 +1,32 @@
+{{- if .Values.rbac.create -}}
+apiVersion: rbac.authorization.k8s.io/v1
+kind: {{ ternary "ClusterRole" "Role" .Values.rbac.clusterWide }}
+metadata:
+  name: {{ include "aegis-agent.fullname" . }}
+  {{- if not .Values.rbac.clusterWide }}
+  namespace: {{ .Release.Namespace }}
+  {{- end }}
+{{- if or .Values.rbac.deploymentNames .Values.rbac.statefulSetNames }}
+rules:
+  {{- if .Values.rbac.deploymentNames }}
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    verbs: ["get", "patch"]
+    resourceNames: {{ toJson .Values.rbac.deploymentNames }}
+  - apiGroups: ["apps"]
+    resources: ["deployments/scale"]
+    verbs: ["get", "update"]
+    resourceNames: {{ toJson .Values.rbac.deploymentNames }}
+  {{- end }}
+  {{- if .Values.rbac.statefulSetNames }}
+  - apiGroups: ["apps"]
+    resources: ["statefulsets"]
+    verbs: ["get", "patch"]
+    resourceNames: {{ toJson .Values.rbac.statefulSetNames }}
+  - apiGroups: ["apps"]
+    resources: ["statefulsets/scale"]
+    verbs: ["get", "update"]
+    resourceNames: {{ toJson .Values.rbac.statefulSetNames }}
+  {{- end }}
+{{- end }}
+{{- end }}

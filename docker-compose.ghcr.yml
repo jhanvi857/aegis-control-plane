@@ -30,10 +30,16 @@ services:
       - aegis-net
     environment:
       PORT: "50051"
+      AEGIS_ENV: ${AEGIS_ENV:-development}
+      AEGIS_GRPC_CA_FILE: /run/aegis/grpc/ca.crt
+      AEGIS_GRPC_SERVER_CERT_FILE: /run/aegis/grpc/python-ml.crt
+      AEGIS_GRPC_SERVER_KEY_FILE: /run/aegis/grpc/python-ml.key
       OMP_NUM_THREADS: ${OMP_NUM_THREADS:-2}
       AEGIS_DETECTION_CONFIG: /app/configs/detection_rules.example.yaml
       AEGIS_ENGINE: ${AEGIS_ENGINE:-baseline}
       AEGIS_ML_MODEL_PATH: /app/models/incident_models.joblib
+    volumes:
+      - ${AEGIS_GRPC_CERT_DIR:-./secrets/grpc}:/run/aegis/grpc:ro
     mem_limit: 2g
     cpus: 2
 
@@ -45,10 +51,19 @@ services:
     environment:
       PORT: "8092"
       PYTHON_GRPC_ADDR: "python-ml:50051"
+      AEGIS_ENV: ${AEGIS_ENV:-development}
+      AEGIS_GRPC_CA_FILE: /run/aegis/grpc/ca.crt
+      AEGIS_GRPC_CLIENT_CERT_FILE: /run/aegis/grpc/recovery-engine.crt
+      AEGIS_GRPC_CLIENT_KEY_FILE: /run/aegis/grpc/recovery-engine.key
+      AEGIS_INTERNAL_CA_FILE: /run/aegis/grpc/ca.crt
+      AEGIS_INTERNAL_SERVER_CERT_FILE: /run/aegis/grpc/recovery-engine-internal.crt
+      AEGIS_INTERNAL_SERVER_KEY_FILE: /run/aegis/grpc/recovery-engine-internal.key
       AEGIS_ENABLE_DOCKER_EXECUTOR: ${AEGIS_ENABLE_DOCKER_EXECUTOR:-false}
       AEGIS_RECOVERY_TOKEN: ${AEGIS_RECOVERY_TOKEN:?set AEGIS_RECOVERY_TOKEN in .env}
+    volumes:
+      - ${AEGIS_GRPC_CERT_DIR:-./secrets/grpc}:/run/aegis/grpc:ro
     healthcheck:
-      test: ["CMD", "wget", "--spider", "-q", "http://localhost:8092/health"]
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:8093/health"]
       interval: 5s
       timeout: 3s
       retries: 12
@@ -67,18 +82,44 @@ services:
       - "${AEGIS_BIND_ADDR:-127.0.0.1}:${AEGIS_OTLP_HTTP_PORT:-4318}:4318"
     environment:
       API_GATEWAY_PORT: "8000"
+      AEGIS_ENV: ${AEGIS_ENV:-development}
+      AEGIS_TRUSTED_PROXY_TLS_TERMINATION: ${AEGIS_TRUSTED_PROXY_TLS_TERMINATION:-false}
+      AEGIS_TLS_ENABLED: ${AEGIS_TLS_ENABLED:-false}
+      AEGIS_TLS_CERT_FILE: ${AEGIS_TLS_CERT_FILE:-/run/aegis/tls/server.crt}
+      AEGIS_TLS_KEY_FILE: ${AEGIS_TLS_KEY_FILE:-/run/aegis/tls/server.key}
+      AEGIS_CORS_ALLOWED_ORIGINS: ${AEGIS_CORS_ALLOWED_ORIGINS:-http://localhost:5173,http://localhost:3000,http://127.0.0.1:5173}
+      AEGIS_GRPC_CA_FILE: /run/aegis/grpc/ca.crt
+      AEGIS_GRPC_CLIENT_CERT_FILE: /run/aegis/grpc/api-gateway.crt
+      AEGIS_GRPC_CLIENT_KEY_FILE: /run/aegis/grpc/api-gateway.key
+      AEGIS_INTERNAL_CA_FILE: /run/aegis/grpc/ca.crt
+      AEGIS_INTERNAL_CLIENT_CERT_FILE: /run/aegis/grpc/api-gateway.crt
+      AEGIS_INTERNAL_CLIENT_KEY_FILE: /run/aegis/grpc/api-gateway.key
       AEGIS_OTLP_HTTP_PORT: "4318"
+      CHAOS_ENGINE_URL: ${CHAOS_ENGINE_URL:-http://chaos-engine:8091}
       AEGIS_PROM_URL: ${AEGIS_PROM_URL:-}
       AEGIS_CONFIG_URL: ${AEGIS_CONFIG_URL:-}
       AEGIS_CONFIG_FILE: ${AEGIS_CONFIG_FILE:-}
       PYTHON_GRPC_ADDR: "python-ml:50051"
-      RECOVERY_ENGINE_URL: "http://recovery-engine:8092"
-      AEGIS_RECOVERY_TOKEN: ${AEGIS_RECOVERY_TOKEN:-local-compose-recovery-token-change-me}
-      AEGIS_INGEST_TOKEN: ${AEGIS_INGEST_TOKEN:-}
+      RECOVERY_ENGINE_URL: ${RECOVERY_ENGINE_URL:-http://recovery-engine:8092}
+      AEGIS_RECOVERY_TOKEN: ${AEGIS_RECOVERY_TOKEN:?set AEGIS_RECOVERY_TOKEN in .env}
+      AEGIS_CHAOS_TOKEN: ${AEGIS_CHAOS_TOKEN:?set AEGIS_CHAOS_TOKEN in .env}
+      AEGIS_INGEST_TOKEN: ${AEGIS_INGEST_TOKEN:?set AEGIS_INGEST_TOKEN in .env}
       AEGIS_ENABLE_DOCKER_EXECUTOR: ${AEGIS_ENABLE_DOCKER_EXECUTOR:-false}
-      DATABASE_URL: postgresql://${POSTGRES_USER:-aegis}:${POSTGRES_PASSWORD:-change-this-local-database-password}@postgres:5432/${POSTGRES_DB:-aegis_db}?sslmode=disable
+      AEGIS_ACTION_SIGNING_SECRET: ${AEGIS_ACTION_SIGNING_SECRET:?set AEGIS_ACTION_SIGNING_SECRET in .env}
+      AEGIS_AUDIT_SIGNING_SECRET: ${AEGIS_AUDIT_SIGNING_SECRET:-}
+      AEGIS_ENCRYPTION_KEY: ${AEGIS_ENCRYPTION_KEY:?set AEGIS_ENCRYPTION_KEY in .env}
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      POSTGRES_USER: ${POSTGRES_USER:-aegis}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-aegis_db}
+      POSTGRES_SSLMODE: ${POSTGRES_SSLMODE:-disable}
+      DATABASE_URL: ${DATABASE_URL:-}
       AEGIS_BOOTSTRAP_ADMIN_EMAIL: ${AEGIS_BOOTSTRAP_ADMIN_EMAIL:-admin@enterprise.io}
       AEGIS_BOOTSTRAP_ADMIN_PASSWORD: ${AEGIS_BOOTSTRAP_ADMIN_PASSWORD:?set AEGIS_BOOTSTRAP_ADMIN_PASSWORD in .env}
+    volumes:
+      - ${AEGIS_GRPC_CERT_DIR:-./secrets/grpc}:/run/aegis/grpc:ro
+      - ${AEGIS_TLS_CERT_DIR:-./secrets/tls}:/run/aegis/tls:ro
     depends_on:
       postgres:
         condition: service_healthy
@@ -95,7 +136,7 @@ services:
     networks:
       - aegis-net
     ports:
-      - "${AEGIS_BIND_ADDR:-127.0.0.1}:${AEGIS_FRONTEND_PORT:-5173}:80"
+      - "${AEGIS_BIND_ADDR:-127.0.0.1}:${AEGIS_FRONTEND_PORT:-5173}:8080"
     depends_on:
       - api-gateway
     mem_limit: 256m

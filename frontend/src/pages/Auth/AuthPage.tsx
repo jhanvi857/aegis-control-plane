@@ -20,7 +20,6 @@ export const AuthPage: React.FC = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
-  const [role] = useState('SecOps Lead');
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -28,7 +27,7 @@ export const AuthPage: React.FC = () => {
 
     if (isSignUp) {
       if (!name.trim() || !email.trim() || !password.trim()) return;
-      await signup(name, email, password, role);
+      await signup(name, email, password);
     } else {
       if (!email.trim() || !password.trim()) return;
       await login(email, password);

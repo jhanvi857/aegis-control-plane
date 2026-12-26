@@ -1,0 +1,17 @@
+{{- if .Values.rbac.create -}}
+apiVersion: rbac.authorization.k8s.io/v1
+kind: {{ ternary "ClusterRoleBinding" "RoleBinding" .Values.rbac.clusterWide }}
+metadata:
+  name: {{ include "aegis-agent.fullname" . }}
+  {{- if not .Values.rbac.clusterWide }}
+  namespace: {{ .Release.Namespace }}
+  {{- end }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: {{ ternary "ClusterRole" "Role" .Values.rbac.clusterWide }}
+  name: {{ include "aegis-agent.fullname" . }}
+subjects:
+  - kind: ServiceAccount
+    name: {{ include "aegis-agent.serviceAccountName" . }}
+    namespace: {{ .Release.Namespace }}
+{{- end }}
