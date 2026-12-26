@@ -126,13 +126,20 @@ func TestPhase3_DynamicServiceRegistryCRUD(t *testing.T) {
 		t.Fatalf("Expected 200/201 for Operator creating service, got %d: %s", w.Code, w.Body.String())
 	}
 
-	// 3. Viewer CAN list services
+	// 3. Viewer cannot read shared control-plane runtime data.
 	req = httptest.NewRequest("GET", "/api/registry/services?namespace=production", nil)
 	req.Header.Set("Authorization", "Bearer "+viewToken)
 	w = httptest.NewRecorder()
 	router.ServeHTTP(w, req)
+	if w.Code != http.StatusForbidden {
+		t.Fatalf("Expected 403 for Viewer listing shared services, got %d", w.Code)
+	}
+	req = httptest.NewRequest("GET", "/api/registry/services?namespace=production", nil)
+	req.Header.Set("Authorization", "Bearer "+opToken)
+	w = httptest.NewRecorder()
+	router.ServeHTTP(w, req)
 	if w.Code != http.StatusOK {
-		t.Fatalf("Expected 200 OK for Viewer listing services, got %d", w.Code)
+		t.Fatalf("Expected 200 for Operator listing services, got %d", w.Code)
 	}
 	var svcList []storage.TopologyService
 	if err := json.NewDecoder(w.Body).Decode(&svcList); err != nil || len(svcList) != 1 {
@@ -178,7 +185,7 @@ func TestPhase3_DynamicServiceRegistryCRUD(t *testing.T) {
 }
 
 func TestPhase3_EdgeAutoDiscoveryAndManualOverrideProtection(t *testing.T) {
-	_, router, _, opToken, viewToken := setupPhase3TestRouter(t)
+	_, router, _, opToken, _ := setupPhase3TestRouter(t)
 
 	// 1. Operator creates a manual override edge between service-A and service-B
 	manualEdge := map[string]interface{}{
@@ -204,24 +211,24 @@ func TestPhase3_EdgeAutoDiscoveryAndManualOverrideProtection(t *testing.T) {
 	spanPayload := map[string]interface{}{
 		"spans": []map[string]interface{}{
 			{
-				"traceId":          "trace-xyz-100",
-				"spanId":           "span-001",
-				"sourceServiceId":  "service-A",
-				"targetServiceId":  "service-B",
-				"protocol":         "http",
-				"durationMs":       45.2,
-				"statusCode":       200,
-				"timestamp":        time.Now().UTC().Format(time.RFC3339),
+				"traceId":         "trace-xyz-100",
+				"spanId":          "span-001",
+				"sourceServiceId": "service-A",
+				"targetServiceId": "service-B",
+				"protocol":        "http",
+				"durationMs":      45.2,
+				"statusCode":      200,
+				"timestamp":       time.Now().UTC().Format(time.RFC3339),
 			},
 			{
-				"traceId":          "trace-xyz-101",
-				"spanId":           "span-002",
-				"sourceServiceId":  "service-B",
-				"targetServiceId":  "service-C", // Discovered edge
-				"protocol":         "grpc",
-				"durationMs":       12.1,
-				"statusCode":       200,
-				"timestamp":        time.Now().UTC().Format(time.RFC3339),
+				"traceId":         "trace-xyz-101",
+				"spanId":          "span-002",
+				"sourceServiceId": "service-B",
+				"targetServiceId": "service-C", // Discovered edge
+				"protocol":        "grpc",
+				"durationMs":      12.1,
+				"statusCode":      200,
+				"timestamp":       time.Now().UTC().Format(time.RFC3339),
 			},
 		},
 	}
@@ -239,7 +246,7 @@ func TestPhase3_EdgeAutoDiscoveryAndManualOverrideProtection(t *testing.T) {
 	// - service-A -> service-B must preserve isManualOverride=true and relationship=grpc_client
 	// - service-B -> service-C is auto-discovered with sample count 1 and isManualOverride=false
 	req = httptest.NewRequest("GET", "/api/registry/edges", nil)
-	req.Header.Set("Authorization", "Bearer "+viewToken)
+	req.Header.Set("Authorization", "Bearer "+opToken)
 	w = httptest.NewRecorder()
 	router.ServeHTTP(w, req)
 	if w.Code != http.StatusOK {
@@ -268,7 +275,7 @@ func TestPhase3_EdgeAutoDiscoveryAndManualOverrideProtection(t *testing.T) {
 }
 
 func TestPhase3_DynamicTopologyBulkImport(t *testing.T) {
-	_, router, adminToken, _, viewToken := setupPhase3TestRouter(t)
+	_, router, adminToken, opToken, _ := setupPhase3TestRouter(t)
 
 	// Create a 25-node enterprise microservice topology
 	nodes := make([]map[string]interface{}, 25)
@@ -317,7 +324,7 @@ func TestPhase3_DynamicTopologyBulkImport(t *testing.T) {
 
 	// Verify versions list contains the new snapshot
 	req = httptest.NewRequest("GET", "/api/registry/versions", nil)
-	req.Header.Set("Authorization", "Bearer "+viewToken)
+	req.Header.Set("Authorization", "Bearer "+opToken)
 	w = httptest.NewRecorder()
 	router.ServeHTTP(w, req)
 	if w.Code != http.StatusOK {
@@ -331,7 +338,7 @@ func TestPhase3_DynamicTopologyBulkImport(t *testing.T) {
 }
 
 func TestPhase3_DemoModeToggleAndTelemetryIngestionWithMachineAPIKey(t *testing.T) {
-	store, router, adminToken, opToken, viewToken := setupPhase3TestRouter(t)
+	store, router, adminToken, opToken, _ := setupPhase3TestRouter(t)
 
 	// 1. Create a machine API key for the telemetry agent
 	keyPayload := map[string]interface{}{
@@ -359,7 +366,7 @@ func TestPhase3_DemoModeToggleAndTelemetryIngestionWithMachineAPIKey(t *testing.
 
 	// 2. Query initial system mode (default must NOT be demo mode unless env is set)
 	req = httptest.NewRequest("GET", "/api/system/mode", nil)
-	req.Header.Set("Authorization", "Bearer "+viewToken)
+	req.Header.Set("Authorization", "Bearer "+opToken)
 	w = httptest.NewRecorder()
 	router.ServeHTTP(w, req)
 	if w.Code != http.StatusOK {

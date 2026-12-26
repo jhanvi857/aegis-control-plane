@@ -9,13 +9,13 @@ import (
 )
 
 type ValidationIssue struct {
-	Type        string   `json:"type"` // "error" | "warning" | "info"
-	Code        string   `json:"code"` // "DUPLICATE_ID", "SELF_LOOP", "ORPHAN_NODE", "CYCLE_DETECTED", "UNMONITORED_DEPENDENCY", "MISSING_TELEMETRY_SOURCE", "MISSING_RECOVERY_BINDING"
-	Message     string   `json:"message"`
-	ServiceID   string   `json:"serviceId,omitempty"`
-	SourceID    string   `json:"sourceId,omitempty"`
-	TargetID    string   `json:"targetId,omitempty"`
-	Details     []string `json:"details,omitempty"`
+	Type      string   `json:"type"` // "error" | "warning" | "info"
+	Code      string   `json:"code"` // "DUPLICATE_ID", "SELF_LOOP", "ORPHAN_NODE", "CYCLE_DETECTED", "UNMONITORED_DEPENDENCY", "MISSING_TELEMETRY_SOURCE", "MISSING_RECOVERY_BINDING"
+	Message   string   `json:"message"`
+	ServiceID string   `json:"serviceId,omitempty"`
+	SourceID  string   `json:"sourceId,omitempty"`
+	TargetID  string   `json:"targetId,omitempty"`
+	Details   []string `json:"details,omitempty"`
 }
 
 type ValidationSummary struct {

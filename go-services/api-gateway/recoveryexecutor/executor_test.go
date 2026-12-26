@@ -11,6 +11,7 @@ import (
 )
 
 func TestWebhookExecutorContractAndHMAC(t *testing.T) {
+	t.Setenv("AEGIS_ALLOW_INTERNAL_METRICS", "true")
 	var gotSig, gotTS string
 	var gotPayload ActionRequestPayload
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -48,6 +49,7 @@ func TestWebhookExecutorContractAndHMAC(t *testing.T) {
 }
 
 func TestWebhookExecutorOptionalPathOverride(t *testing.T) {
+	t.Setenv("AEGIS_ALLOW_INTERNAL_METRICS", "true")
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/custom/restart" {
 			t.Fatalf("expected override path /custom/restart, got %s", r.URL.Path)
@@ -64,6 +66,7 @@ func TestWebhookExecutorOptionalPathOverride(t *testing.T) {
 }
 
 func TestWebhookExecutorDoesNotRetryUnauthorized(t *testing.T) {
+	t.Setenv("AEGIS_ALLOW_INTERNAL_METRICS", "true")
 	attempts := 0
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		attempts++

@@ -97,15 +97,15 @@ func TestChangePassword_SuccessAndFailure(t *testing.T) {
 	hash, _ := storage.HashPassword(initialPass, salt)
 
 	user := &storage.User{
-		ID:                  "usr-changepw-test",
-		Name:                "Password Test User",
-		Email:               testEmail,
-		PasswordHash:        hash,
-		Salt:                salt,
-		Role:                storage.RoleAdmin,
-		MustChangePassword:  true,
-		CreatedAt:           time.Now().UTC(),
-		UpdatedAt:           time.Now().UTC(),
+		ID:                 "usr-changepw-test",
+		Name:               "Password Test User",
+		Email:              testEmail,
+		PasswordHash:       hash,
+		Salt:               salt,
+		Role:               storage.RoleAdmin,
+		MustChangePassword: true,
+		CreatedAt:          time.Now().UTC(),
+		UpdatedAt:          time.Now().UTC(),
 	}
 	if err := memStore.CreateUser(context.Background(), user); err != nil {
 		t.Fatalf("failed to create user: %v", err)
@@ -134,7 +134,7 @@ func TestChangePassword_SuccessAndFailure(t *testing.T) {
 
 	// Case 2: Weak new password
 	weakPassReq := httptest.NewRequest("POST", "/api/auth/change-password", bytes.NewBufferString(`{
-		"currentPassword": "` + initialPass + `",
+		"currentPassword": "`+initialPass+`",
 		"newPassword": "weak"
 	}`))
 	weakPassReq.Header.Set("Authorization", "Bearer "+token)
@@ -147,8 +147,8 @@ func TestChangePassword_SuccessAndFailure(t *testing.T) {
 	// Case 3: Successful password change meeting complexity
 	newPass := "SuperSecure#NewPass2026!"
 	validReq := httptest.NewRequest("POST", "/api/auth/change-password", bytes.NewBufferString(`{
-		"currentPassword": "` + initialPass + `",
-		"newPassword": "` + newPass + `"
+		"currentPassword": "`+initialPass+`",
+		"newPassword": "`+newPass+`"
 	}`))
 	validReq.Header.Set("Authorization", "Bearer "+token)
 	w3 := httptest.NewRecorder()
@@ -175,10 +175,10 @@ func TestChangePassword_SuccessAndFailure(t *testing.T) {
 func TestProductionConfig_RequiresAdminPasswordAndRejectsInsecureCredentials(t *testing.T) {
 	// Missing admin password in production
 	cfgMissingPass := &config.Config{
-		Environment:         "production",
-		DatabaseURL:         "postgres://aegis_prod:ValidProdPass123!@localhost:5432/aegis_prod",
-		CORSAllowedOrigins:  []string{"https://aegis.example.com"},
-		BootstrapAdminPass:  "",
+		Environment:        "production",
+		DatabaseURL:        "postgres://aegis_prod:ValidProdPass123!@localhost:5432/aegis_prod",
+		CORSAllowedOrigins: []string{"https://aegis.example.com"},
+		BootstrapAdminPass: "",
 	}
 	if err := cfgMissingPass.Validate(); err == nil {
 		t.Errorf("expected validation failure for missing bootstrap admin password in production")
@@ -186,10 +186,10 @@ func TestProductionConfig_RequiresAdminPasswordAndRejectsInsecureCredentials(t *
 
 	// Insecure database password in production
 	cfgInsecureDB := &config.Config{
-		Environment:         "production",
-		DatabaseURL:         "postgres://aegis:insecure_default_pass@localhost:5432/aegis_prod",
-		CORSAllowedOrigins:  []string{"https://aegis.example.com"},
-		BootstrapAdminPass:  "ValidAdminPass!2026",
+		Environment:        "production",
+		DatabaseURL:        "postgres://aegis:insecure_default_pass@localhost:5432/aegis_prod",
+		CORSAllowedOrigins: []string{"https://aegis.example.com"},
+		BootstrapAdminPass: "ValidAdminPass!2026",
 	}
 	if err := cfgInsecureDB.Validate(); err == nil {
 		t.Errorf("expected validation failure for insecure database password in production")

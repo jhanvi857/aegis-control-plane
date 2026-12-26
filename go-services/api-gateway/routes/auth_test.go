@@ -30,8 +30,11 @@ func TestAuth_SignupAndLoginFlow(t *testing.T) {
 		t.Fatalf("failed to parse signup response: %v", err)
 	}
 
-	if signupResp.Token == "" {
-		t.Errorf("expected secure token, got empty")
+	if signupResp.Token != "" || len(rr.Result().Cookies()) == 0 {
+		t.Errorf("expected session token to be delivered only as an HttpOnly cookie")
+	}
+	if signupResp.User.Role != "viewer" {
+		t.Errorf("public signup must create viewer, got %q", signupResp.User.Role)
 	}
 	if signupResp.User.Email != "jane.doe@enterprise.io" {
 		t.Errorf("expected email 'jane.doe@enterprise.io', got '%s'", signupResp.User.Email)
@@ -65,8 +68,9 @@ func TestAuth_SignupAndLoginFlow(t *testing.T) {
 
 	var loginResp AuthResponse
 	_ = json.Unmarshal(loginRr.Body.Bytes(), &loginResp)
-	if loginResp.Token == "" {
-		t.Errorf("expected token on login, got empty")
+	cookies := loginRr.Result().Cookies()
+	if loginResp.Token != "" || len(cookies) == 0 || !cookies[0].HttpOnly {
+		t.Errorf("expected HttpOnly cookie and no JSON session token")
 	}
 
 	// 4. Login with incorrect password should be rejected with 401 Unauthorized
@@ -83,7 +87,7 @@ func TestAuth_SignupAndLoginFlow(t *testing.T) {
 
 	// 5. Test GetMeHandler with valid bearer token
 	meReq := httptest.NewRequest("GET", "/api/auth/me", nil)
-	meReq.Header.Set("Authorization", "Bearer "+loginResp.Token)
+	meReq.AddCookie(cookies[0])
 	meRr := httptest.NewRecorder()
 	GetMeHandler(meRr, meReq)
 

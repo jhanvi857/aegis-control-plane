@@ -2,6 +2,7 @@ package config
 
 import (
 	"fmt"
+	"net"
 	"net/url"
 	"os"
 	"strconv"
@@ -57,7 +58,11 @@ func LoadConfig() (*Config, error) {
 			db := getEnv("POSTGRES_DB", "aegis_db")
 			sslmode := getEnv("POSTGRES_SSLMODE", "disable")
 			if pass != "" {
-				dbURL = fmt.Sprintf("postgres://%s:%s@%s:%s/%s?sslmode=%s", user, pass, host, pgPort, db, sslmode)
+				parsedPort, parseErr := strconv.Atoi(pgPort)
+				if parseErr != nil || parsedPort < 1 || parsedPort > 65535 {
+					return nil, fmt.Errorf("invalid POSTGRES_PORT")
+				}
+				dbURL = (&url.URL{Scheme: "postgres", User: url.UserPassword(user, pass), Host: net.JoinHostPort(host, pgPort), Path: "/" + db, RawQuery: url.Values{"sslmode": []string{sslmode}}.Encode()}).String()
 			}
 		}
 	}
@@ -185,10 +190,36 @@ func (c *Config) Validate() error {
 	}
 
 	if c.Environment == "production" {
-		if c.TLSEnabled {
-			if c.TLSCertFile == "" || c.TLSKeyFile == "" {
-				return fmt.Errorf("production mode with TLS requires AEGIS_TLS_CERT_FILE and AEGIS_TLS_KEY_FILE")
+		if parseBool(os.Getenv("AEGIS_ALLOW_INTERNAL_METRICS")) {
+			return fmt.Errorf("AEGIS_ALLOW_INTERNAL_METRICS is development-only; use exact AEGIS_INTERNAL_HOST_ALLOWLIST entries")
+		}
+		trustedProxyTLS := parseBool(os.Getenv("AEGIS_TRUSTED_PROXY_TLS_TERMINATION"))
+		if c.TLSEnabled && (c.TLSCertFile == "" || c.TLSKeyFile == "") {
+			return fmt.Errorf("AEGIS_TLS_ENABLED requires AEGIS_TLS_CERT_FILE and AEGIS_TLS_KEY_FILE")
+		}
+		if !c.TLSEnabled && !trustedProxyTLS {
+			return fmt.Errorf("production mode requires gateway TLS or explicit AEGIS_TRUSTED_PROXY_TLS_TERMINATION=true")
+		}
+		for _, name := range []string{"AEGIS_ACTION_SIGNING_SECRET", "AEGIS_ENCRYPTION_KEY", "AEGIS_INGEST_TOKEN", "AEGIS_RECOVERY_TOKEN", "AEGIS_CHAOS_TOKEN", "AEGIS_AUDIT_SIGNING_SECRET"} {
+			if len(os.Getenv(name)) < 32 {
+				return fmt.Errorf("production mode requires %s to contain at least 32 characters", name)
 			}
+		}
+		for _, name := range []string{"AEGIS_GRPC_CA_FILE", "AEGIS_GRPC_CLIENT_CERT_FILE", "AEGIS_GRPC_CLIENT_KEY_FILE"} {
+			if strings.TrimSpace(os.Getenv(name)) == "" {
+				return fmt.Errorf("production mode requires %s for mutual TLS to internal gRPC", name)
+			}
+		}
+		for _, name := range []string{"AEGIS_INTERNAL_CA_FILE", "AEGIS_INTERNAL_CLIENT_CERT_FILE", "AEGIS_INTERNAL_CLIENT_KEY_FILE"} {
+			if strings.TrimSpace(os.Getenv(name)) == "" {
+				return fmt.Errorf("production mode requires %s for mutual TLS to internal HTTP services", name)
+			}
+		}
+		if !strings.HasPrefix(strings.ToLower(strings.TrimSpace(c.RecoveryEngineURL)), "https://") {
+			return fmt.Errorf("production RECOVERY_ENGINE_URL must use HTTPS")
+		}
+		if c.ChaosEnabled && !strings.HasPrefix(strings.ToLower(strings.TrimSpace(c.ChaosEngineURL)), "https://") {
+			return fmt.Errorf("production CHAOS_ENGINE_URL must use HTTPS when chaos is enabled")
 		}
 
 		for _, o := range c.CORSAllowedOrigins {
@@ -206,6 +237,10 @@ func (c *Config) Validate() error {
 
 		if c.DatabaseURL == "" {
 			return fmt.Errorf("production mode strictly requires explicit DATABASE_URL or POSTGRES_PASSWORD; default credentials are forbidden")
+		}
+		dbURL, err := url.Parse(c.DatabaseURL)
+		if err != nil || dbURL.Query().Get("sslmode") != "verify-full" {
+			return fmt.Errorf("production DATABASE_URL must use sslmode=verify-full")
 		}
 		if strings.Contains(c.DatabaseURL, "insecure_default_pass") || strings.Contains(c.DatabaseURL, ":password@") || strings.Contains(c.DatabaseURL, "://aegis:@") {
 			return fmt.Errorf("production mode strictly forbids using insecure or default database credentials")

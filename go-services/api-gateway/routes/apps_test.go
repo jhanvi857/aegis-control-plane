@@ -135,7 +135,7 @@ func TestApprovedRecoveryPlanQueuesSignedActionForAgentPoll(t *testing.T) {
 	if err := json.Unmarshal(pollRR.Body.Bytes(), &dispatched); err != nil || pollRR.Code != http.StatusOK || len(dispatched) != 1 || dispatched[0].State != "DISPATCHED" {
 		t.Fatalf("approved recovery action was not dispatched to the pull agent: status=%d body=%s err=%v", pollRR.Code, pollRR.Body.String(), err)
 	}
-	resultBody, _ := json.Marshal(map[string]string{"action_id": queued.ID, "status": "SUCCEEDED", "signed_token": queued.SignedToken})
+	resultBody, _ := json.Marshal(map[string]string{"action_id": queued.ID, "status": "SUCCEEDED", "signed_token": queued.SignedToken, "claim_token": dispatched[0].ClaimToken})
 	result := httptest.NewRequest(http.MethodPost, "/agent/result", bytes.NewReader(resultBody)).WithContext(agentContext)
 	resultRR := httptest.NewRecorder()
 	AgentResultHandler(resultRR, result)
@@ -165,6 +165,7 @@ func (e2ePredictionServer) Predict(context.Context, *predictpb.PredictRequest) (
 
 func TestApplicationRecoveryEndToEnd(t *testing.T) {
 	t.Setenv("USE_KAFKA", "false")
+	t.Setenv("AEGIS_ACTION_SIGNING_SECRET", "test-only-action-signing-secret-32")
 	State = newControlPlaneState()
 	store := storage.NewMemoryStore()
 	SetAuthStore(store)
@@ -240,7 +241,7 @@ func TestApplicationRecoveryEndToEnd(t *testing.T) {
 
 	approve := appRequest(t, http.MethodPost, "/api/apps/"+created.Application.ID+"/actions/"+action.ID+"/approve", nil)
 	approve = mux.SetURLVars(approve, map[string]string{"id": created.Application.ID, "action": action.ID})
-	approve = approve.WithContext(context.WithValue(approve.Context(), CallerCtxKey, &storage.CallerContext{ActorID: "owner", Email: "owner@example.com", Role: storage.RoleAdmin}))
+	approve = approve.WithContext(context.WithValue(approve.Context(), CallerCtxKey, &storage.CallerContext{ActorID: "approver", Email: "approver@example.com", Role: storage.RoleAdmin}))
 	approveRR := httptest.NewRecorder()
 	ApproveApplicationActionHandler(approveRR, approve)
 	if approveRR.Code != http.StatusOK {
@@ -253,13 +254,17 @@ func TestApplicationRecoveryEndToEnd(t *testing.T) {
 	if pollRR.Code != http.StatusOK || !strings.Contains(pollRR.Body.String(), `"state":"DISPATCHED"`) {
 		t.Fatalf("poll status=%d body=%s", pollRR.Code, pollRR.Body.String())
 	}
+	var dispatched []storage.QueuedAction
+	if err := json.Unmarshal(pollRR.Body.Bytes(), &dispatched); err != nil || len(dispatched) != 1 {
+		t.Fatalf("dispatch response invalid: %v", err)
+	}
 	unsigned := httptest.NewRequest(http.MethodPost, "/agent/result", bytes.NewBufferString(`{"action_id":"`+action.ID+`","status":"SUCCEEDED"}`)).WithContext(appKeyContext("agent:result"))
 	unsignedRR := httptest.NewRecorder()
 	AgentResultHandler(unsignedRR, unsigned)
 	if unsignedRR.Code != http.StatusForbidden {
 		t.Fatalf("unsigned result status=%d", unsignedRR.Code)
 	}
-	signed := httptest.NewRequest(http.MethodPost, "/agent/result", bytes.NewBufferString(`{"action_id":"`+action.ID+`","status":"SUCCEEDED","signed_token":"`+action.SignedToken+`"}`)).WithContext(appKeyContext("agent:result"))
+	signed := httptest.NewRequest(http.MethodPost, "/agent/result", bytes.NewBufferString(`{"action_id":"`+action.ID+`","status":"SUCCEEDED","signed_token":"`+action.SignedToken+`","claim_token":"`+dispatched[0].ClaimToken+`"}`)).WithContext(appKeyContext("agent:result"))
 	signedRR := httptest.NewRecorder()
 	AgentResultHandler(signedRR, signed)
 	if signedRR.Code != http.StatusOK {
