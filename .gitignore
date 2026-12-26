@@ -53,9 +53,10 @@ dist-ssr/
 .DS_Store
 Thumbs.db
 
-# Environment variables
+# Environment variables and local secrets
 .env
 !.env.example
+secrets/
 
 # Workflow & memory directory
 workflow/
