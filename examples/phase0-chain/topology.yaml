@@ -1,0 +1,30 @@
+version: "1.0"
+system_name: "phase0-chain"
+description: "Lightweight 3-service chain for Phase 0 reproduction: node-a -> node-b -> node-c"
+nodes:
+  - id: "node-a"
+    name: "node-a"
+    type: "service"
+    host: "127.0.0.1"
+    port: 18081
+    health_endpoint: "/health"
+    metrics_endpoint: "/metrics"
+    dependencies:
+      - "node-b"
+  - id: "node-b"
+    name: "node-b"
+    type: "service"
+    host: "127.0.0.1"
+    port: 18082
+    health_endpoint: "/health"
+    metrics_endpoint: "/metrics"
+    dependencies:
+      - "node-c"
+  - id: "node-c"
+    name: "node-c"
+    type: "service"
+    host: "127.0.0.1"
+    port: 18083
+    health_endpoint: "/health"
+    metrics_endpoint: "/metrics"
+    dependencies: []
