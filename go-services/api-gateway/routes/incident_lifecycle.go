@@ -152,6 +152,25 @@ func evaluateIncidentLifecycle(
 	groupIDs []string,
 	faultFamily string,
 ) (active *storage.Incident, incidentState string, err error) {
+	var groups []faultGroup
+	if targetServiceID != "" {
+		groups = []faultGroup{{
+			RootServiceID: targetServiceID,
+			GroupIDs:      groupIDs,
+			FaultFamily:   faultFamily,
+		}}
+	}
+	return evaluateIncidentLifecycleMulti(now, staleThreshold, cfg, anyNodeBreached, dataFresh, groups)
+}
+
+func evaluateIncidentLifecycleMulti(
+	now time.Time,
+	staleThreshold time.Duration,
+	cfg IncidentGateConfig,
+	anyNodeBreached bool,
+	dataFresh bool,
+	faultGroups []faultGroup,
+) (active *storage.Incident, incidentState string, err error) {
 	openWindows, closeWindows := getIncidentWindowConfig()
 	store := GetAuthStore()
 	var persisted []*storage.Incident
@@ -176,15 +195,10 @@ func evaluateIncidentLifecycle(
 		}
 	}
 
-	// Current bad group if any node is breached in this window.
-	currentGroup := mergeServiceLists(nil, groupIDs)
-	if targetServiceID != "" {
-		currentGroup = mergeServiceLists([]string{targetServiceID}, currentGroup)
-	}
+	matchedGroups := make([]bool, len(faultGroups))
 
 	// 1. Update existing active incidents first.
 	var primary *storage.Incident
-	matchedCurrent := false
 	for _, inc := range activeList {
 		// Check whether this incident's services are affected or healthy in this window.
 		incServices := mergeServiceLists([]string{inc.RootServiceID}, inc.AffectedServices)
@@ -208,13 +222,24 @@ func evaluateIncidentLifecycle(
 			}
 		}
 
-		// Also match if the current window's breached group overlaps this incident's dependency group.
-		if anyNodeBreached && (inc.RootServiceID == targetServiceID || sharesAnyService(incServices, currentGroup)) {
-			anyBreachedInInc = true
-			matchedCurrent = true
-			inc.AffectedServices = mergeServiceLists(inc.AffectedServices, currentGroup)
-			if faultFamily != "" && faultFamily != "nominal" {
-				inc.FaultFamily = faultFamily
+		// Match only fault groups with the same root OR compatible propagating faults;
+		// never merge independent faults just because services are connected.
+		for gi, fg := range faultGroups {
+			if fg.RootServiceID == "" {
+				continue
+			}
+			fgServices := mergeServiceLists([]string{fg.RootServiceID}, fg.GroupIDs)
+			sameRoot := inc.RootServiceID == fg.RootServiceID
+			compatibleOverlap := sharesAnyService(incServices, fgServices) &&
+				(inc.FaultFamily == fg.FaultFamily || inc.FaultFamily == "" || inc.FaultFamily == "nominal" ||
+					(faultsCompatible(inc.FaultFamily, fg.FaultFamily) && faultsCompatible(fg.FaultFamily, inc.FaultFamily)))
+			if anyNodeBreached && (sameRoot || compatibleOverlap) {
+				anyBreachedInInc = true
+				matchedGroups[gi] = true
+				inc.AffectedServices = mergeServiceLists(inc.AffectedServices, fgServices)
+				if fg.FaultFamily != "" && fg.FaultFamily != "nominal" && (inc.FaultFamily == "" || inc.FaultFamily == "nominal") {
+					inc.FaultFamily = fg.FaultFamily
+				}
 			}
 		}
 
@@ -278,36 +303,42 @@ func evaluateIncidentLifecycle(
 		}
 	}
 
-	// 2. If a new bad window doesn't match an active incident, create a PENDING incident.
-	if anyNodeBreached && !matchedCurrent && targetServiceID != "" {
-		gKey := incidentGroupKey(targetServiceID, currentGroup, faultFamily)
-		inc := &storage.Incident{
-			ID:               newStableIncidentID(gKey, now),
-			GroupKey:         gKey,
-			State:            storage.IncidentStatePending,
-			RootServiceID:    targetServiceID,
-			AffectedServices: currentGroup,
-			FaultFamily:      faultFamily,
-			OpenWindows:      openWindows,
-			CloseWindows:     closeWindows,
-			BadWindows:       1,
-			GoodWindows:      0,
-			LastUpdatedAt:    now,
-			CreatedAt:        now,
-		}
-		if openWindows <= 1 {
-			inc.State = storage.IncidentStateOpen
-			t := now
-			inc.OpenedAt = &t
-		}
-		if store != nil {
-			if err := store.UpsertIncident(context.Background(), inc); err != nil {
-				log.Printf("[incident-lifecycle] failed to upsert incident %s: %v", inc.ID, err)
-				return nil, "", err
+	// 2. For each unmatched fault group in a bad window, create its own PENDING incident.
+	if anyNodeBreached {
+		for gi, fg := range faultGroups {
+			if matchedGroups[gi] || fg.RootServiceID == "" {
+				continue
 			}
-		}
-		if primary == nil {
-			primary = inc
+			currentGroup := mergeServiceLists([]string{fg.RootServiceID}, fg.GroupIDs)
+			gKey := incidentGroupKey(fg.RootServiceID, currentGroup, fg.FaultFamily)
+			inc := &storage.Incident{
+				ID:               newStableIncidentID(gKey, now),
+				GroupKey:         gKey,
+				State:            storage.IncidentStatePending,
+				RootServiceID:    fg.RootServiceID,
+				AffectedServices: currentGroup,
+				FaultFamily:      fg.FaultFamily,
+				OpenWindows:      openWindows,
+				CloseWindows:     closeWindows,
+				BadWindows:       1,
+				GoodWindows:      0,
+				LastUpdatedAt:    now,
+				CreatedAt:        now,
+			}
+			if openWindows <= 1 {
+				inc.State = storage.IncidentStateOpen
+				t := now
+				inc.OpenedAt = &t
+			}
+			if store != nil {
+				if err := store.UpsertIncident(context.Background(), inc); err != nil {
+					log.Printf("[incident-lifecycle] failed to upsert incident %s: %v", inc.ID, err)
+					return nil, "", err
+				}
+			}
+			if primary == nil {
+				primary = inc
+			}
 		}
 	}
 

@@ -23,7 +23,9 @@ import (
 )
 
 var (
-	recoveryWG sync.WaitGroup
+	recoveryWG            sync.WaitGroup
+	activeVerificationsMu sync.Mutex
+	activeVerifications   = map[string]bool{}
 )
 
 func errorString(err error) string {
@@ -37,11 +39,90 @@ func WaitForRecoveryVerifications() {
 	recoveryWG.Wait()
 }
 
+// ResumePendingVerifications restarts verification loops for any RecoveryExecution
+// records left in "Verifying" state across a gateway restart.
+func ResumePendingVerifications(ctx context.Context, store storage.Store) {
+	if store == nil {
+		return
+	}
+	execs, err := store.ListRecoveryExecutions(ctx, 500)
+	if err != nil {
+		return
+	}
+	for _, exec := range execs {
+		if exec == nil || exec.Status != "Verifying" {
+			continue
+		}
+		replicasBefore := 1
+		var params map[string]string
+		if exec.MetricsBefore != nil {
+			if rawRep, ok := exec.MetricsBefore["replicas"]; ok {
+				switch v := rawRep.(type) {
+				case float64:
+					if int(v) > 0 {
+						replicasBefore = int(v)
+					}
+				case int:
+					if v > 0 {
+						replicasBefore = v
+					}
+				}
+			}
+			if rawTarget, ok := exec.MetricsBefore["target_replicas"]; ok {
+				switch v := rawTarget.(type) {
+				case float64:
+					if int(v) > 0 {
+						params = map[string]string{"replicas": strconv.Itoa(int(v))}
+					}
+				case int:
+					if v > 0 {
+						params = map[string]string{"replicas": strconv.Itoa(v)}
+					}
+				case string:
+					if strings.TrimSpace(v) != "" {
+						params = map[string]string{"replicas": strings.TrimSpace(v)}
+					}
+				}
+			}
+		}
+		svcName := exec.TargetServiceID
+		State.mu.RLock()
+		if svc := State.Services[exec.TargetServiceID]; svc != nil && svc.Name != "" {
+			svcName = svc.Name
+		}
+		State.mu.RUnlock()
+		startTime := exec.StartedAt
+		if startTime.IsZero() {
+			startTime = time.Now().UTC()
+		}
+		startRecoveryVerificationWithStart(exec.ID, exec.ActionID, exec.TargetServiceID, exec.ActionType, "Remediation: "+exec.ActionType+" on "+svcName, svcName, exec.RiskBefore, replicasBefore, params, nil, startTime)
+	}
+}
+
 func startRecoveryVerification(planID, actionID, targetID, actionType, actionTitle, svcName string, rBefore float64, replicasBefore int, params map[string]string, memoryLeaks []MemoryLeakAssessment) {
+	startRecoveryVerificationWithStart(planID, actionID, targetID, actionType, actionTitle, svcName, rBefore, replicasBefore, params, memoryLeaks, time.Now())
+}
+
+func startRecoveryVerificationWithStart(planID, actionID, targetID, actionType, actionTitle, svcName string, rBefore float64, replicasBefore int, params map[string]string, memoryLeaks []MemoryLeakAssessment, start time.Time) {
+	activeVerificationsMu.Lock()
+	if activeVerifications[planID] {
+		activeVerificationsMu.Unlock()
+		return
+	}
+	activeVerifications[planID] = true
+	activeVerificationsMu.Unlock()
+
 	recoveryWG.Add(1)
 	go func(pID, targetNode, actType, aTitle, tName string, riskBefore float64) {
-		defer recoveryWG.Done()
-		start := time.Now()
+		defer func() {
+			activeVerificationsMu.Lock()
+			delete(activeVerifications, pID)
+			activeVerificationsMu.Unlock()
+			recoveryWG.Done()
+		}()
+		if start.IsZero() {
+			start = time.Now()
+		}
 		memoryRestart := strings.HasPrefix(actionID, "memory-leak-restart-")
 		window := 30 * time.Second
 		if Safety != nil {
@@ -96,14 +177,25 @@ func startRecoveryVerification(planID, actionID, targetID, actionType, actionTit
 					"status":    s.Status,
 					"replicas":  s.Replicas,
 				}
+				cpuFresh := s.SignalLastSeen["cpu"].After(start)
 				memoryFresh := s.SignalLastSeen["memory"].After(start)
 				errorFresh := s.SignalLastSeen["error_rate"].After(start)
 				latencyFresh := s.SignalLastSeen["latency"].After(start)
-				healthEvidence := errorFresh || latencyFresh || (memoryRestart && memoryFresh)
+				cacheMissFresh := s.SignalLastSeen["cache_miss_rate"].After(start)
+				dbWaitFresh := s.SignalLastSeen["db_wait"].After(start)
+				normAct := NormalizeActionType(actType)
+				healthEvidence := errorFresh || latencyFresh || (memoryRestart && memoryFresh) || (normAct == "RESTART" && (cpuFresh || memoryFresh))
 				verificationLimits := getIncidentGateConfig()
 				errorOK := !errorFresh || s.ErrorRate <= verificationLimits.ErrorThreshold
 				latencyOK := !latencyFresh || s.Latency <= verificationLimits.LatencyThreshold
 				memoryOK := !memoryRestart || memoryLeakRestartHealthy(s, start, memoryLimit)
+				actionSpecificOK := true
+				switch normAct {
+				case "FLUSH_CACHE":
+					actionSpecificOK = !cacheMissFresh || s.CacheMiss <= verificationLimits.CacheMissThreshold
+				case "INCREASE_POOL":
+					actionSpecificOK = !dbWaitFresh || s.DBWait <= verificationLimits.DBWaitThreshold
+				}
 				if healthEvidence && s.LastIngestTime.After(start) {
 					bucketSec := int64(getEnvInt("AEGIS_VERIFICATION_BUCKET_SEC", 10))
 					if bucketSec <= 0 {
@@ -111,12 +203,13 @@ func startRecoveryVerification(planID, actionID, targetID, actionType, actionTit
 					}
 					bucket := s.LastIngestTime.Unix() / bucketSec
 					serviceReachable := s.Status != "offline" && s.Status != "failed" && s.Status != "unknown"
-					windowHealthy := s.DataStatus == "fresh" && serviceReachable && !isMetricBreached(s, verificationLimits) && errorOK && latencyOK && memoryOK
-					if strings.EqualFold(NormalizeActionType(actType), "SCALE_UP") {
+					windowHealthy := s.DataStatus == "fresh" && serviceReachable && !isMetricBreached(s, verificationLimits) && errorOK && latencyOK && memoryOK && actionSpecificOK
+					if normAct == "SCALE_UP" || normAct == "SCALE" {
 						replicasFresh := s.SignalLastSeen["replicas"].After(start)
-						rpsFresh := s.SignalLastSeen["rps"].After(start)
-						trafficReachedScaledReplica = trafficReachedScaledReplica || (replicasFresh && rpsFresh && s.Replicas >= scaleTarget && s.RPS > 0)
-						windowHealthy = windowHealthy && replicasFresh && rpsFresh && s.Replicas >= scaleTarget && s.RPS > 0
+						// SCALE_UP must not require traffic (RPS > 0) when the service is idle.
+						scaleObserved := replicasFresh && s.Replicas >= scaleTarget
+						trafficReachedScaledReplica = trafficReachedScaledReplica || scaleObserved
+						windowHealthy = windowHealthy && scaleObserved
 					}
 					windowResults[bucket] = windowHealthy
 					if hasThreeHealthyVerificationWindows(windowResults) {
@@ -731,6 +824,9 @@ func ExecuteRecoveryHandler(w http.ResponseWriter, r *http.Request) {
 		"errorRate": svc.ErrorRate,
 		"status":    svc.Status,
 		"replicas":  svc.Replicas,
+	}
+	if req.Parameters != nil && req.Parameters["replicas"] != "" {
+		metricsBefore["target_replicas"] = req.Parameters["replicas"]
 	}
 
 	// Register in-flight action with Safety limits manager

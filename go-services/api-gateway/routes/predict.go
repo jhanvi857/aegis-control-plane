@@ -85,8 +85,9 @@ func isMetricBreached(svc *Microservice, cfg IncidentGateConfig) bool {
 		lastSeen, ok := svc.SignalLastSeen[signal]
 		return ok && !lastSeen.IsZero()
 	}
-	return (observed("cpu") && signalBreached(svc.ID, "cpu_usage", svc.CPU, cfg.CPUThreshold)) ||
-		(observed("latency") && (signalBreached(svc.ID, "latency_ms", svc.Latency, cfg.LatencyThreshold) || signalBreached(svc.ID, "p95_latency_ms", svc.Latency, cfg.LatencyThreshold) || signalBreached(svc.ID, "p99_latency_ms", svc.Latency, cfg.LatencyThreshold))) ||
+	// CPU or memory alone under load is not a failure (sustained memory growth
+	// is tracked separately via the memory-leak trend rule).
+	return (observed("latency") && (signalBreached(svc.ID, "latency_ms", svc.Latency, cfg.LatencyThreshold) || signalBreached(svc.ID, "p95_latency_ms", svc.Latency, cfg.LatencyThreshold) || signalBreached(svc.ID, "p99_latency_ms", svc.Latency, cfg.LatencyThreshold))) ||
 		(observed("error_rate") && signalBreached(svc.ID, "error_rate", svc.ErrorRate, cfg.ErrorThreshold)) ||
 		(observed("db_wait") && signalBreached(svc.ID, "db_connection_wait_ms", svc.DBWait, cfg.DBWaitThreshold)) ||
 		(observed("cache_miss_rate") && signalBreached(svc.ID, "cache_miss_rate", svc.CacheMiss, cfg.CacheMissThreshold)) ||
@@ -192,9 +193,6 @@ func computePredictionOutput(advanceIncident bool, now time.Time) (PredictionOut
 		if svc.CacheMiss > 0.5 {
 			dev += (svc.CacheMiss / 0.5) * 3.0
 		}
-		if svc.CPU > cfg.CPUThreshold {
-			dev += ((svc.CPU - cfg.CPUThreshold) / 10.0) * 2.0
-		}
 		if svc.Latency > cfg.LatencyThreshold {
 			dev += ((svc.Latency - cfg.LatencyThreshold) / 200.0) * 3.0
 		}
@@ -210,6 +208,9 @@ func computePredictionOutput(advanceIncident bool, now time.Time) (PredictionOut
 		if svc.ActiveThreads > cfg.ActiveThreadsThreshold {
 			dev += (float64(svc.ActiveThreads) / float64(cfg.ActiveThreadsThreshold)) * 2.0
 		}
+		if dev > 0 && svc.CPU > cfg.CPUThreshold {
+			dev += ((svc.CPU - cfg.CPUThreshold) / 10.0) * 2.0
+		}
 
 		// A held incident keeps its target even when this sample looks fine.
 		if dev == 0 && (svc.Status == "degraded" || svc.Status == "critical") {
@@ -224,8 +225,13 @@ func computePredictionOutput(advanceIncident bool, now time.Time) (PredictionOut
 			targetServiceID = id
 		}
 	}
+	var faultGroups []faultGroup
 	if len(devScores) > 0 {
-		if rootID, groupIDs := pickDeepestUnhealthyRoot(devScores, State.Services); rootID != "" {
+		faultGroups = groupCompatibleFaults(devScores, State.Services, cfg)
+		if len(faultGroups) > 0 {
+			targetServiceID = faultGroups[0].RootServiceID
+			incidentGroupIDs = faultGroups[0].GroupIDs
+		} else if rootID, groupIDs := pickDeepestUnhealthyRoot(devScores, State.Services); rootID != "" {
 			targetServiceID = rootID
 			incidentGroupIDs = groupIDs
 		}
@@ -681,15 +687,16 @@ func computePredictionOutput(advanceIncident bool, now time.Time) (PredictionOut
 	var incidentState string
 	var lifecycleErr error
 	if advanceIncident {
-		activeInc, incidentState, lifecycleErr = evaluateIncidentLifecycle(
+		if len(faultGroups) == 0 && targetServiceID != "" {
+			faultGroups = []faultGroup{{RootServiceID: targetServiceID, GroupIDs: incidentGroupIDs, FaultFamily: chosenFaultFamily}}
+		}
+		activeInc, incidentState, lifecycleErr = evaluateIncidentLifecycleMulti(
 			now,
 			staleThreshold,
 			cfg,
 			anyNodeBreached,
 			dataFresh,
-			chosenRootCauseID,
-			incidentGroupIDs,
-			chosenFaultFamily,
+			faultGroups,
 		)
 		if lifecycleErr != nil {
 			return PredictionOutput{}, lifecycleErr
@@ -1144,4 +1151,138 @@ func pickDeepestUnhealthyRoot(devScores map[string]float64, services map[string]
 	}
 
 	return rootID, bestComp
+}
+
+type faultGroup struct {
+	RootServiceID string
+	GroupIDs      []string
+	FaultFamily   string
+	MaxDev        float64
+}
+
+func classifyServiceFaultFamily(svc *Microservice, cfg IncidentGateConfig) string {
+	if svc == nil {
+		return "nominal"
+	}
+	if svc.Status == "offline" || svc.Status == "failed" || (svc.ErrorRate >= 0.80 && svc.CPU <= 5.0) {
+		return "crash"
+	}
+	if svc.DBWait >= cfg.DBWaitThreshold {
+		return "db_contention"
+	}
+	if svc.CacheMiss >= cfg.CacheMissThreshold {
+		return "cache_down"
+	}
+	if svc.QueueDepth >= cfg.QueueDepthThreshold {
+		return "mq_lag"
+	}
+	if svc.PacketLoss >= cfg.PacketLossThreshold {
+		return "packet_loss"
+	}
+	if svc.Latency >= cfg.LatencyThreshold {
+		return "latency"
+	}
+	if svc.ErrorRate >= cfg.ErrorThreshold {
+		return "latency"
+	}
+	if svc.CPU >= cfg.CPUThreshold {
+		return "cpu_stress"
+	}
+	return "nominal"
+}
+
+func faultsCompatible(callerFamily, depFamily string) bool {
+	if callerFamily == "" || callerFamily == "nominal" || depFamily == "" || depFamily == "nominal" {
+		return true
+	}
+	if callerFamily == depFamily {
+		return true
+	}
+	// Downstream latency/error/crash symptoms on a caller can be caused by an unhealthy dependency,
+	// whereas distinct local resource/middleware faults (e.g. cache_down vs db_contention) are independent.
+	return callerFamily == "latency" || callerFamily == "crash" || callerFamily == "packet_loss"
+}
+
+func groupCompatibleFaults(devScores map[string]float64, services map[string]*Microservice, cfg IncidentGateConfig) []faultGroup {
+	if len(devScores) == 0 {
+		return nil
+	}
+	nodes := make([]string, 0, len(devScores))
+	for id := range devScores {
+		nodes = append(nodes, id)
+	}
+	sort.Strings(nodes)
+
+	families := make(map[string]string, len(nodes))
+	for _, id := range nodes {
+		families[id] = classifyServiceFaultFamily(services[id], cfg)
+	}
+
+	undirected := make(map[string][]string, len(nodes))
+	directed := make(map[string][]string, len(nodes))
+	for _, id := range nodes {
+		svc := services[id]
+		if svc == nil {
+			continue
+		}
+		for _, dep := range svc.Dependencies {
+			if dep == id || devScores[dep] <= 0 {
+				continue
+			}
+			if !faultsCompatible(families[id], families[dep]) {
+				continue
+			}
+			directed[id] = append(directed[id], dep)
+			undirected[id] = append(undirected[id], dep)
+			undirected[dep] = append(undirected[dep], id)
+		}
+	}
+
+	visited := make(map[string]bool, len(nodes))
+	groups := make([]faultGroup, 0)
+	for _, start := range nodes {
+		if visited[start] {
+			continue
+		}
+		queue := []string{start}
+		visited[start] = true
+		var comp []string
+		maxDev := 0.0
+		for len(queue) > 0 {
+			curr := queue[0]
+			queue = queue[1:]
+			comp = append(comp, curr)
+			if devScores[curr] > maxDev {
+				maxDev = devScores[curr]
+			}
+			for _, nb := range undirected[curr] {
+				if !visited[nb] {
+					visited[nb] = true
+					queue = append(queue, nb)
+				}
+			}
+		}
+		sort.Strings(comp)
+		subScores := make(map[string]float64, len(comp))
+		for _, id := range comp {
+			subScores[id] = devScores[id]
+		}
+		rootID, _ := pickDeepestUnhealthyRoot(subScores, services)
+		if rootID == "" {
+			rootID = comp[0]
+		}
+		groups = append(groups, faultGroup{
+			RootServiceID: rootID,
+			GroupIDs:      comp,
+			FaultFamily:   families[rootID],
+			MaxDev:        maxDev,
+		})
+	}
+	sort.Slice(groups, func(i, j int) bool {
+		if groups[i].MaxDev != groups[j].MaxDev {
+			return groups[i].MaxDev > groups[j].MaxDev
+		}
+		return groups[i].RootServiceID < groups[j].RootServiceID
+	})
+	return groups
 }
