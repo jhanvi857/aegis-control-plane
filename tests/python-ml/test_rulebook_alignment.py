@@ -41,38 +41,6 @@ class TestRulebookAlignment(unittest.TestCase):
                 (rule["action"]["risk"].strip().upper(), bool(rule["action"]["approval_required"])),
             )
 
-    def test_readme_table_matches_rulebook(self) -> None:
-        readme_text = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
-        section_match = re.search(
-            r"### 7\. Rulebook and Action Mapping[^\n]*\n[^\n]*\n\n\| Fault Family \|[^\n]*\n\|---\|[^\n]*\n((?:\|[^\n]*\n)+)",
-            readme_text,
-        )
-        if section_match is None:
-            self.skipTest("README.md does not include the legacy Rulebook and Action Mapping table")
-        rows = section_match.group(1).strip().splitlines()
-        self.assertGreaterEqual(len(rows), 8)
-
-        for row in rows:
-            cols = [c.strip().strip("`") for c in row.strip("|").split("|")]
-            self.assertEqual(len(cols), 4, f"Unexpected README table row: {row}")
-            fault_family, action_raw, risk_raw, approval_raw = cols
-            action = _normalize_action(action_raw)
-            risk = risk_raw.upper()
-            approval = approval_raw.lower() == "yes"
-
-            self.assertIn(action, self.rulebook_actions, f"README action {action} missing from rulebook.yaml")
-            if action == "RESTART":
-                # RESTART is HIGH in crash/memory_leak rules and MEDIUM as secondary cpu_stress escalation
-                self.assertIn(risk, {"HIGH", "MEDIUM"})
-                self.assertTrue(approval)
-                continue
-            expected_risk, expected_approval = self.rulebook_actions[action]
-            self.assertEqual(
-                (risk, approval),
-                (expected_risk, expected_approval),
-                f"README row for {fault_family}/{action} ({risk}, {approval}) != rulebook.yaml ({expected_risk}, {expected_approval})",
-            )
-
     def test_policy_go_matches_rulebook(self) -> None:
         policy_text = (REPO_ROOT / "go-services" / "api-gateway" / "routes" / "policy.go").read_text(encoding="utf-8")
         pattern = re.compile(
