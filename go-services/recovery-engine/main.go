@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"crypto/subtle"
 	"encoding/json"
 	"log"
 	"net/http"
@@ -9,7 +10,9 @@ import (
 	"os/signal"
 	"strings"
 	"syscall"
+	"time"
 
+	"github.com/aegis/go-services/internal/httpsecurity"
 	orchestrator "github.com/aegis/go-services/orchestrator-adapter"
 )
 
@@ -46,7 +49,7 @@ func main() {
 	dockerAdapter := orchestrator.NewDockerAdapter()
 	executor := NewExecutor(dockerAdapter)
 	approvalGate := NewApprovalGate()
-	grpcClient := NewPythonGRPCClient("localhost:50051")
+	grpcClient := NewPythonGRPCClient(os.Getenv("PYTHON_GRPC_ADDR"))
 
 	_ = grpcClient
 
@@ -202,11 +205,49 @@ func main() {
 		})
 	})
 
-	srv := &http.Server{Addr: ":8092", Handler: mux}
+	internalHandler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/health" {
+			mux.ServeHTTP(w, r)
+			return
+		}
+		token := strings.TrimSpace(os.Getenv("AEGIS_RECOVERY_TOKEN"))
+		provided := strings.TrimSpace(r.Header.Get("X-Aegis-Recovery-Token"))
+		if token == "" || subtle.ConstantTimeCompare([]byte(token), []byte(provided)) != 1 {
+			http.Error(w, "unauthorized", http.StatusUnauthorized)
+			return
+		}
+		mux.ServeHTTP(w, r)
+	})
+	srv := &http.Server{Addr: ":8092", Handler: internalHandler, ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 10 * time.Second, WriteTimeout: 15 * time.Second, MaxHeaderBytes: 1 << 20}
+	if strings.EqualFold(os.Getenv("AEGIS_ENV"), "production") {
+		tlsConfig, err := httpsecurity.ServerTLSConfig()
+		if err != nil {
+			log.Fatal("[recovery-engine] internal TLS configuration is invalid")
+		}
+		srv.TLSConfig = tlsConfig
+	}
 	go func() {
-		log.Println("[recovery-engine] Listening on http://localhost:8092")
-		if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+		log.Println("[recovery-engine] Internal HTTP listener starting")
+		var err error
+		if strings.EqualFold(os.Getenv("AEGIS_ENV"), "production") {
+			err = srv.ListenAndServeTLS("", "")
+		} else {
+			err = srv.ListenAndServe()
+		}
+		if err != nil && err != http.ErrServerClosed {
 			log.Printf("[recovery-engine] HTTP server error: %v", err)
+		}
+	}()
+	healthMux := http.NewServeMux()
+	healthMux.HandleFunc("/health", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusOK)
+		_, _ = w.Write([]byte(`{"status":"UP","service":"recovery-engine"}`))
+	})
+	go func() {
+		healthSrv := &http.Server{Addr: "127.0.0.1:8093", Handler: healthMux, ReadHeaderTimeout: 2 * time.Second, ReadTimeout: 2 * time.Second, WriteTimeout: 2 * time.Second}
+		if err := healthSrv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+			log.Printf("[recovery-engine] Health listener error: %v", err)
 		}
 	}()
 

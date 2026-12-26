@@ -163,10 +163,18 @@ func TestInvalidSignatureIsIgnoredWithoutExecution(t *testing.T) {
 }
 
 func signedAction(secret string) Action {
-	action := Action{ID: "plan-test", AppID: "app-test", ServiceID: "demo", Action: "RESTART", ExpiresAt: time.Now().UTC().Add(time.Minute), Parameters: map[string]string{}}
+	leaseExpiry := time.Now().UTC().Add(time.Minute)
+	action := Action{ID: "plan-test", AppID: "app-test", ServiceID: "demo", Action: "RESTART", ExpiresAt: time.Now().UTC().Add(time.Minute), LeaseExpiresAt: &leaseExpiry, ClaimToken: "test-claim", Parameters: map[string]string{}}
 	parameters, _ := json.Marshal(action.Parameters)
 	mac := hmac.New(sha256.New, []byte(secret))
 	_, _ = mac.Write([]byte(action.ID + "|" + action.AppID + "|" + action.ServiceID + "|" + action.Action + "|" + action.ExpiresAt.UTC().Truncate(time.Microsecond).Format(time.RFC3339Nano) + "|" + string(parameters)))
 	action.SignedToken = hex.EncodeToString(mac.Sum(nil))
+	return action
+}
+
+func testLeasedAction(action Action) Action {
+	leaseExpiry := time.Now().UTC().Add(time.Minute)
+	action.LeaseExpiresAt = &leaseExpiry
+	action.ClaimToken = "test-claim"
 	return action
 }

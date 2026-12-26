@@ -2,11 +2,14 @@ package main
 
 import (
 	"context"
+	"crypto/subtle"
 	"encoding/json"
+	"github.com/aegis/go-services/internal/httpsecurity"
 	"log"
 	"net/http"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 	"time"
 )
@@ -102,10 +105,37 @@ func main() {
 		port = "8091"
 	}
 
-	srv := &http.Server{Addr: ":" + port}
+	token := strings.TrimSpace(os.Getenv("AEGIS_CHAOS_TOKEN"))
+	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/health" {
+			http.DefaultServeMux.ServeHTTP(w, r)
+			return
+		}
+		got := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
+		if token == "" || subtle.ConstantTimeCompare([]byte(got), []byte(token)) != 1 {
+			http.Error(w, "unauthorized", http.StatusUnauthorized)
+			return
+		}
+		http.DefaultServeMux.ServeHTTP(w, r)
+	})
+	srv := &http.Server{Addr: ":" + port, Handler: handler, ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 10 * time.Second, WriteTimeout: 15 * time.Second, MaxHeaderBytes: 1 << 20}
+	production := strings.EqualFold(os.Getenv("AEGIS_ENV"), "production")
+	if production {
+		tlsConfig, err := httpsecurity.ServerTLSConfig()
+		if err != nil {
+			log.Fatal("[chaos-engine] internal TLS configuration is invalid")
+		}
+		srv.TLSConfig = tlsConfig
+	}
 	go func() {
-		log.Printf("[chaos-engine] Listening on port %s", port)
-		if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+		log.Printf("[chaos-engine] Internal HTTP listener starting on port %s", port)
+		var err error
+		if production {
+			err = srv.ListenAndServeTLS("", "")
+		} else {
+			err = srv.ListenAndServe()
+		}
+		if err != nil && err != http.ErrServerClosed {
 			log.Printf("[chaos-engine] HTTP server error: %v", err)
 		}
 	}()
