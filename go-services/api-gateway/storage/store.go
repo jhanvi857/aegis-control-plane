@@ -32,12 +32,17 @@ type Store interface {
 	GetApplication(ctx context.Context, id string) (*Application, error)
 	ListApplications(ctx context.Context, createdBy string) ([]*Application, error)
 	CreateQueuedAction(ctx context.Context, action *QueuedAction) error
+	GetQueuedAction(ctx context.Context, id string) (*QueuedAction, error)
+	ClaimQueuedActions(ctx context.Context, appID, agentKey string, lease time.Duration) ([]*QueuedAction, error)
+	RenewQueuedActionLease(ctx context.Context, actionID, agentKey, claimToken string, lease time.Duration) (*QueuedAction, error)
 	ListQueuedActions(ctx context.Context, appID string, states []string) ([]*QueuedAction, error)
 	UpdateQueuedAction(ctx context.Context, action *QueuedAction) error
+	UpdateQueuedActionIfState(ctx context.Context, id string, expectedStates []string, expectedClaimedBy, expectedClaimToken string, next *QueuedAction) error
 
 	// Audit Log operations (Append-only)
 	AppendAuditLog(ctx context.Context, entry *AuditLogEntry) error
 	ListAuditLogs(ctx context.Context, limit int) ([]*AuditLogEntry, error)
+	VerifyAuditLogChain(ctx context.Context) error
 
 	// Recovery Execution & Verification operations (Phase 2)
 	CreateRecoveryExecution(ctx context.Context, exec *RecoveryExecution) error
@@ -63,6 +68,11 @@ type Store interface {
 	CreateTopologyVersion(ctx context.Context, version *TopologyVersion) error
 	GetLatestTopologyVersion(ctx context.Context) (*TopologyVersion, error)
 	ListTopologyVersions(ctx context.Context, limit int) ([]*TopologyVersion, error)
+
+	// Incident Lifecycle operations (Phase 1)
+	UpsertIncident(ctx context.Context, incident *Incident) error
+	GetIncident(ctx context.Context, id string) (*Incident, error)
+	ListIncidents(ctx context.Context, limit int) ([]*Incident, error)
 
 	// Lifecycle
 	Close() error

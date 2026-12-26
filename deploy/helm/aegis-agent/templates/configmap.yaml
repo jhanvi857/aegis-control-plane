@@ -1,0 +1,29 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "aegis-agent.fullname" . }}-config
+  namespace: {{ .Release.Namespace }}
+data:
+  agent.json: |
+    {
+      "gateway_url": {{ .Values.agent.gatewayUrl | quote }},
+      "app_id": {{ .Values.agent.appId | quote }},
+      "poll_interval": {{ .Values.agent.pollInterval | quote }},
+      "action_timeout": {{ .Values.agent.actionTimeout | quote }},
+      "state_file": {{ .Values.agent.stateFile | quote }},
+      {{- if .Values.agent.allowInsecureHttp }}
+      "allow_insecure_http": true,
+      {{- end }}
+      {{- if .Values.tls.existingSecret }}
+      {{- if .Values.tls.caCertKey }}
+      "tls_ca_file": {{ printf "/etc/aegis-agent/tls/%s" .Values.tls.caCertKey | quote }},
+      {{- end }}
+      {{- if .Values.tls.clientCertKey }}
+      "tls_cert_file": {{ printf "/etc/aegis-agent/tls/%s" .Values.tls.clientCertKey | quote }},
+      {{- end }}
+      {{- if .Values.tls.clientKeyKey }}
+      "tls_key_file": {{ printf "/etc/aegis-agent/tls/%s" .Values.tls.clientKeyKey | quote }},
+      {{- end }}
+      {{- end }}
+      "targets": {{ toJson .Values.agent.targets }}
+    }

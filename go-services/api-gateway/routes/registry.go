@@ -222,7 +222,7 @@ func CreateRegistryServiceHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	caller := GetCaller(r)
-	if os.Getenv("AEGIS_STRICT_RBAC") == "true" && caller != nil && caller.Role != storage.RoleAdmin && svc.RecoveryBinding != nil {
+	if caller != nil && caller.Role != storage.RoleAdmin && svc.RecoveryBinding != nil {
 		http.Error(w, `{"error":"Forbidden: only administrators can configure recovery bindings"}`, http.StatusForbidden)
 		return
 	}
@@ -239,7 +239,7 @@ func CreateRegistryServiceHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// RBAC checks: operator cannot configure recovery_binding or credentials
-	if os.Getenv("AEGIS_STRICT_RBAC") == "true" && caller != nil && caller.Role != storage.RoleAdmin {
+	if caller != nil && caller.Role != storage.RoleAdmin {
 		if svc.RecoveryBinding != nil {
 			http.Error(w, `{"error":"Forbidden: only administrators can configure recovery bindings"}`, http.StatusForbidden)
 			return
@@ -375,7 +375,7 @@ func UpdateRegistryServiceHandler(w http.ResponseWriter, r *http.Request) {
 
 	caller := GetCaller(r)
 	// RBAC validations
-	if os.Getenv("AEGIS_STRICT_RBAC") == "true" && caller != nil && caller.Role != storage.RoleAdmin {
+	if caller != nil && caller.Role != storage.RoleAdmin {
 		if update.MonitoringMode == "auto_remediate" {
 			http.Error(w, `{"error":"Forbidden: only administrators can set auto_remediate mode"}`, http.StatusForbidden)
 			return
@@ -510,6 +510,10 @@ func TestRecoveryConnectionHandler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, `{"success":false,"error":"invalid webhook base URL"}`, http.StatusBadRequest)
 		return
 	}
+	if err := ValidateSafeURL(base.String()); err != nil {
+		http.Error(w, `{"success":false,"error":"unsafe webhook destination"}`, http.StatusBadRequest)
+		return
+	}
 	base.Path = strings.TrimRight(base.Path, "/") + "/admin/state"
 	req, err := http.NewRequestWithContext(r.Context(), http.MethodGet, base.String(), nil)
 	if err != nil {
@@ -517,7 +521,7 @@ func TestRecoveryConnectionHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	req.Header.Set("X-Admin-Token", binding.AuthToken)
-	resp, err := (&http.Client{Timeout: 5 * time.Second}).Do(req)
+	resp, err := SafeHTTPClient().Do(req)
 	if err != nil {
 		http.Error(w, fmt.Sprintf(`{"success":false,"error":%q}`, fmt.Sprintf("unreachable: %v", err)), http.StatusBadGateway)
 		return
@@ -1197,7 +1201,7 @@ func ImportTopologyHandler(w http.ResponseWriter, r *http.Request) {
 
 	// RBAC check for apply
 	caller := GetCaller(r)
-	if os.Getenv("AEGIS_STRICT_RBAC") == "true" && caller != nil && caller.Role != storage.RoleAdmin {
+	if caller != nil && caller.Role != storage.RoleAdmin {
 		for _, s := range payload.Services {
 			if s.MonitoringMode == "auto_remediate" || s.RecoveryBinding != nil {
 				http.Error(w, `{"error":"Forbidden: only administrators can import services with auto_remediate mode or recovery bindings"}`, http.StatusForbidden)

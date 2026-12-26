@@ -82,7 +82,7 @@ func TestMemoryStore_Lifecycle(t *testing.T) {
 	}
 
 	s, userSess, err := store.GetSession(ctx, "token-abc")
-	if err != nil || s.ID != "token-abc" || userSess.ID != "usr-1" {
+	if err != nil || s.ID != HashSessionToken("token-abc") || userSess.ID != "usr-1" {
 		t.Fatalf("failed to get active session: %v", err)
 	}
 
@@ -133,6 +133,30 @@ func TestMemoryStore_Lifecycle(t *testing.T) {
 	logs, err := store.ListAuditLogs(ctx, 10)
 	if err != nil || len(logs) != 1 || logs[0].Action != "chaos.inject" {
 		t.Fatalf("failed to list audit logs: %v", err)
+	}
+}
+
+func TestAuditChainDetectsTampering(t *testing.T) {
+	t.Setenv("AEGIS_AUDIT_SIGNING_SECRET", "test-audit-signing-key-is-32-chars")
+	store := NewMemoryStore()
+	for _, action := range []string{"login", "recovery.execute"} {
+		if err := store.AppendAuditLog(context.Background(), &AuditLogEntry{
+			ActorID: "user-1", ActorEmail: "user@example.test", ActorRole: RoleOperator,
+			Action: action, ResultStatus: "SUCCESS",
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := store.VerifyAuditLogChain(context.Background()); err != nil {
+		t.Fatalf("valid chain rejected: %v", err)
+	}
+	logs, err := store.ListAuditLogs(context.Background(), 10)
+	if err != nil {
+		t.Fatal(err)
+	}
+	logs[0].Payload = "altered"
+	if VerifyAuditChain(logs, "test-audit-signing-key-is-32-chars") {
+		t.Fatal("tampered audit record was accepted")
 	}
 }
 

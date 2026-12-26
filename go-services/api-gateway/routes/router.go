@@ -38,7 +38,7 @@ func CorsMiddleware(next http.Handler) http.Handler {
 			allowed = cfg.IsOriginAllowed(origin)
 		} else {
 			// Development fallback allowlist
-			if origin == "" || origin == "http://localhost:5173" || origin == "http://localhost:3000" || origin == "http://127.0.0.1:5173" || origin == "*" {
+			if origin == "http://localhost:5173" || origin == "http://localhost:3000" || origin == "http://127.0.0.1:5173" {
 				allowed = true
 			}
 		}
@@ -72,12 +72,14 @@ func SetupRouter(store storage.Store) *mux.Router {
 
 	// 2. Prometheus Metrics Instrumentation
 	r.Use(telemetry.HTTPMetricsMiddleware)
+	r.Use(RequestBodyLimitMiddleware)
 
 	// 3. CORS Middleware with Strict Origin Allowlist
 	r.Use(CorsMiddleware)
 
 	// 4. Global Authentication Middleware applied to all routes (with public whitelist)
 	r.Use(AuthMiddleware(store))
+	r.Use(CSRFMiddleware)
 
 	// ─── Public Endpoints (Probes & Auth) ─────────────────────────
 	r.HandleFunc("/health", func(w http.ResponseWriter, r *http.Request) {
@@ -88,11 +90,11 @@ func SetupRouter(store storage.Store) *mux.Router {
 
 	r.HandleFunc("/healthz", LivenessHandler).Methods("GET", "OPTIONS")
 	r.HandleFunc("/readyz", ReadinessHandler(store)).Methods("GET", "OPTIONS")
-	r.HandleFunc("/metrics", telemetry.Metrics.Handler()).Methods("GET", "OPTIONS")
+	r.Handle("/metrics", RequireRole(storage.RoleOperator, telemetry.Metrics.Handler())).Methods("GET", "OPTIONS")
 	r.Handle("/v1/traces", OTLPAuthMiddleware(http.HandlerFunc(IngestOTLPTracesHandler))).Methods("POST", "OPTIONS")
 	r.Handle("/v1/metrics", OTLPAuthMiddleware(http.HandlerFunc(IngestOTLPMetricsHandler))).Methods("POST", "OPTIONS")
 	r.Handle("/v1/logs", OTLPAuthMiddleware(http.HandlerFunc(IngestOTLPLogsHandler))).Methods("POST", "OPTIONS")
-	r.HandleFunc("/api/debug/targets", RequireRole(storage.RoleViewer, DebugTargetsHandler)).Methods("GET", "OPTIONS")
+	r.HandleFunc("/api/debug/targets", RequireRole(storage.RoleAdmin, DebugTargetsHandler)).Methods("GET", "OPTIONS")
 
 	r.HandleFunc("/api/auth/login", LoginHandler).Methods("POST", "OPTIONS")
 	r.HandleFunc("/api/auth/signup", SignupHandler).Methods("POST", "OPTIONS")
@@ -103,46 +105,47 @@ func SetupRouter(store storage.Store) *mux.Router {
 	r.HandleFunc("/api/auth/change-password", RequireRole(storage.RoleViewer, ChangePasswordHandler)).Methods("POST", "OPTIONS")
 
 	// Topology (Read)
-	r.HandleFunc("/api/topology", RequireRole(storage.RoleViewer, TopologyHandler)).Methods("GET", "OPTIONS")
-	r.HandleFunc("/api/topology/list", RequireRole(storage.RoleViewer, TopologyListHandler)).Methods("GET", "OPTIONS")
+	r.HandleFunc("/api/topology", RequireRole(storage.RoleOperator, TopologyHandler)).Methods("GET", "OPTIONS")
+	r.HandleFunc("/api/topology/list", RequireRole(storage.RoleOperator, TopologyListHandler)).Methods("GET", "OPTIONS")
 
 	// Telemetry (Read)
-	r.HandleFunc("/api/telemetry/services", RequireRole(storage.RoleViewer, GetServicesHandler)).Methods("GET", "OPTIONS")
-	r.HandleFunc("/api/telemetry/services/{id}", RequireRole(storage.RoleViewer, GetServiceByIDHandler)).Methods("GET", "OPTIONS")
-	r.HandleFunc("/api/telemetry/alerts", RequireRole(storage.RoleViewer, GetAlertsHandler)).Methods("GET", "OPTIONS")
-	r.HandleFunc("/api/telemetry/logs", RequireRole(storage.RoleViewer, GetLogsHandler)).Methods("GET", "OPTIONS")
-	r.HandleFunc("/api/experiments", RequireRole(storage.RoleViewer, GetExperimentsHandler)).Methods("GET", "OPTIONS")
+	r.HandleFunc("/api/telemetry/services", RequireRole(storage.RoleOperator, GetServicesHandler)).Methods("GET", "OPTIONS")
+	r.HandleFunc("/api/telemetry/services/{id}", RequireRole(storage.RoleOperator, GetServiceByIDHandler)).Methods("GET", "OPTIONS")
+	r.HandleFunc("/api/telemetry/alerts", RequireRole(storage.RoleOperator, GetAlertsHandler)).Methods("GET", "OPTIONS")
+	r.HandleFunc("/api/telemetry/logs", RequireRole(storage.RoleOperator, GetLogsHandler)).Methods("GET", "OPTIONS")
+	r.HandleFunc("/api/experiments", RequireRole(storage.RoleOperator, GetExperimentsHandler)).Methods("GET", "OPTIONS")
 
 	// Chaos (Read)
-	r.HandleFunc("/api/chaos/active", RequireRole(storage.RoleViewer, ChaosActiveHandler)).Methods("GET", "OPTIONS")
-	r.HandleFunc("/api/chaos", RequireRole(storage.RoleViewer, ChaosHandler)).Methods("GET", "OPTIONS")
+	r.HandleFunc("/api/chaos/active", RequireRole(storage.RoleOperator, ChaosActiveHandler)).Methods("GET", "OPTIONS")
+	r.HandleFunc("/api/chaos", RequireRole(storage.RoleOperator, ChaosHandler)).Methods("GET", "OPTIONS")
 
 	// Prediction (Read)
-	r.HandleFunc("/api/predict", RequireRole(storage.RoleViewer, PredictHandler)).Methods("GET", "POST", "OPTIONS")
-	r.HandleFunc("/api/prediction/latest", RequireRole(storage.RoleViewer, GetLatestPredictionHandler)).Methods("GET", "OPTIONS")
-	r.HandleFunc("/api/prediction/history", RequireRole(storage.RoleViewer, GetPredictionHistoryHandler)).Methods("GET", "OPTIONS")
-	r.HandleFunc("/debug/decision-trace", RequireRole(storage.RoleViewer, DecisionTraceHandler)).Methods("GET", "OPTIONS")
-	r.HandleFunc("/api/debug/decision-trace", RequireRole(storage.RoleViewer, DecisionTraceHandler)).Methods("GET", "OPTIONS")
+	r.HandleFunc("/api/predict", RequireRole(storage.RoleOperator, PredictHandler)).Methods("GET", "POST", "OPTIONS")
+	r.HandleFunc("/api/incidents", RequireRole(storage.RoleOperator, ListIncidentsHandler)).Methods("GET", "OPTIONS")
+	r.HandleFunc("/api/prediction/latest", RequireRole(storage.RoleOperator, GetLatestPredictionHandler)).Methods("GET", "OPTIONS")
+	r.HandleFunc("/api/prediction/history", RequireRole(storage.RoleOperator, GetPredictionHistoryHandler)).Methods("GET", "OPTIONS")
+	r.HandleFunc("/debug/decision-trace", RequireRole(storage.RoleAdmin, DecisionTraceHandler)).Methods("GET", "OPTIONS")
+	r.HandleFunc("/api/debug/decision-trace", RequireRole(storage.RoleAdmin, DecisionTraceHandler)).Methods("GET", "OPTIONS")
 
 	// Autonomous Recovery (Read)
-	r.HandleFunc("/api/recovery", RequireRole(storage.RoleViewer, RecoveryHandler)).Methods("GET", "OPTIONS")
-	r.HandleFunc("/api/recovery/recommendations", RequireRole(storage.RoleViewer, GetRecommendationsHandler)).Methods("GET", "OPTIONS")
-	r.HandleFunc("/api/recovery/pending", RequireRole(storage.RoleViewer, GetPendingRecoveryHandler)).Methods("GET", "OPTIONS")
-	r.HandleFunc("/api/recovery/history", RequireRole(storage.RoleViewer, GetRecoveryHistoryHandler)).Methods("GET", "OPTIONS")
-	r.HandleFunc("/api/recovery/policy-check", RequireRole(storage.RoleViewer, PolicyCheckHandler)).Methods("POST", "OPTIONS")
-	r.HandleFunc("/api/recovery/status/{id}", RequireRole(storage.RoleViewer, StatusCheckHandler)).Methods("GET", "OPTIONS")
-	r.HandleFunc("/api/recovery/autonomous", RequireRole(storage.RoleViewer, GetAutonomousRecoveryStatusHandler)).Methods("GET", "OPTIONS")
+	r.HandleFunc("/api/recovery", RequireRole(storage.RoleOperator, RecoveryHandler)).Methods("GET", "OPTIONS")
+	r.HandleFunc("/api/recovery/recommendations", RequireRole(storage.RoleOperator, GetRecommendationsHandler)).Methods("GET", "OPTIONS")
+	r.HandleFunc("/api/recovery/pending", RequireRole(storage.RoleOperator, GetPendingRecoveryHandler)).Methods("GET", "OPTIONS")
+	r.HandleFunc("/api/recovery/history", RequireRole(storage.RoleOperator, GetRecoveryHistoryHandler)).Methods("GET", "OPTIONS")
+	r.HandleFunc("/api/recovery/policy-check", RequireRole(storage.RoleOperator, PolicyCheckHandler)).Methods("POST", "OPTIONS")
+	r.HandleFunc("/api/recovery/status/{id}", RequireRole(storage.RoleOperator, StatusCheckHandler)).Methods("GET", "OPTIONS")
+	r.HandleFunc("/api/recovery/autonomous", RequireRole(storage.RoleOperator, GetAutonomousRecoveryStatusHandler)).Methods("GET", "OPTIONS")
 
 	// Dynamic Service Registry & Topology Versions (Read)
-	r.HandleFunc("/api/registry/services", RequireRole(storage.RoleViewer, ListRegistryServicesHandler)).Methods("GET", "OPTIONS")
-	r.HandleFunc("/api/registry/services/{id}", RequireRole(storage.RoleViewer, GetRegistryServiceHandler)).Methods("GET", "OPTIONS")
-	r.HandleFunc("/api/registry/edges", RequireRole(storage.RoleViewer, ListRegistryEdgesHandler)).Methods("GET", "OPTIONS")
-	r.HandleFunc("/api/registry/suggestions", RequireRole(storage.RoleViewer, ListRegistrySuggestionsHandler)).Methods("GET", "OPTIONS")
-	r.HandleFunc("/api/registry/validate", RequireRole(storage.RoleViewer, ValidateTopologyHandler)).Methods("POST", "OPTIONS")
-	r.HandleFunc("/api/registry/export", RequireRole(storage.RoleViewer, ExportTopologyHandler)).Methods("GET", "OPTIONS")
-	r.HandleFunc("/api/registry/versions", RequireRole(storage.RoleViewer, ListTopologyVersionsHandler)).Methods("GET", "OPTIONS")
-	r.HandleFunc("/api/system/mode", RequireRole(storage.RoleViewer, GetSystemModeHandler)).Methods("GET", "OPTIONS")
-	r.HandleFunc("/api/connect", RequireRole(storage.RoleViewer, ConnectConfigHandler)).Methods("GET", "OPTIONS")
+	r.HandleFunc("/api/registry/services", RequireRole(storage.RoleOperator, ListRegistryServicesHandler)).Methods("GET", "OPTIONS")
+	r.HandleFunc("/api/registry/services/{id}", RequireRole(storage.RoleOperator, GetRegistryServiceHandler)).Methods("GET", "OPTIONS")
+	r.HandleFunc("/api/registry/edges", RequireRole(storage.RoleOperator, ListRegistryEdgesHandler)).Methods("GET", "OPTIONS")
+	r.HandleFunc("/api/registry/suggestions", RequireRole(storage.RoleOperator, ListRegistrySuggestionsHandler)).Methods("GET", "OPTIONS")
+	r.HandleFunc("/api/registry/validate", RequireRole(storage.RoleOperator, ValidateTopologyHandler)).Methods("POST", "OPTIONS")
+	r.HandleFunc("/api/registry/export", RequireRole(storage.RoleOperator, ExportTopologyHandler)).Methods("GET", "OPTIONS")
+	r.HandleFunc("/api/registry/versions", RequireRole(storage.RoleOperator, ListTopologyVersionsHandler)).Methods("GET", "OPTIONS")
+	r.HandleFunc("/api/system/mode", RequireRole(storage.RoleOperator, GetSystemModeHandler)).Methods("GET", "OPTIONS")
+	r.HandleFunc("/api/connect", RequireRole(storage.RoleOperator, ConnectConfigHandler)).Methods("GET", "OPTIONS")
 	r.HandleFunc("/api/apps", RequireRole(storage.RoleViewer, ListApplicationsHandler)).Methods("GET", "OPTIONS")
 	r.HandleFunc("/api/apps/{id}", RequireRole(storage.RoleViewer, GetApplicationHandler)).Methods("GET", "OPTIONS")
 	r.HandleFunc("/api/apps/{id}/services/{service}/permissions", RequireRole(storage.RoleOperator, UpdateApplicationPermissionsHandler)).Methods("PUT", "OPTIONS")
@@ -169,11 +172,14 @@ func SetupRouter(store storage.Store) *mux.Router {
 	r.HandleFunc("/api/registry/suggestions/{id}/reject", RequireRole(storage.RoleOperator, RejectRegistrySuggestionHandler)).Methods("POST", "OPTIONS")
 	r.HandleFunc("/api/registry/import", RequireRole(storage.RoleOperator, ImportTopologyHandler)).Methods("POST", "OPTIONS")
 	r.HandleFunc("/api/apps", RequireRole(storage.RoleOperator, CreateApplicationHandler)).Methods("POST", "OPTIONS")
+	r.HandleFunc("/api/apps/{id}/agents", RequireRole(storage.RoleOperator, CreateApplicationAgentHandler)).Methods("POST", "OPTIONS")
 	r.HandleFunc("/api/apps/{id}/actions", RequireRole(storage.RoleOperator, ProposeApplicationActionHandler)).Methods("POST", "OPTIONS")
 	r.HandleFunc("/api/apps/{id}/actions/{action}/approve", RequireRole(storage.RoleOperator, ApproveApplicationActionHandler)).Methods("POST", "OPTIONS")
+	r.HandleFunc("/api/apps/{id}/actions/{action}/resolve", RequireRole(storage.RoleOperator, ResolveApplicationActionHandler)).Methods("POST", "OPTIONS")
 
 	// Customer-agent pull model. These handlers require an app-scoped API key.
 	r.HandleFunc("/agent/poll", AgentPollHandler).Methods("GET", "OPTIONS")
+	r.HandleFunc("/agent/heartbeat", AgentHeartbeatHandler).Methods("POST", "OPTIONS")
 	r.HandleFunc("/agent/result", AgentResultHandler).Methods("POST", "OPTIONS")
 	r.HandleFunc("/ingest", IngestApplicationTelemetryHandler).Methods("POST", "OPTIONS")
 

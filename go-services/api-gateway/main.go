@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"crypto/tls"
 	"fmt"
 	"log"
 	"net/http"
@@ -15,6 +16,8 @@ import (
 	"github.com/aegis/go-services/api-gateway/routes"
 	"github.com/aegis/go-services/api-gateway/storage"
 	"github.com/aegis/go-services/api-gateway/telemetry"
+	"github.com/aegis/go-services/internal/grpcsecurity"
+	"github.com/aegis/go-services/internal/httpsecurity"
 )
 
 func initStorage(cfg *config.Config) storage.Store {
@@ -25,6 +28,9 @@ func initStorage(cfg *config.Config) storage.Store {
 				"database_url_configured": true,
 			})
 			return pgStore
+		}
+		if cfg.Environment == "production" {
+			log.Fatalf("[storage] production PostgreSQL connection or migration failed; refusing in-memory fallback")
 		}
 		telemetry.Logger.Warn("storage", fmt.Sprintf("Could not connect to PostgreSQL (%v), falling back to in-memory store", err))
 	} else {
@@ -42,6 +48,19 @@ func main() {
 	cfg, err := config.LoadConfig()
 	if err != nil {
 		log.Fatalf("[api-gateway] Configuration error: %v", err)
+	}
+	if cfg.TLSEnabled {
+		if _, err := tls.LoadX509KeyPair(cfg.TLSCertFile, cfg.TLSKeyFile); err != nil {
+			log.Fatal("[startup] gateway TLS certificate/key are invalid or unreadable")
+		}
+	}
+	if cfg.Environment == "production" {
+		if _, err := grpcsecurity.ClientCredentials(); err != nil {
+			log.Fatal("[startup] internal gRPC mTLS client configuration is invalid")
+		}
+		if _, err := httpsecurity.Client(time.Second); err != nil {
+			log.Fatal("[startup] internal HTTP mTLS client configuration is invalid")
+		}
 	}
 
 	// Initialize structured logger
@@ -71,6 +90,7 @@ func main() {
 	defer store.Close()
 	routes.SetAuthStore(store)
 	routes.InitBootstrapAdmin(context.Background())
+	routes.ResumePendingVerifications(context.Background(), store)
 
 	// Build router with auth and RBAC
 	r := routes.SetupRouter(store)
@@ -79,13 +99,16 @@ func main() {
 		Addr:              ":" + cfg.ServerPort,
 		Handler:           r,
 		ReadHeaderTimeout: 10 * time.Second,
+		ReadTimeout:       30 * time.Second,
+		WriteTimeout:      60 * time.Second,
 		IdleTimeout:       120 * time.Second,
+		MaxHeaderBytes:    1 << 20,
 	}
 	otlpRouter := http.NewServeMux()
 	otlpRouter.Handle("/v1/traces", routes.OTLPAuthMiddleware(http.HandlerFunc(routes.IngestOTLPTracesHandler)))
 	otlpRouter.Handle("/v1/metrics", routes.OTLPAuthMiddleware(http.HandlerFunc(routes.IngestOTLPMetricsHandler)))
 	otlpRouter.Handle("/v1/logs", routes.OTLPAuthMiddleware(http.HandlerFunc(routes.IngestOTLPLogsHandler)))
-	otlpSrv := &http.Server{Addr: ":" + cfg.OTLPHTTPPort, Handler: otlpRouter, ReadHeaderTimeout: 10 * time.Second, IdleTimeout: 120 * time.Second}
+	otlpSrv := &http.Server{Addr: ":" + cfg.OTLPHTTPPort, Handler: routes.RequestBodyLimitMiddleware(otlpRouter), ReadHeaderTimeout: 10 * time.Second, IdleTimeout: 120 * time.Second}
 
 	go func() {
 		if cfg.TLSEnabled {

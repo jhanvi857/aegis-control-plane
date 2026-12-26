@@ -3,6 +3,8 @@ package routes
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"flag"
@@ -16,11 +18,14 @@ import (
 
 	"github.com/aegis/go-services/api-gateway/recoveryexecutor"
 	"github.com/aegis/go-services/api-gateway/storage"
+	"github.com/aegis/go-services/internal/httpsecurity"
 	"github.com/gorilla/mux"
 )
 
 var (
-	recoveryWG sync.WaitGroup
+	recoveryWG            sync.WaitGroup
+	activeVerificationsMu sync.Mutex
+	activeVerifications   = map[string]bool{}
 )
 
 func errorString(err error) string {
@@ -32,6 +37,290 @@ func errorString(err error) string {
 
 func WaitForRecoveryVerifications() {
 	recoveryWG.Wait()
+}
+
+// ResumePendingVerifications restarts verification loops for any RecoveryExecution
+// records left in "Verifying" state across a gateway restart.
+func ResumePendingVerifications(ctx context.Context, store storage.Store) {
+	if store == nil {
+		return
+	}
+	execs, err := store.ListRecoveryExecutions(ctx, 500)
+	if err != nil {
+		return
+	}
+	for _, exec := range execs {
+		if exec == nil || exec.Status != "Verifying" {
+			continue
+		}
+		replicasBefore := 1
+		var params map[string]string
+		if exec.MetricsBefore != nil {
+			if rawRep, ok := exec.MetricsBefore["replicas"]; ok {
+				switch v := rawRep.(type) {
+				case float64:
+					if int(v) > 0 {
+						replicasBefore = int(v)
+					}
+				case int:
+					if v > 0 {
+						replicasBefore = v
+					}
+				}
+			}
+			if rawTarget, ok := exec.MetricsBefore["target_replicas"]; ok {
+				switch v := rawTarget.(type) {
+				case float64:
+					if int(v) > 0 {
+						params = map[string]string{"replicas": strconv.Itoa(int(v))}
+					}
+				case int:
+					if v > 0 {
+						params = map[string]string{"replicas": strconv.Itoa(v)}
+					}
+				case string:
+					if strings.TrimSpace(v) != "" {
+						params = map[string]string{"replicas": strings.TrimSpace(v)}
+					}
+				}
+			}
+		}
+		svcName := exec.TargetServiceID
+		State.mu.RLock()
+		if svc := State.Services[exec.TargetServiceID]; svc != nil && svc.Name != "" {
+			svcName = svc.Name
+		}
+		State.mu.RUnlock()
+		startTime := exec.StartedAt
+		if startTime.IsZero() {
+			startTime = time.Now().UTC()
+		}
+		startRecoveryVerificationWithStart(exec.ID, exec.ActionID, exec.TargetServiceID, exec.ActionType, "Remediation: "+exec.ActionType+" on "+svcName, svcName, exec.RiskBefore, replicasBefore, params, nil, startTime)
+	}
+}
+
+func startRecoveryVerification(planID, actionID, targetID, actionType, actionTitle, svcName string, rBefore float64, replicasBefore int, params map[string]string, memoryLeaks []MemoryLeakAssessment) {
+	startRecoveryVerificationWithStart(planID, actionID, targetID, actionType, actionTitle, svcName, rBefore, replicasBefore, params, memoryLeaks, time.Now())
+}
+
+func startRecoveryVerificationWithStart(planID, actionID, targetID, actionType, actionTitle, svcName string, rBefore float64, replicasBefore int, params map[string]string, memoryLeaks []MemoryLeakAssessment, start time.Time) {
+	activeVerificationsMu.Lock()
+	if activeVerifications[planID] {
+		activeVerificationsMu.Unlock()
+		return
+	}
+	activeVerifications[planID] = true
+	activeVerificationsMu.Unlock()
+
+	recoveryWG.Add(1)
+	go func(pID, targetNode, actType, aTitle, tName string, riskBefore float64) {
+		defer func() {
+			activeVerificationsMu.Lock()
+			delete(activeVerifications, pID)
+			activeVerificationsMu.Unlock()
+			recoveryWG.Done()
+		}()
+		if start.IsZero() {
+			start = time.Now()
+		}
+		memoryRestart := strings.HasPrefix(actionID, "memory-leak-restart-")
+		window := 30 * time.Second
+		if Safety != nil {
+			vw := Safety.GetVerificationWindow()
+			if vw > 0 {
+				window = vw
+			}
+		}
+		if window <= 0 {
+			if flag.Lookup("test.v") != nil {
+				window = 100 * time.Millisecond
+			} else {
+				window = 30 * time.Second
+			}
+		}
+		if memoryRestart {
+			window = memoryLeakVerificationWindow(window)
+		}
+		memoryLimit := memoryLeakLimitForService(targetNode, memoryLeaks)
+		deadline := start.Add(window)
+
+		verified := false
+		postActionTelemetry := false
+		trafficReachedScaledReplica := false
+		var finalMetrics map[string]interface{}
+		windowResults := map[int64]bool{}
+		scaleTarget := replicasBefore + 1
+		if requested, parseErr := strconv.Atoi(params["replicas"]); parseErr == nil && requested > 0 {
+			scaleTarget = requested
+		}
+
+		checkInterval := 1 * time.Second
+		if window <= 200*time.Millisecond {
+			checkInterval = 20 * time.Millisecond
+		} else if window < 3*time.Second || flag.Lookup("test.v") != nil {
+			checkInterval = 100 * time.Millisecond
+		}
+
+		for time.Now().Before(deadline) {
+			time.Sleep(checkInterval)
+			State.mu.RLock()
+			s, exists := State.Services[targetNode]
+			if exists {
+				if s.LastIngestTime.After(start) && len(s.ObservedSignals) > 0 {
+					postActionTelemetry = true
+				}
+				finalMetrics = map[string]interface{}{
+					"cpu":       s.CPU,
+					"memory":    s.Memory,
+					"latency":   s.Latency,
+					"errorRate": s.ErrorRate,
+					"status":    s.Status,
+					"replicas":  s.Replicas,
+				}
+				cpuFresh := s.SignalLastSeen["cpu"].After(start)
+				memoryFresh := s.SignalLastSeen["memory"].After(start)
+				errorFresh := s.SignalLastSeen["error_rate"].After(start)
+				latencyFresh := s.SignalLastSeen["latency"].After(start)
+				cacheMissFresh := s.SignalLastSeen["cache_miss_rate"].After(start)
+				dbWaitFresh := s.SignalLastSeen["db_wait"].After(start)
+				normAct := NormalizeActionType(actType)
+				healthEvidence := errorFresh || latencyFresh || (memoryRestart && memoryFresh) || (normAct == "RESTART" && (cpuFresh || memoryFresh))
+				verificationLimits := getIncidentGateConfig()
+				errorOK := !errorFresh || s.ErrorRate <= verificationLimits.ErrorThreshold
+				latencyOK := !latencyFresh || s.Latency <= verificationLimits.LatencyThreshold
+				memoryOK := !memoryRestart || memoryLeakRestartHealthy(s, start, memoryLimit)
+				actionSpecificOK := true
+				switch normAct {
+				case "FLUSH_CACHE":
+					actionSpecificOK = !cacheMissFresh || s.CacheMiss <= verificationLimits.CacheMissThreshold
+				case "INCREASE_POOL":
+					actionSpecificOK = !dbWaitFresh || s.DBWait <= verificationLimits.DBWaitThreshold
+				}
+				if healthEvidence && s.LastIngestTime.After(start) {
+					bucketSec := int64(getEnvInt("AEGIS_VERIFICATION_BUCKET_SEC", 10))
+					if bucketSec <= 0 {
+						bucketSec = 10
+					}
+					bucket := s.LastIngestTime.Unix() / bucketSec
+					serviceReachable := s.Status != "offline" && s.Status != "failed" && s.Status != "unknown"
+					windowHealthy := s.DataStatus == "fresh" && serviceReachable && !isMetricBreached(s, verificationLimits) && errorOK && latencyOK && memoryOK && actionSpecificOK
+					if normAct == "SCALE_UP" || normAct == "SCALE" {
+						replicasFresh := s.SignalLastSeen["replicas"].After(start)
+						// SCALE_UP must not require traffic (RPS > 0) when the service is idle.
+						scaleObserved := replicasFresh && s.Replicas >= scaleTarget
+						trafficReachedScaledReplica = trafficReachedScaledReplica || scaleObserved
+						windowHealthy = windowHealthy && scaleObserved
+					}
+					windowResults[bucket] = windowHealthy
+					if hasThreeHealthyVerificationWindows(windowResults) {
+						verified = true
+						State.mu.RUnlock()
+						break
+					}
+				}
+			}
+			State.mu.RUnlock()
+		}
+
+		duration := time.Since(start)
+		durationMs := duration.Milliseconds()
+		if durationMs <= 0 {
+			durationMs = 1
+		}
+		var durationStr string
+		if duration < time.Second {
+			durationStr = fmt.Sprintf("%.2fs", duration.Seconds())
+			if durationStr == "0.00s" {
+				durationStr = "0.01s"
+			}
+		} else {
+			durationStr = fmt.Sprintf("%.1fs", duration.Seconds())
+		}
+
+		status := "Verified"
+		var escalatedAction string
+		riskAfter := riskBefore
+		if verified {
+			riskAfter = ComputePredictionOutput().FailureProbability
+		}
+
+		if !verified {
+			status = "Unverified"
+			if strings.EqualFold(NormalizeActionType(actType), "SCALE_UP") && !trafficReachedScaledReplica {
+				status = "Unsupported"
+			}
+			if postActionTelemetry && hasFreshHealthSignal(targetNode, start) {
+				if status != "Unsupported" {
+					status = "Ineffective"
+				}
+			}
+			riskAfter = riskBefore
+
+			if postActionTelemetry {
+				family := "cpu_saturation"
+				for fam, esc := range FaultFamilyEscalations {
+					if esc.Primary == NormalizeActionType(actType) {
+						family = fam
+						break
+					}
+				}
+				if esc, ok := FaultFamilyEscalations[family]; ok {
+					escalatedAction = esc.Secondary
+				}
+			}
+
+			State.mu.Lock()
+			State.Alerts = append(State.Alerts, LiveAlert{
+				ID:          fmt.Sprintf("alert-esc-%d", time.Now().UnixNano()),
+				Timestamp:   time.Now().Format("15:04:05"),
+				ServiceID:   targetNode,
+				ServiceName: tName,
+				Severity:    map[bool]string{true: "critical", false: "warning"}[postActionTelemetry],
+				Message:     fmt.Sprintf("REMEDIATION %s: Action '%s' on %s has no successful verification evidence. Operator review required. Suggested follow-up: %s", status, actType, tName, escalatedAction),
+				Resolved:    false,
+			})
+			State.mu.Unlock()
+		}
+
+		completedAt := time.Now().UTC()
+		updateExec := &storage.RecoveryExecution{
+			ID:              pID,
+			Status:          status,
+			DurationMs:      durationMs,
+			DurationStr:     durationStr,
+			MetricsAfter:    finalMetrics,
+			RiskAfter:       riskAfter,
+			EscalatedAction: escalatedAction,
+			CompletedAt:     &completedAt,
+		}
+		if store := GetAuthStore(); store != nil {
+			_ = store.UpdateRecoveryExecution(context.Background(), updateExec)
+			appendRecoveryVerificationAudit(store, pID, targetNode, status)
+		}
+		Safety.CompleteDispatch(pID)
+
+		State.mu.Lock()
+		histItem := RecoveryHistoryItem{
+			ID:            fmt.Sprintf("rec-hist-%d", time.Now().UnixNano()),
+			Timestamp:     time.Now().Format("15:04:05"),
+			ActionTitle:   aTitle,
+			TargetService: tName,
+			Status:        status,
+			Duration:      durationStr,
+			RiskBefore:    riskBefore,
+			RiskAfter:     riskAfter,
+		}
+		State.RecoveryHistory = append([]RecoveryHistoryItem{histItem}, State.RecoveryHistory...)
+		State.Logs = append(State.Logs, LogEntry{
+			ID:          fmt.Sprintf("log-verify-%d", time.Now().UnixNano()),
+			Timestamp:   time.Now().Format("15:04:05"),
+			ServiceID:   targetNode,
+			ServiceName: tName,
+			Level:       "INFO",
+			Message:     fmt.Sprintf("RECOVERY VERIFICATION [%s]: %s on %s completed in %s. Risk: %.1f%% -> %.1f%%", status, actType, tName, durationStr, riskBefore, riskAfter),
+		})
+		State.mu.Unlock()
+	}(planID, targetID, actionType, actionTitle, svcName, rBefore)
 }
 
 func hasFreshHealthSignal(serviceID string, after time.Time) bool {
@@ -111,6 +400,12 @@ type ExecuteRecoveryRequest struct {
 	DryRun          bool              `json:"dryRun,omitempty"`
 	IdempotencyKey  string            `json:"idempotencyKey,omitempty"`
 	Parameters      map[string]string `json:"parameters,omitempty"`
+}
+
+func recoveryPayloadDigest(targetID, actionType string, params map[string]string) string {
+	encoded, _ := json.Marshal(params)
+	h := sha256.Sum256([]byte(targetID + "\x00" + NormalizeActionType(actionType) + "\x00" + string(encoded)))
+	return hex.EncodeToString(h[:])
 }
 
 func GetRecommendationsHandler(w http.ResponseWriter, r *http.Request) {
@@ -230,18 +525,8 @@ func ExecuteRecoveryHandler(w http.ResponseWriter, r *http.Request) {
 
 	svc, exists := State.Services[targetID]
 	rec, hasRecord := State.ApprovedRecords[req.ActionID]
-	isApproved := hasRecord || (req.ActionID != "" && State.ApprovedPlans[req.ActionID])
+	isApproved := hasRecord
 	State.mu.RUnlock()
-	if !isApproved && req.ActionID != "" {
-		if store := GetAuthStore(); store != nil {
-			if persisted, err := store.GetRecoveryExecution(r.Context(), req.ActionID); err == nil && persisted.Status == "Approved" {
-				isApproved = true
-				rec = ApprovalRecord{ActionID: persisted.ActionID, TargetServiceID: persisted.TargetServiceID,
-					ActionType: persisted.ActionType, Approver: persisted.Approver}
-				hasRecord = true
-			}
-		}
-	}
 
 	if !exists || svc == nil {
 		w.Header().Set("Content-Type", "application/json")
@@ -422,7 +707,7 @@ func ExecuteRecoveryHandler(w http.ResponseWriter, r *http.Request) {
 
 	// 2. Server-side RBAC: High-risk execution strictly requires admin privileges
 	caller := GetCaller(r)
-	if os.Getenv("AEGIS_STRICT_RBAC") == "true" && caller != nil && riskLevel == "HIGH" && caller.Role != storage.RoleAdmin {
+	if caller != nil && riskLevel == "HIGH" && caller.Role != storage.RoleAdmin {
 		LogAudit(r, "recovery.execute", targetID, riskLevel, "", fmt.Sprintf("action: %s", actionType), "BLOCKED", "Executing high-risk action requires admin privileges")
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusForbidden)
@@ -457,55 +742,25 @@ func ExecuteRecoveryHandler(w http.ResponseWriter, r *http.Request) {
 
 	// 4. Approval Gate: Policy-governed approval check
 	if requiresApproval && !isApproved {
-		if caller != nil && caller.Email != "" {
-			State.mu.Lock()
-			if State.ApprovedRecords == nil {
-				State.ApprovedRecords = make(map[string]ApprovalRecord)
-			}
-			State.ApprovedRecords[req.ActionID] = ApprovalRecord{
-				ActionID:        req.ActionID,
-				TargetServiceID: targetID,
-				ActionType:      actionType,
-				Approver:        caller.Email,
-				Timestamp:       time.Now().UTC().Format(time.RFC3339),
-				Reason:          "Directly authorized and dispatched by authenticated operator",
-			}
-			State.ApprovedPlans[req.ActionID] = true
-			State.mu.Unlock()
-			if store := GetAuthStore(); store != nil {
-				if persisted, err := store.GetRecoveryExecution(r.Context(), req.ActionID); err == nil {
-					_ = store.UpdateRecoveryExecution(r.Context(), &storage.RecoveryExecution{ID: persisted.ID, Status: "Approved", Approver: caller.Email})
-				} else {
-					_ = store.CreateRecoveryExecution(r.Context(), &storage.RecoveryExecution{
-						ID: req.ActionID, PlanID: req.ActionID, ActionID: req.ActionID, ActionType: actionType,
-						TargetServiceID: targetID, Status: "Approved", RiskLevel: riskLevel, RiskScore: riskScore,
-						RequiresApproval: true, Approver: caller.Email, StartedAt: time.Now().UTC(),
-					})
-				}
-			}
-			isApproved = true
-			LogAudit(r, "recovery.approve", targetID, riskLevel, "APPROVED", fmt.Sprintf("action_id: %s, action_type: %s (operator dispatch)", req.ActionID, actionType), "SUCCESS", "")
-		} else {
-			if store := GetAuthStore(); store != nil {
-				_ = store.CreateRecoveryExecution(r.Context(), &storage.RecoveryExecution{
-					ID: req.ActionID, PlanID: req.ActionID, ActionID: req.ActionID, ActionType: actionType,
-					TargetServiceID: targetID, Status: "Pending", RiskLevel: riskLevel, RiskScore: riskScore,
-					RequiresApproval: true, StartedAt: time.Now().UTC(),
-				})
-			}
-			w.Header().Set("Content-Type", "application/json")
-			w.WriteHeader(http.StatusForbidden)
-			_ = json.NewEncoder(w).Encode(map[string]interface{}{
-				"error":            fmt.Sprintf("Action '%s' on %s requires operator approval before execution (risk level: %s)", actionType, targetID, riskLevel),
-				"requiresApproval": true,
-				"riskLevel":        riskLevel,
-				"riskScore":        riskScore,
-				"actionId":         req.ActionID,
-				"targetServiceId":  targetID,
-				"justification":    assessment.Justification,
+		if store := GetAuthStore(); store != nil {
+			_ = store.CreateRecoveryExecution(r.Context(), &storage.RecoveryExecution{
+				ID: req.ActionID, PlanID: req.ActionID, ActionID: req.ActionID, ActionType: actionType,
+				TargetServiceID: targetID, Status: "Pending", RiskLevel: riskLevel, RiskScore: riskScore,
+				RequiresApproval: true, StartedAt: time.Now().UTC(),
 			})
-			return
 		}
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusForbidden)
+		_ = json.NewEncoder(w).Encode(map[string]interface{}{
+			"error":            fmt.Sprintf("Action '%s' on %s requires a separate approval before execution (risk level: %s)", actionType, targetID, riskLevel),
+			"requiresApproval": true,
+			"riskLevel":        riskLevel,
+			"riskScore":        riskScore,
+			"actionId":         req.ActionID,
+			"targetServiceId":  targetID,
+			"justification":    assessment.Justification,
+		})
+		return
 	}
 
 	// Verify target and action bindings if recorded
@@ -516,6 +771,14 @@ func ExecuteRecoveryHandler(w http.ResponseWriter, r *http.Request) {
 			_ = json.NewEncoder(w).Encode(map[string]interface{}{
 				"error": fmt.Sprintf("Approval authorization mismatch: token bound to '%s' cannot be executed on '%s'", rec.TargetServiceID, targetID),
 			})
+			return
+		}
+		if rec.ExpiresAt.IsZero() || !rec.ExpiresAt.After(time.Now()) || rec.PayloadDigest == "" || rec.PayloadDigest != recoveryPayloadDigest(targetID, actionType, req.Parameters) {
+			http.Error(w, `{"error":"approval is expired or does not match the action payload"}`, http.StatusForbidden)
+			return
+		}
+		if caller != nil && strings.EqualFold(strings.TrimSpace(caller.Email), strings.TrimSpace(rec.Approver)) {
+			http.Error(w, `{"error":"approver cannot execute their own recovery approval"}`, http.StatusForbidden)
 			return
 		}
 		if rec.ActionType != "" && actionType != "" && !strings.EqualFold(NormalizeActionType(rec.ActionType), NormalizeActionType(actionType)) {
@@ -562,6 +825,9 @@ func ExecuteRecoveryHandler(w http.ResponseWriter, r *http.Request) {
 		"status":    svc.Status,
 		"replicas":  svc.Replicas,
 	}
+	if req.Parameters != nil && req.Parameters["replicas"] != "" {
+		metricsBefore["target_replicas"] = req.Parameters["replicas"]
+	}
 
 	// Register in-flight action with Safety limits manager
 	Safety.RegisterDispatch(planID, targetID, actionType, assessment.BlastRadiusSize)
@@ -601,6 +867,13 @@ func ExecuteRecoveryHandler(w http.ResponseWriter, r *http.Request) {
 	svcName := svc.Name
 	replicasBefore := svc.Replicas
 	recoveryBinding := *regSvc.RecoveryBinding
+	plainBinding, decryptErr := storage.DecryptRecoveryBinding(&recoveryBinding)
+	if decryptErr != nil {
+		State.mu.Unlock()
+		http.Error(w, "recovery credential could not be decrypted", http.StatusInternalServerError)
+		return
+	}
+	recoveryBinding = *plainBinding
 
 	State.mu.Unlock()
 
@@ -711,7 +984,11 @@ func ExecuteRecoveryHandler(w http.ResponseWriter, r *http.Request) {
 				"target_node": executionTarget, "execution_order": 1, "parameters": req.Parameters,
 			}},
 		})
-		client := &http.Client{Timeout: 3 * time.Second}
+		client, clientErr := httpsecurity.Client(3 * time.Second)
+		if clientErr != nil {
+			LogAudit(r, "recovery.dispatch", targetID, riskLevel, "", "internal recovery transport unavailable", "FAILED", "internal TLS configuration error")
+			return
+		}
 		outboundReq, requestErr := http.NewRequest(http.MethodPost, fmt.Sprintf("%s/plan/submit", recEngineURL), bytes.NewBuffer(planPayload))
 		var resp *http.Response
 		dispatchErr := requestErr
@@ -792,196 +1069,7 @@ func ExecuteRecoveryHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// 5. Asynchronous Real Telemetry Verification Window (Replacing fake verify)
-	recoveryWG.Add(1)
-	go func(pID, targetNode, actType, aTitle, tName string, rBefore float64) {
-		defer recoveryWG.Done()
-		start := time.Now()
-		memoryRestart := strings.HasPrefix(req.ActionID, "memory-leak-restart-")
-		window := 30 * time.Second
-		if Safety != nil {
-			vw := Safety.GetVerificationWindow()
-			if vw > 0 {
-				window = vw
-			}
-		}
-		if window <= 0 {
-			if flag.Lookup("test.v") != nil {
-				window = 100 * time.Millisecond
-			} else {
-				window = 30 * time.Second
-			}
-		}
-		if memoryRestart {
-			window = memoryLeakVerificationWindow(window)
-		}
-		memoryLimit := memoryLeakLimitForService(targetNode, predBefore.MemoryLeaks)
-		deadline := start.Add(window)
-
-		verified := false
-		postActionTelemetry := false
-		trafficReachedScaledReplica := false
-		var finalMetrics map[string]interface{}
-		windowResults := map[int64]bool{}
-		scaleTarget := replicasBefore + 1
-		if requested, parseErr := strconv.Atoi(req.Parameters["replicas"]); parseErr == nil && requested > 0 {
-			scaleTarget = requested
-		}
-
-		checkInterval := 1 * time.Second
-		if window <= 200*time.Millisecond {
-			checkInterval = 20 * time.Millisecond
-		} else if window < 3*time.Second {
-			checkInterval = 100 * time.Millisecond
-		}
-
-		for time.Now().Before(deadline) {
-			time.Sleep(checkInterval)
-			State.mu.RLock()
-			s, exists := State.Services[targetNode]
-			if exists {
-				if s.LastIngestTime.After(start) && len(s.ObservedSignals) > 0 {
-					postActionTelemetry = true
-				}
-				finalMetrics = map[string]interface{}{
-					"cpu":       s.CPU,
-					"memory":    s.Memory,
-					"latency":   s.Latency,
-					"errorRate": s.ErrorRate,
-					"status":    s.Status,
-					"replicas":  s.Replicas,
-				}
-				// Count distinct 10 second telemetry windows. Re-reading one sample
-				// cannot satisfy the three-window recovery check.
-				memoryFresh := s.SignalLastSeen["memory"].After(start)
-				errorFresh := s.SignalLastSeen["error_rate"].After(start)
-				latencyFresh := s.SignalLastSeen["latency"].After(start)
-				healthEvidence := errorFresh || latencyFresh || (memoryRestart && memoryFresh)
-				verificationLimits := getIncidentGateConfig()
-				errorOK := !errorFresh || s.ErrorRate <= verificationLimits.ErrorThreshold
-				latencyOK := !latencyFresh || s.Latency <= verificationLimits.LatencyThreshold
-				memoryOK := !memoryRestart || memoryLeakRestartHealthy(s, start, memoryLimit)
-				if healthEvidence && s.LastIngestTime.After(start) {
-					bucket := s.LastIngestTime.Unix() / 10
-					windowHealthy := s.DataStatus == "fresh" && s.Status == "healthy" && errorOK && latencyOK && memoryOK
-					if strings.EqualFold(NormalizeActionType(actType), "SCALE_UP") {
-						replicasFresh := s.SignalLastSeen["replicas"].After(start)
-						rpsFresh := s.SignalLastSeen["rps"].After(start)
-						trafficReachedScaledReplica = trafficReachedScaledReplica || (replicasFresh && rpsFresh && s.Replicas >= scaleTarget && s.RPS > 0)
-						windowHealthy = windowHealthy && replicasFresh && rpsFresh && s.Replicas >= scaleTarget && s.RPS > 0
-					}
-					windowResults[bucket] = windowHealthy
-					if hasThreeHealthyVerificationWindows(windowResults) {
-						verified = true
-						State.mu.RUnlock()
-						break
-					}
-				}
-			}
-			State.mu.RUnlock()
-		}
-
-		duration := time.Since(start)
-		durationMs := duration.Milliseconds()
-		if durationMs <= 0 {
-			durationMs = 1
-		}
-		var durationStr string
-		if duration < time.Second {
-			durationStr = fmt.Sprintf("%.2fs", duration.Seconds())
-			if durationStr == "0.00s" {
-				durationStr = "0.01s"
-			}
-		} else {
-			durationStr = fmt.Sprintf("%.1fs", duration.Seconds())
-		}
-
-		status := "Verified"
-		var escalatedAction string
-		riskAfter := rBefore
-		if verified {
-			riskAfter = ComputePredictionOutput().FailureProbability
-		}
-
-		if !verified {
-			status = "Unverified"
-			if strings.EqualFold(NormalizeActionType(actType), "SCALE_UP") && !trafficReachedScaledReplica {
-				status = "Unsupported"
-			}
-			if postActionTelemetry && hasFreshHealthSignal(targetNode, start) {
-				if status != "Unsupported" {
-					status = "Ineffective"
-				}
-			}
-			riskAfter = rBefore
-
-			if postActionTelemetry {
-				// Secondary actions are recommendations for operator review only.
-				family := "cpu_saturation"
-				for fam, esc := range FaultFamilyEscalations {
-					if esc.Primary == NormalizeActionType(actType) {
-						family = fam
-						break
-					}
-				}
-				if esc, ok := FaultFamilyEscalations[family]; ok {
-					escalatedAction = esc.Secondary
-				}
-			}
-
-			// Add human escalation alert
-			State.mu.Lock()
-			State.Alerts = append(State.Alerts, LiveAlert{
-				ID:          fmt.Sprintf("alert-esc-%d", time.Now().UnixNano()),
-				Timestamp:   time.Now().Format("15:04:05"),
-				ServiceID:   targetNode,
-				ServiceName: tName,
-				Severity:    map[bool]string{true: "critical", false: "warning"}[postActionTelemetry],
-				Message:     fmt.Sprintf("REMEDIATION %s: Action '%s' on %s has no successful verification evidence. Operator review required. Suggested follow-up: %s", status, actType, tName, escalatedAction),
-				Resolved:    false,
-			})
-			State.mu.Unlock()
-		}
-
-		completedAt := time.Now().UTC()
-		updateExec := &storage.RecoveryExecution{
-			ID:              pID,
-			Status:          status,
-			DurationMs:      durationMs,
-			DurationStr:     durationStr,
-			MetricsAfter:    finalMetrics,
-			RiskAfter:       riskAfter,
-			EscalatedAction: escalatedAction,
-			CompletedAt:     &completedAt,
-		}
-		if store := GetAuthStore(); store != nil {
-			_ = store.UpdateRecoveryExecution(context.Background(), updateExec)
-			appendRecoveryVerificationAudit(store, pID, targetNode, status)
-		}
-		Safety.CompleteDispatch(pID)
-
-		// Record in in-memory history
-		State.mu.Lock()
-		histItem := RecoveryHistoryItem{
-			ID:            fmt.Sprintf("rec-hist-%d", time.Now().UnixNano()),
-			Timestamp:     time.Now().Format("15:04:05"),
-			ActionTitle:   aTitle,
-			TargetService: tName,
-			Status:        status,
-			Duration:      durationStr,
-			RiskBefore:    rBefore,
-			RiskAfter:     riskAfter,
-		}
-		State.RecoveryHistory = append([]RecoveryHistoryItem{histItem}, State.RecoveryHistory...)
-		State.Logs = append(State.Logs, LogEntry{
-			ID:          fmt.Sprintf("log-verify-%d", time.Now().UnixNano()),
-			Timestamp:   time.Now().Format("15:04:05"),
-			ServiceID:   targetNode,
-			ServiceName: tName,
-			Level:       "INFO",
-			Message:     fmt.Sprintf("RECOVERY VERIFICATION [%s]: %s on %s completed in %s. Risk: %.1f%% -> %.1f%%", status, actType, tName, durationStr, rBefore, riskAfter),
-		})
-		State.mu.Unlock()
-	}(planID, targetID, actionType, actionTitle, svcName, predBefore.FailureProbability)
+	startRecoveryVerification(planID, req.ActionID, targetID, actionType, actionTitle, svcName, predBefore.FailureProbability, replicasBefore, req.Parameters, predBefore.MemoryLeaks)
 
 	auditType := "Autonomous Execution"
 	if isApproved {
@@ -1044,7 +1132,8 @@ func GetRecoveryHistoryHandler(w http.ResponseWriter, r *http.Request) {
 	_ = json.NewEncoder(w).Encode(history)
 }
 
-// RollbackRecoveryHandler reverts a previously executed recovery action
+// RollbackRecoveryHandler refuses synthetic in-memory rollbacks. Rollbacks must
+// be submitted and approved as explicit recovery actions against the target executor/agent.
 func RollbackRecoveryHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	vars := mux.Vars(r)
@@ -1062,40 +1151,13 @@ func RollbackRecoveryHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	State.mu.Lock()
-	svc, exists := State.Services[exec.TargetServiceID]
-	if !exists {
-		State.mu.Unlock()
-		http.Error(w, `{"error":"Target service not found"}`, http.StatusNotFound)
-		return
-	}
-
-	// Revert action parameters
-	norm := NormalizeActionType(exec.ActionType)
-	switch norm {
-	case "SCALE_UP":
-		if svc.Replicas > 1 {
-			svc.Replicas -= 2
-		}
-	case "REROUTE_TRAFFIC":
-		svc.Latency = 20.0
-	case "INCREASE_POOL":
-		svc.DBWait = 10.0
-	}
-	State.mu.Unlock()
-
-	now := time.Now().UTC()
-	exec.Status = "RolledBack"
-	exec.CompletedAt = &now
-	_ = store.UpdateRecoveryExecution(r.Context(), exec)
-
-	LogAudit(r, "recovery.rollback", exec.TargetServiceID, exec.RiskLevel, "", fmt.Sprintf("action: %s, plan_id: %s", exec.ActionType, exec.ID), "SUCCESS", "")
-
+	LogAudit(r, "recovery.rollback.blocked", exec.TargetServiceID, exec.RiskLevel, "REJECTED", fmt.Sprintf("action: %s, plan_id: %s", exec.ActionType, exec.ID), "BLOCKED", "synthetic in-memory rollback is disabled; submit an approved recovery action")
+	w.WriteHeader(http.StatusNotImplemented)
 	_ = json.NewEncoder(w).Encode(map[string]interface{}{
-		"success":  true,
+		"success":  false,
 		"actionId": actionID,
-		"status":   "RolledBack",
-		"message":  fmt.Sprintf("Successfully rolled back action '%s' on %s", exec.ActionType, exec.TargetServiceID),
+		"status":   "unsupported",
+		"error":    "synthetic in-memory rollback is disabled; submit and approve an explicit recovery action instead",
 	})
 }
 
@@ -1143,11 +1205,12 @@ func GetPendingRecoveryHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 type ApprovalPayload struct {
-	ActionID        string `json:"actionId"`
-	TargetServiceID string `json:"targetServiceId"`
-	ActionType      string `json:"actionType,omitempty"`
-	Approver        string `json:"approver"`
-	Reason          string `json:"reason,omitempty"`
+	ActionID        string            `json:"actionId"`
+	TargetServiceID string            `json:"targetServiceId"`
+	ActionType      string            `json:"actionType"`
+	Parameters      map[string]string `json:"parameters,omitempty"`
+	Approver        string            `json:"approver"`
+	Reason          string            `json:"reason,omitempty"`
 }
 
 func ApproveRecoveryHandler(w http.ResponseWriter, r *http.Request) {
@@ -1161,8 +1224,8 @@ func ApproveRecoveryHandler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, `{"error":"actionId is required"}`, http.StatusBadRequest)
 		return
 	}
-	if payload.TargetServiceID == "" {
-		http.Error(w, `{"error":"targetServiceId is required for authorization binding"}`, http.StatusBadRequest)
+	if payload.TargetServiceID == "" || strings.TrimSpace(payload.ActionType) == "" {
+		http.Error(w, `{"error":"targetServiceId and actionType are required for authorization binding"}`, http.StatusBadRequest)
 		return
 	}
 	caller := GetCaller(r)
@@ -1184,8 +1247,10 @@ func ApproveRecoveryHandler(w http.ResponseWriter, r *http.Request) {
 		ActionID:        payload.ActionID,
 		TargetServiceID: payload.TargetServiceID,
 		ActionType:      payload.ActionType,
+		PayloadDigest:   recoveryPayloadDigest(payload.TargetServiceID, payload.ActionType, payload.Parameters),
 		Approver:        approver,
 		Timestamp:       nowISO,
+		ExpiresAt:       now.Add(5 * time.Minute),
 		Reason:          payload.Reason,
 	}
 
@@ -1280,6 +1345,11 @@ func ExecuteAutonomousRecovery(targetID string, actionType string, actionID stri
 	if err != nil || registered == nil || registered.RecoveryBinding == nil {
 		return nil, fmt.Errorf("service has no configured recovery binding")
 	}
+	plainBinding, decryptErr := storage.DecryptRecoveryBinding(registered.RecoveryBinding)
+	if decryptErr != nil {
+		return nil, fmt.Errorf("recovery credential could not be decrypted")
+	}
+	registered.RecoveryBinding = plainBinding
 	if strings.ToLower(strings.TrimSpace(registered.MonitoringMode)) != "auto_remediate" {
 		return nil, fmt.Errorf("service is not enabled for autonomous recovery")
 	}
@@ -1334,8 +1404,6 @@ func ExecuteAutonomousRecovery(targetID string, actionType string, actionID stri
 
 	// 3. Baseline prediction
 	predBefore := ComputePredictionOutput()
-	memoryRestart := strings.HasPrefix(actionID, "memory-leak-restart-")
-	memoryLimit := memoryLeakLimitForService(targetID, predBefore.MemoryLeaks)
 
 	State.mu.Lock()
 	now := time.Now()
@@ -1401,12 +1469,17 @@ func ExecuteAutonomousRecovery(targetID string, actionType string, actionID stri
 
 	var dispatchErr error
 	if executorType == "webhook" {
-		_, dispatchErr = recoveryexecutor.NewWebhookExecutor(nil).Execute(context.Background(), recoveryexecutor.Action{
-			Type: actionType,
-		}, recoveryexecutor.Node{
-			ID: targetID, Executor: executorType, BaseURL: registered.RecoveryBinding.BaseURL,
-			AuthToken: registered.RecoveryBinding.AuthToken, Replicas: svc.Replicas,
-		})
+		plainBinding, decryptErr := storage.DecryptRecoveryBinding(registered.RecoveryBinding)
+		if decryptErr != nil {
+			dispatchErr = fmt.Errorf("recovery credential could not be decrypted")
+		} else {
+			_, dispatchErr = recoveryexecutor.NewWebhookExecutor(nil).Execute(context.Background(), recoveryexecutor.Action{
+				Type: actionType,
+			}, recoveryexecutor.Node{
+				ID: targetID, Executor: executorType, BaseURL: plainBinding.BaseURL,
+				AuthToken: plainBinding.AuthToken, Replicas: svc.Replicas,
+			})
+		}
 	} else {
 		dispatchErr = fmt.Errorf("docker autonomous execution requires an explicit gateway integration")
 	}
@@ -1425,168 +1498,7 @@ func ExecuteAutonomousRecovery(targetID string, actionType string, actionID stri
 	}
 	_ = store.UpdateRecoveryExecution(context.Background(), &storage.RecoveryExecution{ID: planID, Status: "Verifying"})
 
-	// Verification window goroutine
-	recoveryWG.Add(1)
-	go func(pID, targetNode, actType, aTitle, tName string, rBefore float64) {
-		defer recoveryWG.Done()
-		start := time.Now()
-		window := 10 * time.Second
-		if Safety != nil {
-			vw := Safety.GetVerificationWindow()
-			if vw > 0 {
-				window = vw
-			}
-		} else if flag.Lookup("test.v") != nil {
-			window = 100 * time.Millisecond
-		}
-		if memoryRestart {
-			window = memoryLeakVerificationWindow(window)
-		}
-		deadline := start.Add(window)
-
-		verified := false
-		postActionTelemetry := false
-		var finalMetrics map[string]interface{}
-		checkInterval := 1 * time.Second
-		if window <= 200*time.Millisecond {
-			checkInterval = 20 * time.Millisecond
-		} else if window < 3*time.Second {
-			checkInterval = 100 * time.Millisecond
-		}
-
-		for time.Now().Before(deadline) {
-			time.Sleep(checkInterval)
-			State.mu.RLock()
-			s, ex := State.Services[targetNode]
-			if ex {
-				if s.LastIngestTime.After(start) && len(s.ObservedSignals) > 0 {
-					postActionTelemetry = true
-				}
-				finalMetrics = map[string]interface{}{
-					"cpu":       s.CPU,
-					"memory":    s.Memory,
-					"latency":   s.Latency,
-					"errorRate": s.ErrorRate,
-					"status":    s.Status,
-					"replicas":  s.Replicas,
-				}
-				memoryFresh := s.SignalLastSeen["memory"].After(start)
-				errorFresh := s.SignalLastSeen["error_rate"].After(start)
-				latencyFresh := s.SignalLastSeen["latency"].After(start)
-				healthEvidence := errorFresh || latencyFresh || (memoryRestart && memoryFresh)
-				verificationLimits := getIncidentGateConfig()
-				errorOK := !errorFresh || s.ErrorRate <= verificationLimits.ErrorThreshold
-				latencyOK := !latencyFresh || s.Latency <= verificationLimits.LatencyThreshold
-				memoryOK := !memoryRestart || memoryLeakRestartHealthy(s, start, memoryLimit)
-				if healthEvidence && s.LastIngestTime.After(start) && s.DataStatus == "fresh" && s.Status == "healthy" && errorOK && latencyOK && memoryOK {
-					verified = true
-					State.mu.RUnlock()
-					break
-				}
-			}
-			State.mu.RUnlock()
-		}
-
-		duration := time.Since(start)
-		durationMs := duration.Milliseconds()
-		if durationMs <= 0 {
-			durationMs = 1
-		}
-		var durationStr string
-		if duration < time.Second {
-			durationStr = fmt.Sprintf("%.2fs", duration.Seconds())
-			if durationStr == "0.00s" {
-				durationStr = "0.01s"
-			}
-		} else {
-			durationStr = fmt.Sprintf("%.1fs", duration.Seconds())
-		}
-
-		status := "Verified"
-		var escalatedAction string
-		riskAfter := rBefore
-		if !verified {
-			status = "Unverified"
-			if postActionTelemetry && hasFreshHealthSignal(targetNode, start) {
-				status = "Ineffective"
-			}
-			riskAfter = rBefore
-
-			if postActionTelemetry {
-				// Recommend a secondary action for operator review; do not execute it automatically.
-				family := "cpu_saturation"
-				for fam, esc := range FaultFamilyEscalations {
-					if esc.Primary == NormalizeActionType(actType) {
-						family = fam
-						break
-					}
-				}
-				if esc, ok := FaultFamilyEscalations[family]; ok {
-					escalatedAction = esc.Secondary
-				}
-			}
-
-			// Add human escalation alert
-			State.mu.Lock()
-			State.Alerts = append(State.Alerts, LiveAlert{
-				ID:          fmt.Sprintf("alert-esc-%d", time.Now().UnixNano()),
-				Timestamp:   time.Now().Format("15:04:05"),
-				ServiceID:   targetNode,
-				ServiceName: tName,
-				Severity:    map[bool]string{true: "critical", false: "warning"}[postActionTelemetry],
-				Message:     fmt.Sprintf("AUTONOMOUS REMEDIATION %s: Action '%s' on %s has no successful verification evidence. Operator review required. Suggested follow-up: %s", status, actType, tName, escalatedAction),
-				Resolved:    false,
-			})
-			State.mu.Unlock()
-		}
-
-		if Safety != nil {
-			Safety.CompleteDispatch(pID)
-		}
-
-		if verified {
-			predAfter := ComputePredictionOutput()
-			riskAfter = predAfter.FailureProbability
-		}
-
-		completedAt := time.Now().UTC()
-		updateExec := &storage.RecoveryExecution{
-			ID:              pID,
-			Status:          status,
-			DurationMs:      durationMs,
-			DurationStr:     durationStr,
-			MetricsAfter:    finalMetrics,
-			RiskAfter:       riskAfter,
-			EscalatedAction: escalatedAction,
-			CompletedAt:     &completedAt,
-		}
-		if store := GetAuthStore(); store != nil {
-			_ = store.UpdateRecoveryExecution(context.Background(), updateExec)
-			appendRecoveryVerificationAudit(store, pID, targetNode, status)
-		}
-
-		State.mu.Lock()
-		histItem := RecoveryHistoryItem{
-			ID:            pID,
-			Timestamp:     time.Now().Format("15:04:05"),
-			ActionTitle:   aTitle,
-			TargetService: tName,
-			Status:        status,
-			Duration:      durationStr,
-			RiskBefore:    rBefore,
-			RiskAfter:     riskAfter,
-		}
-		State.RecoveryHistory = append([]RecoveryHistoryItem{histItem}, State.RecoveryHistory...)
-		State.Logs = append(State.Logs, LogEntry{
-			ID:          fmt.Sprintf("log-verify-%d", time.Now().UnixNano()),
-			Timestamp:   time.Now().Format("15:04:05"),
-			ServiceID:   targetNode,
-			ServiceName: tName,
-			Level:       "INFO",
-			Message:     fmt.Sprintf("[AUTONOMOUS VERIFICATION] [%s]: %s on %s completed in %s. Risk: %.1f%% -> %.1f%%", status, actType, tName, durationStr, rBefore, riskAfter),
-		})
-		State.mu.Unlock()
-	}(planID, targetID, actionType, actionTitle, svcName, predBefore.FailureProbability)
+	startRecoveryVerification(planID, actionID, targetID, actionType, actionTitle, svcName, predBefore.FailureProbability, svc.Replicas, nil, predBefore.MemoryLeaks)
 
 	// Record audit log
 	if store := GetAuthStore(); store != nil {

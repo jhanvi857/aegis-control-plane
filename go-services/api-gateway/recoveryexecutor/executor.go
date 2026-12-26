@@ -16,6 +16,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/aegis/go-services/api-gateway/safehttp"
+
 	"gopkg.in/yaml.v3"
 )
 
@@ -93,7 +95,7 @@ func NewWebhookExecutor(paths map[string]string) *WebhookExecutor {
 	for k, v := range paths {
 		copied[strings.ToUpper(strings.TrimSpace(k))] = v
 	}
-	return &WebhookExecutor{Client: &http.Client{Timeout: 5 * time.Second}, Timeout: 5 * time.Second, Retries: 2, Paths: copied}
+	return &WebhookExecutor{Client: safehttp.NewClient(5 * time.Second), Timeout: 5 * time.Second, Retries: 2, Paths: copied}
 }
 
 func SignActionPayload(secret, timestamp string, body []byte) string {
@@ -108,6 +110,9 @@ func (e *WebhookExecutor) Execute(ctx context.Context, action Action, node Node)
 	base, err := url.Parse(strings.TrimRight(strings.TrimSpace(node.BaseURL), "/"))
 	if err != nil || base.Scheme == "" || base.Host == "" {
 		return Result{}, fmt.Errorf("invalid webhook base URL for node %s", node.ID)
+	}
+	if err := safehttp.ValidateURL(base.String()); err != nil {
+		return Result{}, fmt.Errorf("unsafe webhook destination for node %s", node.ID)
 	}
 	name := strings.ToUpper(strings.TrimSpace(action.Type))
 	if name == "SCALE" {
@@ -175,7 +180,7 @@ func (e *WebhookExecutor) Execute(ctx context.Context, action Action, node Node)
 
 	client := e.Client
 	if client == nil {
-		client = &http.Client{Timeout: e.Timeout}
+		client = safehttp.NewClient(e.Timeout)
 	}
 	retries := e.Retries
 	start := time.Now()

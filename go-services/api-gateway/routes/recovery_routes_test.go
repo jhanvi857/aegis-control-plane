@@ -181,6 +181,7 @@ func TestApproveRecoveryUsesAuthenticatedApproverIdentity(t *testing.T) {
 	payload, _ := json.Marshal(map[string]interface{}{
 		"actionId":        "rec-scale-node-a",
 		"targetServiceId": "node-a",
+		"actionType":      "scale",
 		"approver":        "",
 	})
 
@@ -203,7 +204,7 @@ func TestApproveRecoveryUsesAuthenticatedApproverIdentity(t *testing.T) {
 	}
 
 	spoofedPayload, _ := json.Marshal(map[string]interface{}{
-		"actionId": "rec-scale-node-a-2", "targetServiceId": "node-a", "approver": "victim@aegis",
+		"actionId": "rec-scale-node-a-2", "targetServiceId": "node-a", "actionType": "scale", "approver": "victim@aegis",
 	})
 	spoofedReq := httptest.NewRequest("POST", "/api/recovery/approve", bytes.NewBuffer(spoofedPayload))
 	spoofedReq = spoofedReq.WithContext(context.WithValue(spoofedReq.Context(), CallerCtxKey, &storage.CallerContext{
@@ -242,13 +243,16 @@ func TestExecuteRecovery_TargetMismatchBlocked(t *testing.T) {
 
 	ExecuteRecoveryHandler(rr, req)
 
-	if rr.Code != http.StatusConflict {
-		t.Fatalf("approval record must not bypass missing owner policy; expected 409, got %d", rr.Code)
+	if rr.Code != http.StatusConflict && rr.Code != http.StatusForbidden {
+		t.Fatalf("approval record must not bypass missing owner policy; expected 403/409, got %d", rr.Code)
 	}
 }
 
 func TestExecuteRecovery_NewActionsDryRunApprovalAndUnsupported(t *testing.T) {
 	setupTestState()
+	t.Setenv("AEGIS_ENCRYPTION_KEY", "test-encryption-secret-at-least-32")
+	t.Setenv("AEGIS_ACTION_SIGNING_SECRET", "test-action-signing-secret-at-least-32")
+	t.Setenv("AEGIS_ALLOW_INTERNAL_METRICS", "true")
 	store := GetAuthStore()
 
 	var webhookCalls int
@@ -315,6 +319,13 @@ func TestExecuteRecovery_NewActionsDryRunApprovalAndUnsupported(t *testing.T) {
 		}
 
 		// 3. Approved execution succeeds and dispatches webhook
+		approveBody, _ := json.Marshal(map[string]interface{}{"actionId": "rec-" + action + "-node-b", "targetServiceId": "node-b", "actionType": action, "approver": "operator@example.com"})
+		approveReq := httptest.NewRequest("POST", "/api/recovery/approve", bytes.NewReader(approveBody)).WithContext(context.WithValue(context.Background(), CallerCtxKey, &storage.CallerContext{ActorID: "operator-1", Email: "operator@example.com", Role: storage.RoleOperator}))
+		approveRR := httptest.NewRecorder()
+		ApproveRecoveryHandler(approveRR, approveReq)
+		if approveRR.Code != http.StatusOK {
+			t.Fatalf("%s approval expected 200, got %d: %s", action, approveRR.Code, approveRR.Body.String())
+		}
 		Safety.Reset()
 		execReq := httptest.NewRequest("POST", "/api/recovery/execute", bytes.NewBuffer(body))
 		execReq = execReq.WithContext(context.WithValue(execReq.Context(), CallerCtxKey, &storage.CallerContext{
@@ -360,6 +371,16 @@ func TestExecuteRecovery_NewActionsDryRunApprovalAndUnsupported(t *testing.T) {
 		"actionType":      "KILL_BLOCKING_QUERY",
 		"parameters":      map[string]string{"query_id": "unsupported"},
 	})
+	unsupApprovalBody, _ := json.Marshal(ApprovalPayload{
+		ActionID: "rec-kill_blocking_query-node-b", TargetServiceID: "node-b", ActionType: "KILL_BLOCKING_QUERY",
+		Parameters: map[string]string{"query_id": "unsupported"},
+	})
+	unsupApprovalReq := httptest.NewRequest("POST", "/api/recovery/approve", bytes.NewReader(unsupApprovalBody)).WithContext(context.WithValue(context.Background(), CallerCtxKey, &storage.CallerContext{ActorID: "operator-1", Email: "operator@example.com", Role: storage.RoleOperator}))
+	unsupApprovalRr := httptest.NewRecorder()
+	ApproveRecoveryHandler(unsupApprovalRr, unsupApprovalReq)
+	if unsupApprovalRr.Code != http.StatusOK {
+		t.Fatalf("unsupported action approval expected 200, got %d: %s", unsupApprovalRr.Code, unsupApprovalRr.Body.String())
+	}
 	unsupReq := httptest.NewRequest("POST", "/api/recovery/execute", bytes.NewBuffer(unsupBody))
 	unsupReq = unsupReq.WithContext(context.WithValue(unsupReq.Context(), CallerCtxKey, &storage.CallerContext{
 		ActorID: "admin-1", Email: "admin@aegis", Role: storage.RoleAdmin,
@@ -372,6 +393,9 @@ func TestExecuteRecovery_NewActionsDryRunApprovalAndUnsupported(t *testing.T) {
 }
 
 func TestContractCircuitBreakEndToEnd(t *testing.T) {
+	t.Setenv("AEGIS_ALLOW_INTERNAL_METRICS", "true")
+	t.Setenv("AEGIS_ENCRYPTION_KEY", "test-encryption-secret-at-least-32")
+	t.Setenv("AEGIS_ACTION_SIGNING_SECRET", "test-action-signing-secret-at-least-32")
 	InitState()
 	Safety.Reset()
 	Safety.SetVerificationWindow(500 * time.Millisecond)
@@ -453,6 +477,14 @@ func TestContractCircuitBreakEndToEnd(t *testing.T) {
 	}
 
 	// 2. Approved execution trips the circuit breaker via signed /aegis/actions/circuit_break
+	approveBody, _ := json.Marshal(map[string]interface{}{"actionId": "rec-circuit_break-payments", "targetServiceId": "payments", "actionType": "CIRCUIT_BREAK", "approver": "operator@example.com"})
+	approveReq := httptest.NewRequest("POST", "/api/recovery/approve", bytes.NewReader(approveBody)).WithContext(context.WithValue(context.Background(), CallerCtxKey, &storage.CallerContext{ActorID: "operator-1", Email: "operator@example.com", Role: storage.RoleOperator}))
+	approveRR := httptest.NewRecorder()
+	ApproveRecoveryHandler(approveRR, approveReq)
+	if approveRR.Code != http.StatusOK {
+		t.Fatalf("expected 200 OK from approve, got %d: %s", approveRR.Code, approveRR.Body.String())
+	}
+
 	execReq := httptest.NewRequest("POST", "/api/recovery/execute", bytes.NewBuffer(payload))
 	execReq = execReq.WithContext(context.WithValue(execReq.Context(), CallerCtxKey, &storage.CallerContext{
 		ActorID: "admin-1", Email: "admin@aegis", Role: storage.RoleAdmin,

@@ -306,7 +306,7 @@ func (s *SafetyLimitsManager) Reset() {
 	s.MaxConcurrent = 2
 	s.BlastRadiusBudget = 5
 	if flag.Lookup("test.v") != nil {
-		s.VerificationWindow = 100 * time.Millisecond
+		s.VerificationWindow = 1 * time.Second
 	} else {
 		s.VerificationWindow = 10 * time.Second
 	}

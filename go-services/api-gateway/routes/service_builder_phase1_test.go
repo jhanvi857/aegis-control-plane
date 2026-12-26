@@ -142,14 +142,14 @@ func TestServiceBuilder_RBACMatrix(t *testing.T) {
 		t.Fatalf("Expected 200 for admin setting auto_remediate with existing binding, got %d: %s", w.Code, w.Body.String())
 	}
 
-	// Test 3: Read Endpoints for Viewer
-	// GET /api/registry/services -> 200
+	// Shared registry endpoints are available to trusted operators only.
+	// GET /api/registry/services -> 403 for viewer
 	req = httptest.NewRequest("GET", "/api/registry/services", nil)
 	req.Header.Set("Authorization", "Bearer "+viewToken)
 	w = httptest.NewRecorder()
 	router.ServeHTTP(w, req)
-	if w.Code != http.StatusOK {
-		t.Fatalf("Expected 200 for viewer listing services, got %d", w.Code)
+	if w.Code != http.StatusForbidden {
+		t.Fatalf("Expected 403 for viewer listing shared services, got %d", w.Code)
 	}
 
 	// GET /api/registry/suggestions -> 200
@@ -157,8 +157,8 @@ func TestServiceBuilder_RBACMatrix(t *testing.T) {
 	req.Header.Set("Authorization", "Bearer "+viewToken)
 	w = httptest.NewRecorder()
 	router.ServeHTTP(w, req)
-	if w.Code != http.StatusOK {
-		t.Fatalf("Expected 200 for viewer listing suggestions, got %d", w.Code)
+	if w.Code != http.StatusForbidden {
+		t.Fatalf("Expected 403 for viewer listing shared suggestions, got %d", w.Code)
 	}
 
 	// POST /api/registry/validate -> 200
@@ -167,8 +167,8 @@ func TestServiceBuilder_RBACMatrix(t *testing.T) {
 	req.Header.Set("Authorization", "Bearer "+viewToken)
 	w = httptest.NewRecorder()
 	router.ServeHTTP(w, req)
-	if w.Code != http.StatusOK {
-		t.Fatalf("Expected 200 for viewer validating topology, got %d", w.Code)
+	if w.Code != http.StatusForbidden {
+		t.Fatalf("Expected 403 for viewer validating shared topology, got %d", w.Code)
 	}
 
 	// GET /api/registry/export -> 200
@@ -176,8 +176,8 @@ func TestServiceBuilder_RBACMatrix(t *testing.T) {
 	req.Header.Set("Authorization", "Bearer "+viewToken)
 	w = httptest.NewRecorder()
 	router.ServeHTTP(w, req)
-	if w.Code != http.StatusOK {
-		t.Fatalf("Expected 200 for viewer exporting topology, got %d", w.Code)
+	if w.Code != http.StatusForbidden {
+		t.Fatalf("Expected 403 for viewer exporting shared topology, got %d", w.Code)
 	}
 }
 
@@ -239,7 +239,7 @@ func TestServiceBuilder_SSRFProtection(t *testing.T) {
 }
 
 func TestServiceBuilder_SuggestionLifecycleAndRejectPersistence(t *testing.T) {
-	_, router, _, opToken, viewToken := setupPhase3TestRouter(t)
+	_, router, _, opToken, _ := setupPhase3TestRouter(t)
 
 	// Ingest span for new nodes -> should create a SUGGESTED edge
 	spanPayload := map[string]interface{}{
@@ -266,7 +266,7 @@ func TestServiceBuilder_SuggestionLifecycleAndRejectPersistence(t *testing.T) {
 
 	// 1. Verify suggestion appears in GET /api/registry/suggestions
 	req = httptest.NewRequest("GET", "/api/registry/suggestions", nil)
-	req.Header.Set("Authorization", "Bearer "+viewToken)
+	req.Header.Set("Authorization", "Bearer "+opToken)
 	w = httptest.NewRecorder()
 	router.ServeHTTP(w, req)
 	if w.Code != http.StatusOK {
@@ -303,7 +303,7 @@ func TestServiceBuilder_SuggestionLifecycleAndRejectPersistence(t *testing.T) {
 
 	// Verify suggestion list is now empty!
 	req = httptest.NewRequest("GET", "/api/registry/suggestions", nil)
-	req.Header.Set("Authorization", "Bearer "+viewToken)
+	req.Header.Set("Authorization", "Bearer "+opToken)
 	w = httptest.NewRecorder()
 	router.ServeHTTP(w, req)
 	var activeSuggestions []*storage.TopologyEdge
@@ -314,7 +314,7 @@ func TestServiceBuilder_SuggestionLifecycleAndRejectPersistence(t *testing.T) {
 }
 
 func TestServiceBuilder_ManualEdgeNeverOverwritten(t *testing.T) {
-	_, router, _, opToken, viewToken := setupPhase3TestRouter(t)
+	_, router, _, opToken, _ := setupPhase3TestRouter(t)
 
 	// Create manual edge
 	manualEdge := map[string]interface{}{
@@ -357,7 +357,7 @@ func TestServiceBuilder_ManualEdgeNeverOverwritten(t *testing.T) {
 
 	// Query edge: must remain manual with confidence 1.0 and relationship preserved
 	req = httptest.NewRequest("GET", "/api/registry/edges", nil)
-	req.Header.Set("Authorization", "Bearer "+viewToken)
+	req.Header.Set("Authorization", "Bearer "+opToken)
 	w = httptest.NewRecorder()
 	router.ServeHTTP(w, req)
 	var edges []storage.TopologyEdge
@@ -379,7 +379,7 @@ func TestServiceBuilder_ManualEdgeNeverOverwritten(t *testing.T) {
 }
 
 func TestServiceBuilder_ValidationResults(t *testing.T) {
-	_, router, _, _, viewToken := setupPhase3TestRouter(t)
+	_, router, _, opToken, _ := setupPhase3TestRouter(t)
 
 	// Create test payload with self-loop, cycle (SCC), orphan node, unmonitored dependency
 	valPayload := ValidatePayload{
@@ -404,7 +404,7 @@ func TestServiceBuilder_ValidationResults(t *testing.T) {
 	body, _ := json.Marshal(valPayload)
 	req := httptest.NewRequest("POST", "/api/registry/validate", bytes.NewBuffer(body))
 	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("Authorization", "Bearer "+viewToken)
+	req.Header.Set("Authorization", "Bearer "+opToken)
 	w := httptest.NewRecorder()
 	router.ServeHTTP(w, req)
 	if w.Code != http.StatusOK {
@@ -453,7 +453,7 @@ func TestServiceBuilder_ValidationResults(t *testing.T) {
 }
 
 func TestServiceBuilder_DryRunImportCorrectness(t *testing.T) {
-	_, router, _, opToken, viewToken := setupPhase3TestRouter(t)
+	_, router, _, opToken, _ := setupPhase3TestRouter(t)
 
 	// Create 1 service first
 	initialSvc := map[string]interface{}{
@@ -505,7 +505,7 @@ func TestServiceBuilder_DryRunImportCorrectness(t *testing.T) {
 
 	// Verify that dry-run did NOT persist new-svc-2
 	req = httptest.NewRequest("GET", "/api/registry/services/new-svc-2", nil)
-	req.Header.Set("Authorization", "Bearer "+viewToken)
+	req.Header.Set("Authorization", "Bearer "+opToken)
 	w = httptest.NewRecorder()
 	router.ServeHTTP(w, req)
 	if w.Code != http.StatusNotFound {
@@ -514,11 +514,12 @@ func TestServiceBuilder_DryRunImportCorrectness(t *testing.T) {
 }
 
 func TestServiceBuilder_CredentialNeverReturnedInResponse(t *testing.T) {
+	t.Setenv("AEGIS_ENCRYPTION_KEY", "test-only-encryption-key-32-chars")
 	origAllow := os.Getenv("AEGIS_ALLOW_INTERNAL_METRICS")
 	os.Setenv("AEGIS_ALLOW_INTERNAL_METRICS", "true")
 	defer os.Setenv("AEGIS_ALLOW_INTERNAL_METRICS", origAllow)
 
-	_, router, adminToken, _, viewToken := setupPhase3TestRouter(t)
+	_, router, adminToken, opToken, _ := setupPhase3TestRouter(t)
 
 	// Admin creates service with sensitive credentials
 	secretToken := "ghp_super_secret_pat_token_987654321"
@@ -552,7 +553,7 @@ func TestServiceBuilder_CredentialNeverReturnedInResponse(t *testing.T) {
 
 	// 2. Check GET /api/registry/services/{id}
 	req = httptest.NewRequest("GET", "/api/registry/services/cred-test-svc", nil)
-	req.Header.Set("Authorization", "Bearer "+viewToken)
+	req.Header.Set("Authorization", "Bearer "+opToken)
 	w = httptest.NewRecorder()
 	router.ServeHTTP(w, req)
 	respStr = w.Body.String()
@@ -562,7 +563,7 @@ func TestServiceBuilder_CredentialNeverReturnedInResponse(t *testing.T) {
 
 	// 3. Check GET /api/registry/services
 	req = httptest.NewRequest("GET", "/api/registry/services", nil)
-	req.Header.Set("Authorization", "Bearer "+viewToken)
+	req.Header.Set("Authorization", "Bearer "+opToken)
 	w = httptest.NewRecorder()
 	router.ServeHTTP(w, req)
 	respStr = w.Body.String()
@@ -572,7 +573,7 @@ func TestServiceBuilder_CredentialNeverReturnedInResponse(t *testing.T) {
 
 	// 4. Check GET /api/registry/export?format=yaml
 	req = httptest.NewRequest("GET", "/api/registry/export?format=yaml", nil)
-	req.Header.Set("Authorization", "Bearer "+viewToken)
+	req.Header.Set("Authorization", "Bearer "+opToken)
 	w = httptest.NewRecorder()
 	router.ServeHTTP(w, req)
 	respStr = w.Body.String()
@@ -582,7 +583,7 @@ func TestServiceBuilder_CredentialNeverReturnedInResponse(t *testing.T) {
 
 	// 5. Check GET /api/registry/export?format=json
 	req = httptest.NewRequest("GET", "/api/registry/export?format=json", nil)
-	req.Header.Set("Authorization", "Bearer "+viewToken)
+	req.Header.Set("Authorization", "Bearer "+opToken)
 	w = httptest.NewRecorder()
 	router.ServeHTTP(w, req)
 	respStr = w.Body.String()

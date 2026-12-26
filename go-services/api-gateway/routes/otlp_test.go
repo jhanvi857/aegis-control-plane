@@ -3,12 +3,12 @@ package routes
 import (
 	"bytes"
 	"context"
+	"github.com/aegis/go-services/api-gateway/storage"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
-	"time"
 	"testing"
-	"github.com/aegis/go-services/api-gateway/storage"
+	"time"
 
 	metricscollectorpb "go.opentelemetry.io/proto/otlp/collector/metrics/v1"
 	commonpb "go.opentelemetry.io/proto/otlp/common/v1"
@@ -87,18 +87,24 @@ func TestOTLPHandlerDiscoversGenericServiceFromResourceIdentity(t *testing.T) {
 	if svc.Namespace != "test-space" {
 		t.Fatalf("service namespace not preserved: %q", svc.Namespace)
 	}
-	if svc.ResourceAttributes["service.namespace"] != "test-space" { t.Fatalf("resource attributes not retained: %#v", svc.ResourceAttributes) }
+	if svc.ResourceAttributes["service.namespace"] != "test-space" {
+		t.Fatalf("resource attributes not retained: %#v", svc.ResourceAttributes)
+	}
 }
 
 func TestDiscoveredResourceAttributesPersistInRegistry(t *testing.T) {
 	store := storage.NewMemoryStore()
 	SetAuthStore(store)
 	InitState()
-	attrs := map[string]string{"service.name":"batch-consumer", "deployment.environment":"staging"}
+	attrs := map[string]string{"service.name": "batch-consumer", "deployment.environment": "staging"}
 	EnsureDiscoveredService(context.Background(), "batch-consumer", "otlp", "commerce", "cluster-7", attrs)
 	registered, err := store.GetService(context.Background(), "batch-consumer")
-	if err != nil { t.Fatal(err) }
-	if registered.ResourceAttributes["deployment.environment"] != "staging" { t.Fatalf("resource attrs not persisted: %#v", registered.ResourceAttributes) }
+	if err != nil {
+		t.Fatal(err)
+	}
+	if registered.ResourceAttributes["deployment.environment"] != "staging" {
+		t.Fatalf("resource attrs not persisted: %#v", registered.ResourceAttributes)
+	}
 }
 
 func TestMetricIngestionRejectsOutOfOrderSignalSamples(t *testing.T) {
@@ -117,8 +123,12 @@ func TestMetricIngestionRejectsOutOfOrderSignalSamples(t *testing.T) {
 	got := State.Services["node-a"].CPU
 	observedAt := State.Services["node-a"].SignalLastSeen["cpu"]
 	State.mu.RUnlock()
-	if got != 40 { t.Fatalf("out-of-order sample overwrote current value: %v", got) }
-	if !observedAt.Equal(first) { t.Fatalf("signal timestamp changed: got %s want %s", observedAt, first) }
+	if got != 40 {
+		t.Fatalf("out-of-order sample overwrote current value: %v", got)
+	}
+	if !observedAt.Equal(first) {
+		t.Fatalf("signal timestamp changed: got %s want %s", observedAt, first)
+	}
 }
 
 func TestMetricMapping_DefaultAndOverride(t *testing.T) {

@@ -53,17 +53,19 @@ type Session struct {
 }
 
 type APIKey struct {
-	ID        string     `json:"id"`
-	Name      string     `json:"name"`
-	KeyPrefix string     `json:"keyPrefix"`
-	KeyHash   string     `json:"-"`
-	Scopes    string     `json:"scopes"`
-	Role      string     `json:"role"`
-	CreatedBy string     `json:"createdBy"`
-	ExpiresAt *time.Time `json:"expiresAt,omitempty"`
-	RevokedAt *time.Time `json:"revokedAt,omitempty"`
-	CreatedAt time.Time  `json:"createdAt"`
-	AppID     string     `json:"appId,omitempty"`
+	ID            string     `json:"id"`
+	Name          string     `json:"name"`
+	KeyPrefix     string     `json:"keyPrefix"`
+	KeyHash       string     `json:"-"`
+	Scopes        string     `json:"scopes"`
+	Role          string     `json:"role"`
+	CreatedBy     string     `json:"createdBy"`
+	ExpiresAt     *time.Time `json:"expiresAt,omitempty"`
+	RevokedAt     *time.Time `json:"revokedAt,omitempty"`
+	CreatedAt     time.Time  `json:"createdAt"`
+	AppID         string     `json:"appId,omitempty"`
+	AgentID       string     `json:"agentId,omitempty"`
+	SigningSecret string     `json:"-"`
 }
 
 type ApplicationService struct {
@@ -105,6 +107,10 @@ type QueuedAction struct {
 	ETASeconds     int64                  `json:"eta_seconds,omitempty"`
 	CreatedAt      time.Time              `json:"created_at"`
 	ResultLogs     string                 `json:"result_logs,omitempty"`
+	ClaimedBy      string                 `json:"claimed_by,omitempty"`
+	LeaseExpiresAt *time.Time             `json:"lease_expires_at,omitempty"`
+	ClaimToken     string                 `json:"claim_token,omitempty"`
+	ProposedBy     string                 `json:"proposed_by,omitempty"`
 }
 
 func (k *APIKey) HasScope(scope string) bool {
@@ -134,6 +140,8 @@ type AuditLogEntry struct {
 	ResultStatus    string    `json:"resultStatus"` // DISPATCHED, VERIFIED, UNVERIFIED, INEFFECTIVE, SUCCESS, FAILED, BLOCKED
 	ErrorMessage    string    `json:"errorMessage,omitempty"`
 	IPAddress       string    `json:"ipAddress,omitempty"`
+	PreviousHash    string    `json:"previousHash,omitempty"`
+	EntryHash       string    `json:"entryHash,omitempty"`
 }
 
 type CallerContext struct {
@@ -333,4 +341,31 @@ type TopologyVersion struct {
 	Snapshot    map[string]interface{} `json:"snapshot"`
 	CreatedBy   string                 `json:"createdBy"`
 	CreatedAt   time.Time              `json:"createdAt"`
+}
+
+const (
+	IncidentStateHealthy    = "HEALTHY"
+	IncidentStatePending    = "PENDING"
+	IncidentStateOpen       = "OPEN"
+	IncidentStateRecovering = "RECOVERING"
+	IncidentStateClosed     = "CLOSED"
+)
+
+type Incident struct {
+	ID               string                   `json:"id"`
+	GroupKey         string                   `json:"groupKey"`
+	State            string                   `json:"state"` // HEALTHY, PENDING, OPEN, RECOVERING, CLOSED
+	RootServiceID    string                   `json:"rootServiceId"`
+	AffectedServices []string                 `json:"affectedServices"`
+	FaultFamily      string                   `json:"faultFamily"`
+	Evidence         []map[string]interface{} `json:"evidence,omitempty"`
+	OpenWindows      int                      `json:"openWindows"`
+	CloseWindows     int                      `json:"closeWindows"`
+	BadWindows       int                      `json:"badWindows"`
+	GoodWindows      int                      `json:"goodWindows"`
+	OpenedAt         *time.Time               `json:"openedAt,omitempty"`
+	RecoveringAt     *time.Time               `json:"recoveringAt,omitempty"`
+	ClosedAt         *time.Time               `json:"closedAt,omitempty"`
+	LastUpdatedAt    time.Time                `json:"lastUpdatedAt"`
+	CreatedAt        time.Time                `json:"createdAt"`
 }

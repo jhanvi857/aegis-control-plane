@@ -8,8 +8,8 @@ import (
 func TestIsMetricBreachedRequiresObservedSignal(t *testing.T) {
 	cfg := getIncidentGateConfig()
 	svc := &Microservice{
-		Status: "critical",
-		CPU:    cfg.CPUThreshold + 10,
+		Status:  "critical",
+		Latency: cfg.LatencyThreshold + 10,
 	}
 
 	if isMetricBreached(svc, cfg) {
@@ -17,7 +17,7 @@ func TestIsMetricBreachedRequiresObservedSignal(t *testing.T) {
 	}
 
 	svc.SignalLastSeen = map[string]time.Time{
-		"cpu": time.Now().UTC(),
+		"latency": time.Now().UTC(),
 	}
 	if !isMetricBreached(svc, cfg) {
 		t.Fatal("a fresh observed threshold breach should open the metric gate")

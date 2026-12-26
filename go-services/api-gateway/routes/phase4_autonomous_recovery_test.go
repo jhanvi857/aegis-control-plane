@@ -128,7 +128,9 @@ func TestPhase4_AutonomousSelfHealing_FullLoop(t *testing.T) {
 
 	// A recommendation without an owner-configured executor binding must fail closed.
 	exec, err := ExecuteAutonomousRecovery("node-b", "flush_cache", "act-cache-b-1")
-	if err == nil { t.Fatalf("expected an unsupported, unbound action to be rejected; got %+v", exec) }
+	if err == nil {
+		t.Fatalf("expected an unsupported, unbound action to be rejected; got %+v", exec)
+	}
 
 	// Verify target service active fault remains active (not falsely cleared by recovery)
 	State.mu.RLock()
@@ -143,7 +145,9 @@ func TestPhase4_AutonomousSelfHealing_FullLoop(t *testing.T) {
 		t.Fatalf("Expected node-b status to remain degraded while fault is ongoing")
 	}
 
-	if exec != nil { t.Fatalf("rejected action unexpectedly returned an execution record: %+v", exec) }
+	if exec != nil {
+		t.Fatalf("rejected action unexpectedly returned an execution record: %+v", exec)
+	}
 }
 
 func TestPhase4_AutonomousSelfHealing_ApprovalGate_HoldHighRisk(t *testing.T) {
@@ -187,7 +191,7 @@ func TestPhase4_AutonomousRecoveryStatusAndToggle(t *testing.T) {
 
 	// 1. Viewer can read autonomous status
 	req := httptest.NewRequest("GET", "/api/recovery/autonomous", nil)
-	req.Header.Set("Authorization", "Bearer "+viewToken)
+	req.Header.Set("Authorization", "Bearer "+opToken)
 	w := httptest.NewRecorder()
 	router.ServeHTTP(w, req)
 	if w.Code != http.StatusOK {

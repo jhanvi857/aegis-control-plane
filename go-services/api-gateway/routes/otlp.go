@@ -2,6 +2,7 @@ package routes
 
 import (
 	"compress/gzip"
+	"crypto/subtle"
 	"encoding/hex"
 	"io"
 	"math"
@@ -14,12 +15,12 @@ import (
 	"time"
 
 	"github.com/aegis/go-services/api-gateway/storage"
-	metricscollectorpb "go.opentelemetry.io/proto/otlp/collector/metrics/v1"
 	logscollectorpb "go.opentelemetry.io/proto/otlp/collector/logs/v1"
+	metricscollectorpb "go.opentelemetry.io/proto/otlp/collector/metrics/v1"
 	tracecollectorpb "go.opentelemetry.io/proto/otlp/collector/trace/v1"
 	commonpb "go.opentelemetry.io/proto/otlp/common/v1"
-	metricspb "go.opentelemetry.io/proto/otlp/metrics/v1"
 	logspb "go.opentelemetry.io/proto/otlp/logs/v1"
+	metricspb "go.opentelemetry.io/proto/otlp/metrics/v1"
 	resourcepb "go.opentelemetry.io/proto/otlp/resource/v1"
 	tracepb "go.opentelemetry.io/proto/otlp/trace/v1"
 	"google.golang.org/protobuf/encoding/protojson"
@@ -84,8 +85,19 @@ func resolveMappedMetricName(name string) string {
 }
 
 func ingestAuthorized(r *http.Request) bool {
+	if rawKey := strings.TrimSpace(r.Header.Get("X-API-Key")); rawKey != "" {
+		if store := GetAuthStore(); store != nil {
+			if apiKey, err := store.GetAPIKeyByHash(r.Context(), storage.HashSessionToken(rawKey)); err == nil && apiKey != nil && apiKey.HasScope("ingest") {
+				return true
+			}
+		}
+		return false
+	}
 	cfg := GetConfig()
 	if cfg == nil || cfg.IngestToken == "" {
+		if cfg != nil && cfg.Environment == "production" {
+			return false
+		}
 		return true
 	}
 	token := r.Header.Get("Authorization")
@@ -95,7 +107,7 @@ func ingestAuthorized(r *http.Request) bool {
 	if token == "" {
 		token = r.Header.Get("X-Aegis-Ingest-Token")
 	}
-	return token == cfg.IngestToken
+	return len(token) == len(cfg.IngestToken) && subtle.ConstantTimeCompare([]byte(token), []byte(cfg.IngestToken)) == 1
 }
 
 func OTLPAuthMiddleware(next http.Handler) http.Handler {
@@ -135,9 +147,9 @@ func IngestOTLPTracesHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	type resourceSpan struct {
-		span *tracepb.Span
+		span                          *tracepb.Span
 		service, namespace, clusterID string
-		resourceAttributes map[string]string
+		resourceAttributes            map[string]string
 	}
 	resourceSpans := make([]resourceSpan, 0)
 	for _, batch := range req.ResourceSpans {
@@ -146,8 +158,8 @@ func IngestOTLPTracesHandler(w http.ResponseWriter, r *http.Request) {
 			for _, span := range scope.Spans {
 				resourceSpans = append(resourceSpans, resourceSpan{
 					span: span, service: service,
-					namespace: resourceAttributeString(batch.Resource, "service.namespace"),
-					clusterID: resourceAttributeString(batch.Resource, "k8s.cluster.name"),
+					namespace:          resourceAttributeString(batch.Resource, "service.namespace"),
+					clusterID:          resourceAttributeString(batch.Resource, "k8s.cluster.name"),
 					resourceAttributes: resourceStringAttributes(batch.Resource),
 				})
 			}
@@ -236,11 +248,19 @@ func IngestOTLPLogsHandler(w http.ResponseWriter, r *http.Request) {
 					continue
 				}
 				message := anyValueString(record.Body)
-				if len(message) > 8192 { message = message[:8192] }
+				if len(message) > 8192 {
+					message = message[:8192]
+				}
 				level := strings.ToUpper(record.SeverityText)
-				if level == "" { level = severityName(record.SeverityNumber) }
+				if level == "" {
+					level = severityName(record.SeverityNumber)
+				}
 				timestamp := time.Now().UTC()
-				if record.TimeUnixNano > 0 { timestamp = time.Unix(0, int64(record.TimeUnixNano)).UTC() } else if record.ObservedTimeUnixNano > 0 { timestamp = time.Unix(0, int64(record.ObservedTimeUnixNano)).UTC() }
+				if record.TimeUnixNano > 0 {
+					timestamp = time.Unix(0, int64(record.TimeUnixNano)).UTC()
+				} else if record.ObservedTimeUnixNano > 0 {
+					timestamp = time.Unix(0, int64(record.ObservedTimeUnixNano)).UTC()
+				}
 				entries = append(entries, LogEntry{
 					ID: hex.EncodeToString(record.GetTraceId()) + "-" + hex.EncodeToString(record.GetSpanId()) + "-" + strconv.FormatInt(timestamp.UnixNano(), 10), Timestamp: timestamp.Format(time.RFC3339Nano),
 					ServiceID: service, ServiceName: service, Level: level, Message: message,
@@ -250,10 +270,14 @@ func IngestOTLPLogsHandler(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 	}
-	for _, service := range services { EnsureDiscoveredService(r.Context(), service.ServiceID, service.Source, service.Namespace, service.ClusterID, service.ResourceAttributes) }
+	for _, service := range services {
+		EnsureDiscoveredService(r.Context(), service.ServiceID, service.Source, service.Namespace, service.ClusterID, service.ResourceAttributes)
+	}
 	State.mu.Lock()
 	State.Logs = append(State.Logs, entries...)
-	if len(State.Logs) > 2000 { State.Logs = State.Logs[len(State.Logs)-2000:] }
+	if len(State.Logs) > 2000 {
+		State.Logs = State.Logs[len(State.Logs)-2000:]
+	}
 	State.mu.Unlock()
 
 	w.Header().Set("Content-Type", "application/json")
@@ -265,27 +289,41 @@ func IngestOTLPLogsHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func anyValueString(value *commonpb.AnyValue) string {
-	if value == nil { return "" }
+	if value == nil {
+		return ""
+	}
 	switch v := value.Value.(type) {
-	case *commonpb.AnyValue_StringValue: return v.StringValue
-	case *commonpb.AnyValue_BoolValue: return strconv.FormatBool(v.BoolValue)
-	case *commonpb.AnyValue_IntValue: return strconv.FormatInt(v.IntValue, 10)
-	case *commonpb.AnyValue_DoubleValue: return strconv.FormatFloat(v.DoubleValue, 'g', -1, 64)
+	case *commonpb.AnyValue_StringValue:
+		return v.StringValue
+	case *commonpb.AnyValue_BoolValue:
+		return strconv.FormatBool(v.BoolValue)
+	case *commonpb.AnyValue_IntValue:
+		return strconv.FormatInt(v.IntValue, 10)
+	case *commonpb.AnyValue_DoubleValue:
+		return strconv.FormatFloat(v.DoubleValue, 'g', -1, 64)
 	default:
 		data, err := protojson.Marshal(value)
-		if err != nil { return "" }
+		if err != nil {
+			return ""
+		}
 		return string(data)
 	}
 }
 
 func severityName(number logspb.SeverityNumber) string {
 	switch {
-	case number >= logspb.SeverityNumber_SEVERITY_NUMBER_FATAL: return "FATAL"
-	case number >= logspb.SeverityNumber_SEVERITY_NUMBER_ERROR: return "ERROR"
-	case number >= logspb.SeverityNumber_SEVERITY_NUMBER_WARN: return "WARN"
-	case number >= logspb.SeverityNumber_SEVERITY_NUMBER_INFO: return "INFO"
-	case number >= logspb.SeverityNumber_SEVERITY_NUMBER_DEBUG: return "DEBUG"
-	default: return "UNSPECIFIED"
+	case number >= logspb.SeverityNumber_SEVERITY_NUMBER_FATAL:
+		return "FATAL"
+	case number >= logspb.SeverityNumber_SEVERITY_NUMBER_ERROR:
+		return "ERROR"
+	case number >= logspb.SeverityNumber_SEVERITY_NUMBER_WARN:
+		return "WARN"
+	case number >= logspb.SeverityNumber_SEVERITY_NUMBER_INFO:
+		return "INFO"
+	case number >= logspb.SeverityNumber_SEVERITY_NUMBER_DEBUG:
+		return "DEBUG"
+	default:
+		return "UNSPECIFIED"
 	}
 }
 
@@ -319,9 +357,13 @@ func IngestOTLPMetricsHandler(w http.ResponseWriter, r *http.Request) {
 				observed := metricToObserved(metric)
 				timestamp := metricTimestamp(metric)
 				for key, value := range observed {
-					if previous := item.ObservedTimestamps[key]; !timestamp.IsZero() && !previous.IsZero() && timestamp.Before(previous) { continue }
+					if previous := item.ObservedTimestamps[key]; !timestamp.IsZero() && !previous.IsZero() && timestamp.Before(previous) {
+						continue
+					}
 					item.Observed[key] = value
-					if !timestamp.IsZero() { item.ObservedTimestamps[key] = timestamp }
+					if !timestamp.IsZero() {
+						item.ObservedTimestamps[key] = timestamp
+					}
 				}
 			}
 		}
@@ -339,17 +381,33 @@ func IngestOTLPMetricsHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func metricTimestamp(metric *metricspb.Metric) time.Time {
-	if metric == nil { return time.Time{} }
+	if metric == nil {
+		return time.Time{}
+	}
 	var latest uint64
 	switch data := metric.Data.(type) {
 	case *metricspb.Metric_Gauge:
-		for _, point := range data.Gauge.DataPoints { if point.TimeUnixNano > latest { latest = point.TimeUnixNano } }
+		for _, point := range data.Gauge.DataPoints {
+			if point.TimeUnixNano > latest {
+				latest = point.TimeUnixNano
+			}
+		}
 	case *metricspb.Metric_Sum:
-		for _, point := range data.Sum.DataPoints { if point.TimeUnixNano > latest { latest = point.TimeUnixNano } }
+		for _, point := range data.Sum.DataPoints {
+			if point.TimeUnixNano > latest {
+				latest = point.TimeUnixNano
+			}
+		}
 	case *metricspb.Metric_Histogram:
-		for _, point := range data.Histogram.DataPoints { if point.TimeUnixNano > latest { latest = point.TimeUnixNano } }
+		for _, point := range data.Histogram.DataPoints {
+			if point.TimeUnixNano > latest {
+				latest = point.TimeUnixNano
+			}
+		}
 	}
-	if latest == 0 { return time.Time{} }
+	if latest == 0 {
+		return time.Time{}
+	}
 	return time.Unix(0, int64(latest)).UTC()
 }
 
@@ -369,11 +427,17 @@ func resourceAttributeString(resource *resourcepb.Resource, key string) string {
 
 func resourceStringAttributes(resource *resourcepb.Resource) map[string]string {
 	result := make(map[string]string)
-	if resource == nil { return result }
+	if resource == nil {
+		return result
+	}
 	for _, attribute := range resource.Attributes {
-		if attribute == nil || attribute.Value == nil { continue }
+		if attribute == nil || attribute.Value == nil {
+			continue
+		}
 		value := anyValueString(attribute.Value)
-		if value != "" { result[attribute.Key] = value }
+		if value != "" {
+			result[attribute.Key] = value
+		}
 	}
 	return result
 }
@@ -469,7 +533,9 @@ func metricToObserved(metric *metricspb.Metric) map[string]float64 {
 func latestNumberPoint(points []*metricspb.NumberDataPoint) *metricspb.NumberDataPoint {
 	var latest *metricspb.NumberDataPoint
 	for _, point := range points {
-		if point != nil && (latest == nil || point.TimeUnixNano >= latest.TimeUnixNano) { latest = point }
+		if point != nil && (latest == nil || point.TimeUnixNano >= latest.TimeUnixNano) {
+			latest = point
+		}
 	}
 	return latest
 }
@@ -477,13 +543,17 @@ func latestNumberPoint(points []*metricspb.NumberDataPoint) *metricspb.NumberDat
 func latestHistogramPoint(points []*metricspb.HistogramDataPoint) *metricspb.HistogramDataPoint {
 	var latest *metricspb.HistogramDataPoint
 	for _, point := range points {
-		if point != nil && (latest == nil || point.TimeUnixNano >= latest.TimeUnixNano) { latest = point }
+		if point != nil && (latest == nil || point.TimeUnixNano >= latest.TimeUnixNano) {
+			latest = point
+		}
 	}
 	return latest
 }
 
 func numberDataPointValue(point *metricspb.NumberDataPoint) float64 {
-	if point == nil { return math.NaN() }
+	if point == nil {
+		return math.NaN()
+	}
 	switch value := point.Value.(type) {
 	case *metricspb.NumberDataPoint_AsDouble:
 		return value.AsDouble
@@ -520,8 +590,12 @@ func ingestSpanItem(r *http.Request, span IngestSpanItem) {
 		}
 		if existing, _ := store.GetService(r.Context(), id); existing == nil {
 			namespace, clusterID := span.Namespace, span.ClusterID
-			if namespace == "" { namespace = "default" }
-			if clusterID == "" { clusterID = "default" }
+			if namespace == "" {
+				namespace = "default"
+			}
+			if clusterID == "" {
+				clusterID = "default"
+			}
 			_ = store.UpsertService(r.Context(), &storage.TopologyService{ID: id, Name: id, Type: "service", Namespace: namespace, ClusterID: clusterID, Tier: "tier-2", Replicas: 1, MaxReplicas: 10, MonitoringMode: "observe", Source: "otlp"})
 		}
 	}

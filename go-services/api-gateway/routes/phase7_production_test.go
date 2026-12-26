@@ -153,6 +153,18 @@ func TestPhase7_CORSAllowlist(t *testing.T) {
 }
 
 func TestPhase7_ConfigValidation(t *testing.T) {
+	t.Setenv("AEGIS_ACTION_SIGNING_SECRET", "action-secret-for-test-at-least-32")
+	t.Setenv("AEGIS_ENCRYPTION_KEY", "encryption-secret-for-test-32chars")
+	t.Setenv("AEGIS_INGEST_TOKEN", "ingest-secret-for-test-at-least-32")
+	t.Setenv("AEGIS_RECOVERY_TOKEN", "recovery-secret-for-test-at-least-32")
+	t.Setenv("AEGIS_CHAOS_TOKEN", "chaos-secret-for-test-at-least-32chars")
+	t.Setenv("AEGIS_AUDIT_SIGNING_SECRET", "audit-secret-for-test-at-least-32chars")
+	t.Setenv("AEGIS_GRPC_CA_FILE", "test-ca")
+	t.Setenv("AEGIS_GRPC_CLIENT_CERT_FILE", "test-client-cert")
+	t.Setenv("AEGIS_GRPC_CLIENT_KEY_FILE", "test-client-key")
+	t.Setenv("AEGIS_INTERNAL_CA_FILE", "test-ca")
+	t.Setenv("AEGIS_INTERNAL_CLIENT_CERT_FILE", "test-client-cert")
+	t.Setenv("AEGIS_INTERNAL_CLIENT_KEY_FILE", "test-client-key")
 	// Case 1: Production forbids wildcard '*' CORS origin
 	invalidCfg1 := &config.Config{
 		Environment:        "production",
@@ -176,10 +188,10 @@ func TestPhase7_ConfigValidation(t *testing.T) {
 
 	// Case 3: Production requires explicit non-default database password
 	invalidCfg3 := &config.Config{
-		Environment:         "production",
-		DatabaseURL:         "postgres://aegis:insecure_default_pass@localhost:5432/aegis_db",
-		CORSAllowedOrigins:  []string{"https://aegis.example.com"},
-		BootstrapAdminPass:  "UltraSecureProdPassword#2026",
+		Environment:        "production",
+		DatabaseURL:        "postgres://aegis:insecure_default_pass@localhost:5432/aegis_db",
+		CORSAllowedOrigins: []string{"https://aegis.example.com"},
+		BootstrapAdminPass: "UltraSecureProdPassword#2026",
 	}
 	if err := invalidCfg3.Validate(); err == nil {
 		t.Errorf("expected validation failure for default database password in production, got nil")
@@ -204,7 +216,8 @@ func TestPhase7_ConfigValidation(t *testing.T) {
 		TLSEnabled:           true,
 		TLSCertFile:          "/etc/ssl/certs/aegis.crt",
 		TLSKeyFile:           "/etc/ssl/private/aegis.key",
-		DatabaseURL:          "postgres://aegis_prod:StrongProdPass2026!@postgres:5432/aegis_prod",
+		DatabaseURL:          "postgres://aegis_prod:StrongProdPass2026!@postgres:5432/aegis_prod?sslmode=verify-full",
+		RecoveryEngineURL:    "https://recovery-engine:8092",
 		CORSAllowedOrigins:   []string{"https://aegis.example.com"},
 		ShutdownTimeout:      15 * time.Second,
 		BootstrapAdminEmail:  "security-ops@enterprise.com",
@@ -257,4 +270,3 @@ func TestPhase7_ChaosGatingAndSecurity(t *testing.T) {
 		t.Errorf("expected 403 Forbidden in production when AllowProductionChaos=false, got %d", rr2.Code)
 	}
 }
-

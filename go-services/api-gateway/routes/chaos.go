@@ -9,6 +9,7 @@ import (
 	"os"
 	"time"
 
+	"github.com/aegis/go-services/internal/httpsecurity"
 	"github.com/gorilla/mux"
 )
 
@@ -106,7 +107,11 @@ func ChaosInjectHandler(w http.ResponseWriter, r *http.Request) {
 
 	// Forward physical fault injection to Chaos Engine
 	go func(target, fType string, dur int, params map[string]string) {
-		client := &http.Client{Timeout: 3 * time.Second}
+		client, clientErr := httpsecurity.Client(3 * time.Second)
+		if clientErr != nil {
+			log.Printf("[api-gateway] chaos transport is unavailable: %v", clientErr)
+			return
+		}
 		payload, _ := json.Marshal(map[string]interface{}{
 			"fault_type":   fType,
 			"target_node":  target,
@@ -115,7 +120,13 @@ func ChaosInjectHandler(w http.ResponseWriter, r *http.Request) {
 		})
 
 		chaosURL := fmt.Sprintf("%s/inject", getChaosEngineURL())
-		resp, err := client.Post(chaosURL, "application/json", bytes.NewBuffer(payload))
+		request, err := http.NewRequest(http.MethodPost, chaosURL, bytes.NewBuffer(payload))
+		if err != nil {
+			return
+		}
+		request.Header.Set("Content-Type", "application/json")
+		request.Header.Set("Authorization", "Bearer "+os.Getenv("AEGIS_CHAOS_TOKEN"))
+		resp, err := client.Do(request)
 		if err != nil {
 			log.Printf("[api-gateway] Warning: could not forward fault to chaos-engine at %s: %v", chaosURL, err)
 			return
@@ -186,14 +197,24 @@ func ChaosStopHandler(w http.ResponseWriter, r *http.Request) {
 
 	// Forward stop request to Chaos Engine to physically revert fault
 	go func(target, fid string) {
-		client := &http.Client{Timeout: 3 * time.Second}
+		client, clientErr := httpsecurity.Client(3 * time.Second)
+		if clientErr != nil {
+			log.Printf("[api-gateway] chaos transport is unavailable: %v", clientErr)
+			return
+		}
 		payload, _ := json.Marshal(map[string]interface{}{
 			"target_node": target,
 			"fault_id":    fid,
 		})
 
 		stopURL := fmt.Sprintf("%s/stop", getChaosEngineURL())
-		resp, err := client.Post(stopURL, "application/json", bytes.NewBuffer(payload))
+		request, err := http.NewRequest(http.MethodPost, stopURL, bytes.NewBuffer(payload))
+		if err != nil {
+			return
+		}
+		request.Header.Set("Content-Type", "application/json")
+		request.Header.Set("Authorization", "Bearer "+os.Getenv("AEGIS_CHAOS_TOKEN"))
+		resp, err := client.Do(request)
 		if err != nil {
 			log.Printf("[api-gateway] Warning: could not forward stop to chaos-engine at %s: %v", stopURL, err)
 			return

@@ -1,0 +1,12 @@
+title = "Aegis Gitleaks Config"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Allow synthetic dummy tokens in Go/Python test files and CI test fixtures"
+paths = [
+  '''^go-services/.*_test\.go$''',
+  '''^tests/.*''',
+  '''^\.github/workflows/ci\.yml$''',
+]

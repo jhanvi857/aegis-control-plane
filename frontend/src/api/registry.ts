@@ -294,11 +294,7 @@ export const registryApi = {
   },
 
   exportTopology: async (format: 'yaml' | 'json' | 'csv' = 'yaml'): Promise<string> => {
-    const token = localStorage.getItem('aegis_auth_token');
-    const headers: Record<string, string> = {};
-    if (token) headers['Authorization'] = `Bearer ${token}`;
-
-    const res = await fetch(`${API_BASE_URL}/registry/export?format=${format}`, { headers });
+    const res = await fetch(`${API_BASE_URL}/registry/export?format=${format}`, { credentials: 'include' });
     if (!res.ok) {
       throw new Error(`Export failed: HTTP ${res.status}`);
     }

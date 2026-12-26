@@ -49,20 +49,24 @@ func LoadDetectionConfig(path string) error {
 	var config detectionConfig
 	if strings.TrimSpace(path) == "" {
 		config.Signals = map[string]detectionSignalRule{
-			"cpu_usage": {Threshold: 85, Direction: "high", Unit: "percent", hasThreshold: true},
-			"memory_usage": {Threshold: 90, Direction: "high", Unit: "percent", hasThreshold: true},
-			"p95_latency_ms": {Threshold: 300, Direction: "high", Unit: "ms", hasThreshold: true},
-			"p99_latency_ms": {Threshold: 1000, Direction: "high", Unit: "ms", hasThreshold: true},
-			"error_rate": {Threshold: 0.05, Direction: "high", Unit: "ratio", hasThreshold: true},
-			"queue_depth": {Threshold: 10, Direction: "high", Unit: "items", hasThreshold: true},
+			"cpu_usage":             {Threshold: 85, Direction: "high", Unit: "percent", hasThreshold: true},
+			"memory_usage":          {Threshold: 90, Direction: "high", Unit: "percent", hasThreshold: true},
+			"p95_latency_ms":        {Threshold: 300, Direction: "high", Unit: "ms", hasThreshold: true},
+			"p99_latency_ms":        {Threshold: 1000, Direction: "high", Unit: "ms", hasThreshold: true},
+			"error_rate":            {Threshold: 0.05, Direction: "high", Unit: "ratio", hasThreshold: true},
+			"queue_depth":           {Threshold: 10, Direction: "high", Unit: "items", hasThreshold: true},
 			"db_connection_wait_ms": {Threshold: 200, Direction: "high", Unit: "ms", hasThreshold: true},
-			"cache_miss_rate": {Threshold: 0.70, Direction: "high", Unit: "ratio", hasThreshold: true},
-			"packet_loss_rate": {Threshold: 0.15, Direction: "high", Unit: "ratio", hasThreshold: true},
+			"cache_miss_rate":       {Threshold: 0.70, Direction: "high", Unit: "ratio", hasThreshold: true},
+			"packet_loss_rate":      {Threshold: 0.15, Direction: "high", Unit: "ratio", hasThreshold: true},
 		}
 	} else {
 		data, err := os.ReadFile(path)
-		if err != nil { return fmt.Errorf("read detection config %s: %w", path, err) }
-		if err := yaml.Unmarshal(data, &config); err != nil { return fmt.Errorf("parse detection config: %w", err) }
+		if err != nil {
+			return fmt.Errorf("read detection config %s: %w", path, err)
+		}
+		if err := yaml.Unmarshal(data, &config); err != nil {
+			return fmt.Errorf("parse detection config: %w", err)
+		}
 	}
 	if len(config.Signals) == 0 {
 		return fmt.Errorf("detection config requires signals")

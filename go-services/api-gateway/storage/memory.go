@@ -33,6 +33,8 @@ type MemoryStore struct {
 	versionList   []*TopologyVersion
 	appsByID      map[string]*Application
 	actionsByID   map[string]*QueuedAction
+	incidentsByID map[string]*Incident
+	incidentOrder []string
 }
 
 func NewMemoryStore() *MemoryStore {
@@ -52,6 +54,8 @@ func NewMemoryStore() *MemoryStore {
 		versionList:   make([]*TopologyVersion, 0),
 		appsByID:      make(map[string]*Application),
 		actionsByID:   make(map[string]*QueuedAction),
+		incidentsByID: make(map[string]*Incident),
+		incidentOrder: make([]string, 0),
 	}
 }
 
@@ -153,17 +157,18 @@ func (m *MemoryStore) CreateSession(ctx context.Context, session *Session) error
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	cp := *session
+	cp.ID = HashSessionToken(session.ID)
 	if cp.CreatedAt.IsZero() {
 		cp.CreatedAt = time.Now().UTC()
 	}
-	m.sessions[session.ID] = &cp
+	m.sessions[cp.ID] = &cp
 	return nil
 }
 
 func (m *MemoryStore) GetSession(ctx context.Context, token string) (*Session, *User, error) {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
-	s, exists := m.sessions[token]
+	s, exists := m.sessions[HashSessionToken(token)]
 	if !exists {
 		return nil, nil, ErrNotFound
 	}
@@ -185,7 +190,7 @@ func (m *MemoryStore) GetSession(ctx context.Context, token string) (*Session, *
 func (m *MemoryStore) RevokeSession(ctx context.Context, token string) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	s, exists := m.sessions[token]
+	s, exists := m.sessions[HashSessionToken(token)]
 	if !exists {
 		return ErrNotFound
 	}
@@ -268,6 +273,10 @@ func (m *MemoryStore) AppendAuditLog(ctx context.Context, entry *AuditLogEntry) 
 	if cp.Timestamp.IsZero() {
 		cp.Timestamp = time.Now().UTC()
 	}
+	if n := len(m.auditLogs); n > 0 {
+		cp.PreviousHash = m.auditLogs[n-1].EntryHash
+	}
+	cp.EntryHash = auditEntryHash(&cp, currentAuditSigningSecret())
 
 	m.auditLogs = append(m.auditLogs, &cp)
 	return nil
@@ -286,6 +295,15 @@ func (m *MemoryStore) ListAuditLogs(ctx context.Context, limit int) ([]*AuditLog
 		res = append(res, &cp)
 	}
 	return res, nil
+}
+
+func (m *MemoryStore) VerifyAuditLogChain(ctx context.Context) error {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	if !VerifyAuditChain(m.auditLogs, currentAuditSigningSecret()) {
+		return errors.New("audit chain integrity verification failed")
+	}
+	return nil
 }
 
 func cloneApplication(app *Application) *Application {
@@ -355,6 +373,79 @@ func (m *MemoryStore) CreateQueuedAction(ctx context.Context, action *QueuedActi
 	return nil
 }
 
+func (m *MemoryStore) GetQueuedAction(ctx context.Context, id string) (*QueuedAction, error) {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	action, ok := m.actionsByID[id]
+	if !ok {
+		return nil, ErrNotFound
+	}
+	cp := *action
+	return &cp, nil
+}
+
+func (m *MemoryStore) ClaimQueuedActions(ctx context.Context, appID, agentKey string, lease time.Duration) ([]*QueuedAction, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	now := time.Now().UTC()
+	if lease <= 0 {
+		lease = 180 * time.Second
+	}
+	// Never let another agent re-run a started action: expired DISPATCHED leases transition to UNKNOWN.
+	for _, action := range m.actionsByID {
+		if action.AppID == appID && action.State == "DISPATCHED" && (action.LeaseExpiresAt == nil || !action.LeaseExpiresAt.After(now)) {
+			action.State = "UNKNOWN"
+			if action.ResultLogs == "" {
+				action.ResultLogs = "agent claim lease expired before completion; outcome unknown"
+			}
+		}
+	}
+	out := make([]*QueuedAction, 0, 1)
+	for _, action := range m.actionsByID {
+		if action.AppID != appID || !action.ExpiresAt.After(now) {
+			continue
+		}
+		if action.State == "APPROVED" {
+			exp := now.Add(lease)
+			claimToken, err := NewClaimToken()
+			if err != nil {
+				return nil, err
+			}
+			action.State = "DISPATCHED"
+			action.ClaimedBy = agentKey
+			action.LeaseExpiresAt = &exp
+			action.ClaimToken = claimToken
+			cp := *action
+			out = append(out, &cp)
+			break
+		}
+	}
+	return out, nil
+}
+
+func (m *MemoryStore) RenewQueuedActionLease(ctx context.Context, actionID, agentKey, claimToken string, lease time.Duration) (*QueuedAction, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	now := time.Now().UTC()
+	if lease <= 0 {
+		lease = 180 * time.Second
+	}
+	action, ok := m.actionsByID[actionID]
+	if !ok {
+		return nil, ErrNotFound
+	}
+	if action.State != "DISPATCHED" || action.ClaimedBy != agentKey || action.ClaimToken == "" || action.ClaimToken != claimToken {
+		return nil, ErrConflict
+	}
+	if !action.ExpiresAt.After(now) || action.LeaseExpiresAt == nil || !action.LeaseExpiresAt.After(now) {
+		return nil, ErrConflict
+	}
+	exp := now.Add(lease)
+	action.LeaseExpiresAt = &exp
+	cp := *action
+	return &cp, nil
+}
+
 func (m *MemoryStore) ListQueuedActions(ctx context.Context, appID string, states []string) ([]*QueuedAction, error) {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
@@ -382,9 +473,53 @@ func (m *MemoryStore) UpdateQueuedAction(ctx context.Context, action *QueuedActi
 	if action.State != "" {
 		existing.State = action.State
 	}
+	if action.SignedToken != "" {
+		existing.SignedToken = action.SignedToken
+	}
 	existing.ApprovedBy = action.ApprovedBy
 	existing.ApprovedAt = action.ApprovedAt
 	existing.ResultLogs = action.ResultLogs
+	return nil
+}
+
+func (m *MemoryStore) UpdateQueuedActionIfState(ctx context.Context, id string, expectedStates []string, expectedClaimedBy, expectedClaimToken string, next *QueuedAction) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	existing, ok := m.actionsByID[id]
+	if !ok {
+		return ErrNotFound
+	}
+	stateOK := len(expectedStates) == 0
+	for _, s := range expectedStates {
+		if existing.State == s {
+			stateOK = true
+			break
+		}
+	}
+	if !stateOK {
+		return ErrConflict
+	}
+	if expectedClaimedBy != "" && existing.ClaimedBy != expectedClaimedBy {
+		return ErrConflict
+	}
+	if expectedClaimToken != "" && existing.ClaimToken != expectedClaimToken {
+		return ErrConflict
+	}
+	if next.State != "" {
+		existing.State = next.State
+	}
+	if next.SignedToken != "" {
+		existing.SignedToken = next.SignedToken
+	}
+	if next.ApprovedBy != "" {
+		existing.ApprovedBy = next.ApprovedBy
+	}
+	if next.ApprovedAt != nil {
+		existing.ApprovedAt = next.ApprovedAt
+	}
+	if next.ResultLogs != "" {
+		existing.ResultLogs = next.ResultLogs
+	}
 	return nil
 }
 
@@ -502,12 +637,31 @@ func (m *MemoryStore) UpsertService(ctx context.Context, svc *TopologyService) e
 	if cp.TelemetrySource != nil {
 		srcCopy := *cp.TelemetrySource
 		if srcCopy.AuthToken != "" && !strings.HasPrefix(srcCopy.AuthToken, "enc::") {
-			srcCopy.AuthToken, _ = EncryptCredential(srcCopy.AuthToken)
+			var err error
+			srcCopy.AuthToken, err = EncryptCredential(srcCopy.AuthToken)
+			if err != nil {
+				return err
+			}
 		}
 		if srcCopy.AuthPassword != "" && !strings.HasPrefix(srcCopy.AuthPassword, "enc::") {
-			srcCopy.AuthPassword, _ = EncryptCredential(srcCopy.AuthPassword)
+			var err error
+			srcCopy.AuthPassword, err = EncryptCredential(srcCopy.AuthPassword)
+			if err != nil {
+				return err
+			}
 		}
 		cp.TelemetrySource = &srcCopy
+	}
+	if cp.RecoveryBinding != nil {
+		binding := *cp.RecoveryBinding
+		if binding.AuthToken != "" && !strings.HasPrefix(binding.AuthToken, "enc::") {
+			var err error
+			binding.AuthToken, err = EncryptCredential(binding.AuthToken)
+			if err != nil {
+				return err
+			}
+		}
+		cp.RecoveryBinding = &binding
 	}
 	if cp.Status == "" {
 		cp.Status = cp.ComputeStatus()
@@ -819,6 +973,61 @@ func (m *MemoryStore) ListTopologyVersions(ctx context.Context, limit int) ([]*T
 	res := make([]*TopologyVersion, 0, limit)
 	for i := len(m.versionList) - 1; i >= 0 && len(res) < limit; i-- {
 		cp := *m.versionList[i]
+		res = append(res, &cp)
+	}
+	return res, nil
+}
+
+func (m *MemoryStore) UpsertIncident(ctx context.Context, incident *Incident) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if incident == nil || strings.TrimSpace(incident.ID) == "" {
+		return errors.New("incident id is required")
+	}
+	cp := *incident
+	cp.AffectedServices = append([]string(nil), incident.AffectedServices...)
+	if len(incident.Evidence) > 0 {
+		cp.Evidence = append([]map[string]interface{}(nil), incident.Evidence...)
+	}
+	if _, exists := m.incidentsByID[cp.ID]; !exists {
+		m.incidentOrder = append(m.incidentOrder, cp.ID)
+	}
+	m.incidentsByID[cp.ID] = &cp
+	return nil
+}
+
+func (m *MemoryStore) GetIncident(ctx context.Context, id string) (*Incident, error) {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	inc, exists := m.incidentsByID[id]
+	if !exists {
+		return nil, ErrNotFound
+	}
+	cp := *inc
+	cp.AffectedServices = append([]string(nil), inc.AffectedServices...)
+	if len(inc.Evidence) > 0 {
+		cp.Evidence = append([]map[string]interface{}(nil), inc.Evidence...)
+	}
+	return &cp, nil
+}
+
+func (m *MemoryStore) ListIncidents(ctx context.Context, limit int) ([]*Incident, error) {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	if limit <= 0 || limit > len(m.incidentOrder) {
+		limit = len(m.incidentOrder)
+	}
+	res := make([]*Incident, 0, limit)
+	for i := len(m.incidentOrder) - 1; i >= 0 && len(res) < limit; i-- {
+		inc := m.incidentsByID[m.incidentOrder[i]]
+		if inc == nil {
+			continue
+		}
+		cp := *inc
+		cp.AffectedServices = append([]string(nil), inc.AffectedServices...)
+		if len(inc.Evidence) > 0 {
+			cp.Evidence = append([]map[string]interface{}(nil), inc.Evidence...)
+		}
 		res = append(res, &cp)
 	}
 	return res, nil

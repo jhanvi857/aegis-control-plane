@@ -6,10 +6,10 @@ import (
 	"sync"
 	"time"
 
+	"github.com/aegis/go-services/internal/grpcsecurity"
 	predictpb "github.com/aegis/go-services/shared/pb/predict"
 	recoverypb "github.com/aegis/go-services/shared/pb/recovery"
 	"google.golang.org/grpc"
-	"google.golang.org/grpc/credentials/insecure"
 )
 
 type PythonGRPCClient struct {
@@ -48,14 +48,18 @@ func (c *PythonGRPCClient) getConn(ctx context.Context) (*grpc.ClientConn, error
 
 	dialCtx, cancel := context.WithTimeout(ctx, 1500*time.Millisecond)
 	defer cancel()
+	creds, err := grpcsecurity.ClientCredentials()
+	if err != nil {
+		return nil, err
+	}
 
 	conn, err := grpc.DialContext(dialCtx, c.addr,
-		grpc.WithTransportCredentials(insecure.NewCredentials()),
+		grpc.WithTransportCredentials(creds),
 		grpc.WithBlock(),
 	)
 	if err != nil {
 		// Non-blocking fallback so dial doesn't permanently fail if Python starts after gateway
-		conn, err = grpc.Dial(c.addr, grpc.WithTransportCredentials(insecure.NewCredentials()))
+		conn, err = grpc.Dial(c.addr, grpc.WithTransportCredentials(creds))
 		if err != nil {
 			return nil, err
 		}
