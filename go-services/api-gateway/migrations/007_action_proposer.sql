@@ -1,0 +1,2 @@
+ALTER TABLE queued_actions
+    ADD COLUMN IF NOT EXISTS proposed_by VARCHAR(255) NOT NULL DEFAULT '';
