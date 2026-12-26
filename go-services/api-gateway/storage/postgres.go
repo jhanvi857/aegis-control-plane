@@ -1651,7 +1651,7 @@ func (p *PostgresStore) RenewQueuedActionLease(ctx context.Context, actionID, ag
 	res, err := p.db.ExecContext(ctx, `
 		UPDATE queued_actions
 		SET lease_expires_at=$1
-		WHERE id=$2 AND state='DISPATCHED' AND claimed_by=$3 AND claim_token=$4 AND lease_expires_at>NOW() AND expires_at>NOW()
+		WHERE id=$2 AND state='DISPATCHED' AND claimed_by=$3 AND claim_token=$4 AND lease_expires_at>NOW()
 	`, leaseExp, actionID, agentKey, claimToken)
 	if err != nil {
 		return nil, err

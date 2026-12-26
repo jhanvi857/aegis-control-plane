@@ -171,8 +171,8 @@ func AgentResultHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	action, err := GetAuthStore().GetQueuedAction(r.Context(), result.ActionID)
-	if err != nil || action == nil || action.AppID != caller.APIKeyObj.AppID || action.ExpiresAt.Before(time.Now()) {
-		http.Error(w, `{"error":"unknown or expired action"}`, http.StatusNotFound)
+	if err != nil || action == nil || action.AppID != caller.APIKeyObj.AppID {
+		http.Error(w, `{"error":"unknown action"}`, http.StatusNotFound)
 		return
 	}
 	if result.SignedToken == "" || result.SignedToken != action.SignedToken {

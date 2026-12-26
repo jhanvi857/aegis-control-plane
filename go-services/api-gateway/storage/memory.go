@@ -437,7 +437,7 @@ func (m *MemoryStore) RenewQueuedActionLease(ctx context.Context, actionID, agen
 	if action.State != "DISPATCHED" || action.ClaimedBy != agentKey || action.ClaimToken == "" || action.ClaimToken != claimToken {
 		return nil, ErrConflict
 	}
-	if !action.ExpiresAt.After(now) || action.LeaseExpiresAt == nil || !action.LeaseExpiresAt.After(now) {
+	if action.LeaseExpiresAt == nil || !action.LeaseExpiresAt.After(now) {
 		return nil, ErrConflict
 	}
 	exp := now.Add(lease)

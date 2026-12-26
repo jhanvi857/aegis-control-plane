@@ -303,7 +303,7 @@ func (a *Agent) PollOnce(ctx context.Context) error {
 }
 
 func (a *Agent) processAction(ctx context.Context, action Action) error {
-	if action.ID == "" || !action.ExpiresAt.After(time.Now()) || action.LeaseExpiresAt == nil || !action.LeaseExpiresAt.After(time.Now()) || action.ClaimToken == "" {
+	if action.ID == "" || action.LeaseExpiresAt == nil || !action.LeaseExpiresAt.After(time.Now()) || action.ClaimToken == "" {
 		return errors.New("action is missing an ID or has expired")
 	}
 	if !VerifySignature(action, a.Config.SigningSecret) {
