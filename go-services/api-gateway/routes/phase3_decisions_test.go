@@ -194,3 +194,120 @@ func TestVerificationSurvivesGatewayRestart(t *testing.T) {
 		t.Fatalf("expected verification to survive restart and reach Verified, got %q", exec.Status)
 	}
 }
+
+func TestFlushCacheAndIncreasePoolRequireFreshActionSpecificSignal(t *testing.T) {
+	cases := []struct {
+		name       string
+		actionType string
+		signalKey  string
+		setSignal  func(*Microservice)
+	}{
+		{
+			name:       "FLUSH_CACHE",
+			actionType: "FLUSH_CACHE",
+			signalKey:  "cache_miss_rate",
+			setSignal:  func(s *Microservice) { s.CacheMiss = 0.05 },
+		},
+		{
+			name:       "INCREASE_POOL",
+			actionType: "INCREASE_POOL",
+			signalKey:  "db_wait",
+			setSignal:  func(s *Microservice) { s.DBWait = 12.0 },
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name+"_missing_signal_never_verified", func(t *testing.T) {
+			InitState()
+			Safety.Reset()
+			Safety.SetVerificationWindow(350 * time.Millisecond)
+			store := storage.NewMemoryStore()
+			SetAuthStore(store)
+
+			State.mu.Lock()
+			State.Services["svc-missing"] = &Microservice{
+				ID: "svc-missing", Name: "svc-missing", Status: "degraded", Replicas: 1, MaxReplicas: 5,
+			}
+			State.mu.Unlock()
+
+			planID := "plan-missing-" + tc.name
+			_ = store.CreateRecoveryExecution(context.Background(), &storage.RecoveryExecution{
+				ID: planID, PlanID: planID, ActionID: "act-" + tc.name, ActionType: tc.actionType, TargetServiceID: "svc-missing", Status: "Verifying",
+			})
+
+			startRecoveryVerification(planID, "act-"+tc.name, "svc-missing", tc.actionType, tc.actionType, "svc-missing", 60.0, 1, nil, nil)
+
+			base := time.Now().Add(10 * time.Second)
+			for i := 0; i < 3; i++ {
+				now := base.Add(time.Duration(i*10) * time.Second)
+				State.mu.Lock()
+				svc := State.Services["svc-missing"]
+				svc.DataStatus = "fresh"
+				svc.Status = "healthy"
+				svc.ErrorRate = 0.0
+				svc.Latency = 15.0
+				svc.LastIngestTime = now
+				svc.ObservedSignals = []string{"error_rate", "latency"}
+				svc.SignalLastSeen = map[string]time.Time{"error_rate": now, "latency": now}
+				State.mu.Unlock()
+				time.Sleep(110 * time.Millisecond)
+			}
+			WaitForRecoveryVerifications()
+
+			exec, err := store.GetRecoveryExecution(context.Background(), planID)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if exec.Status == "Verified" {
+				t.Fatalf("%s must never count as Verified when %s is missing/stale", tc.actionType, tc.signalKey)
+			}
+		})
+
+		t.Run(tc.name+"_fresh_signal_verified", func(t *testing.T) {
+			InitState()
+			Safety.Reset()
+			Safety.SetVerificationWindow(600 * time.Millisecond)
+			store := storage.NewMemoryStore()
+			SetAuthStore(store)
+
+			State.mu.Lock()
+			State.Services["svc-ok"] = &Microservice{
+				ID: "svc-ok", Name: "svc-ok", Status: "degraded", Replicas: 1, MaxReplicas: 5,
+			}
+			State.mu.Unlock()
+
+			planID := "plan-ok-" + tc.name
+			_ = store.CreateRecoveryExecution(context.Background(), &storage.RecoveryExecution{
+				ID: planID, PlanID: planID, ActionID: "act-ok-" + tc.name, ActionType: tc.actionType, TargetServiceID: "svc-ok", Status: "Verifying",
+			})
+
+			startRecoveryVerification(planID, "act-ok-"+tc.name, "svc-ok", tc.actionType, tc.actionType, "svc-ok", 60.0, 1, nil, nil)
+
+			base := time.Now().Add(10 * time.Second)
+			for i := 0; i < 3; i++ {
+				now := base.Add(time.Duration(i*10) * time.Second)
+				State.mu.Lock()
+				svc := State.Services["svc-ok"]
+				svc.DataStatus = "fresh"
+				svc.Status = "healthy"
+				svc.ErrorRate = 0.0
+				svc.Latency = 15.0
+				tc.setSignal(svc)
+				svc.LastIngestTime = now
+				svc.ObservedSignals = []string{"error_rate", "latency", tc.signalKey}
+				svc.SignalLastSeen = map[string]time.Time{"error_rate": now, "latency": now, tc.signalKey: now}
+				State.mu.Unlock()
+				time.Sleep(120 * time.Millisecond)
+			}
+			WaitForRecoveryVerifications()
+
+			exec, err := store.GetRecoveryExecution(context.Background(), planID)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if exec.Status != "Verified" {
+				t.Fatalf("%s expected Verified when %s is fresh and healthy, got %q", tc.actionType, tc.signalKey, exec.Status)
+			}
+		})
+	}
+}

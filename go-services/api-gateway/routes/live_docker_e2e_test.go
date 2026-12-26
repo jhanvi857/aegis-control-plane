@@ -1,12 +1,15 @@
 package routes
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -37,12 +40,23 @@ func TestLiveDockerContainerRestartEndToEnd(t *testing.T) {
 	SetAuthStore(store)
 	ctx := context.Background()
 
-	// Create operator session & app
+	// Create proposer & approver sessions & app
 	salt, _ := storage.GenerateSalt()
 	hash, _ := storage.HashPassword("OperatorPass#2026", salt)
+	proposerUser := &storage.User{
+		ID: "usr-live-proposer", Name: "Live Proposer", Email: "proposer@aegis.local",
+		PasswordHash: hash, Salt: salt, Role: storage.RoleAdmin,
+		CreatedAt: time.Now().UTC(), UpdatedAt: time.Now().UTC(),
+	}
+	_ = store.CreateUser(ctx, proposerUser)
+	proposerToken := "tok-live-proposer"
+	_ = store.CreateSession(ctx, &storage.Session{
+		ID: proposerToken, UserID: proposerUser.ID, ExpiresAt: time.Now().Add(time.Hour), CreatedAt: time.Now().UTC(),
+	})
+
 	opUser := &storage.User{
 		ID: "usr-live-op", Name: "Live Operator", Email: "op@aegis.local",
-		PasswordHash: hash, Salt: salt, Role: storage.RoleOperator,
+		PasswordHash: hash, Salt: salt, Role: storage.RoleAdmin,
 		CreatedAt: time.Now().UTC(), UpdatedAt: time.Now().UTC(),
 	}
 	_ = store.CreateUser(ctx, opUser)
@@ -96,14 +110,45 @@ func TestLiveDockerContainerRestartEndToEnd(t *testing.T) {
 		t.Fatal("expected non-empty incidentID")
 	}
 
-	// 2. Approve & queue recovery action for tiny-svc
-	queued, err := QueueApprovedRecoveryAction(ctx, store, "plan-live-docker", "act-live-docker", "tiny-svc", "RESTART", app.ID, "tiny-svc", opUser.Email, nil)
-	if err != nil {
+	// 2. Propose & approve recovery action through HTTP endpoints
+	proposeBody, _ := json.Marshal(map[string]interface{}{
+		"service_id":      "tiny-svc",
+		"action":          "RESTART",
+		"expected_effect": "restore container health",
+	})
+	proposeReq, _ := http.NewRequest(http.MethodPost, gw.URL+"/api/apps/"+app.ID+"/actions", bytes.NewReader(proposeBody))
+	proposeReq.Header.Set("Authorization", "Bearer "+proposerToken)
+	proposeReq.Header.Set("Origin", "http://localhost:5173")
+	proposeReq.Header.Set("Content-Type", "application/json")
+	proposeResp, err := gw.Client().Do(proposeReq)
+	if err != nil || proposeResp.StatusCode != http.StatusOK {
+		t.Fatalf("POST /api/apps/%s/actions failed: err=%v resp=%v", app.ID, err, proposeResp)
+	}
+	var queued storage.QueuedAction
+	if err := json.NewDecoder(proposeResp.Body).Decode(&queued); err != nil {
+		_ = proposeResp.Body.Close()
 		t.Fatal(err)
 	}
+	_ = proposeResp.Body.Close()
+
 	_ = store.CreateRecoveryExecution(ctx, &storage.RecoveryExecution{
-		ID: queued.ID, PlanID: queued.ID, ActionID: "act-live-docker", TargetServiceID: "tiny-svc", Status: "Queued",
+		ID: queued.ID, PlanID: queued.ID, ActionID: queued.ID, TargetServiceID: "tiny-svc", Status: "Queued",
 	})
+
+	approveReq, _ := http.NewRequest(http.MethodPost, gw.URL+"/api/apps/"+app.ID+"/actions/"+queued.ID+"/approve", nil)
+	approveReq.Header.Set("Authorization", "Bearer "+opToken)
+	approveReq.Header.Set("Origin", "http://localhost:5173")
+	approveResp, err := gw.Client().Do(approveReq)
+	if err != nil || approveResp.StatusCode != http.StatusOK {
+		t.Fatalf("POST /api/apps/%s/actions/%s/approve failed: err=%v resp=%v", app.ID, queued.ID, err, approveResp)
+	}
+	_ = approveResp.Body.Close()
+
+	startedBeforeOut, err := exec.Command("docker", "inspect", "-f", "{{.State.StartedAt}}", containerName).Output()
+	if err != nil {
+		t.Fatalf("docker inspect before restart failed: %v", err)
+	}
+	startedBefore := strings.TrimSpace(string(startedBeforeOut))
 
 	// 3. Real recovery agent executes real `docker restart <containerName>`
 	agent, err := recoveryagent.New(recoveryagent.Config{
@@ -126,6 +171,15 @@ func TestLiveDockerContainerRestartEndToEnd(t *testing.T) {
 	}
 	if err := agent.PollOnce(ctx); err != nil {
 		t.Fatalf("agent PollOnce failed: %v", err)
+	}
+
+	startedAfterOut, err := exec.Command("docker", "inspect", "-f", "{{.State.StartedAt}}", containerName).Output()
+	if err != nil {
+		t.Fatalf("docker inspect after restart failed: %v", err)
+	}
+	startedAfter := strings.TrimSpace(string(startedAfterOut))
+	if startedAfter == "" || startedAfter == startedBefore {
+		t.Fatalf("expected container %s StartedAt to change after restart: before=%q after=%q", containerName, startedBefore, startedAfter)
 	}
 
 	// 4. Feed fresh healthy telemetry -> verification -> incident CLOSED

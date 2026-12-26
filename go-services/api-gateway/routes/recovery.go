@@ -184,7 +184,7 @@ func startRecoveryVerificationWithStart(planID, actionID, targetID, actionType, 
 				cacheMissFresh := s.SignalLastSeen["cache_miss_rate"].After(start)
 				dbWaitFresh := s.SignalLastSeen["db_wait"].After(start)
 				normAct := NormalizeActionType(actType)
-				healthEvidence := errorFresh || latencyFresh || (memoryRestart && memoryFresh) || (normAct == "RESTART" && (cpuFresh || memoryFresh))
+				healthEvidence := errorFresh || latencyFresh || (memoryRestart && memoryFresh) || (normAct == "RESTART" && (cpuFresh || memoryFresh)) || (normAct == "FLUSH_CACHE" && cacheMissFresh) || (normAct == "INCREASE_POOL" && dbWaitFresh)
 				verificationLimits := getIncidentGateConfig()
 				errorOK := !errorFresh || s.ErrorRate <= verificationLimits.ErrorThreshold
 				latencyOK := !latencyFresh || s.Latency <= verificationLimits.LatencyThreshold
@@ -192,9 +192,9 @@ func startRecoveryVerificationWithStart(planID, actionID, targetID, actionType, 
 				actionSpecificOK := true
 				switch normAct {
 				case "FLUSH_CACHE":
-					actionSpecificOK = !cacheMissFresh || s.CacheMiss <= verificationLimits.CacheMissThreshold
+					actionSpecificOK = cacheMissFresh && s.CacheMiss <= verificationLimits.CacheMissThreshold
 				case "INCREASE_POOL":
-					actionSpecificOK = !dbWaitFresh || s.DBWait <= verificationLimits.DBWaitThreshold
+					actionSpecificOK = dbWaitFresh && s.DBWait <= verificationLimits.DBWaitThreshold
 				}
 				if healthEvidence && s.LastIngestTime.After(start) {
 					bucketSec := int64(getEnvInt("AEGIS_VERIFICATION_BUCKET_SEC", 10))
