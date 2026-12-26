@@ -121,6 +121,7 @@ class TestServiceDetector(unittest.TestCase):
         result = None
         for i in range(3):
             result = self.detector.observe("svc", {"latency_ms": 700, "cpu_usage": 95}, self.start + timedelta(seconds=i))
+        assert result is not None
         self.assertEqual(result["severity"], "critical")
 
     def test_memory_leak_warning_requires_trend_and_support_and_estimates_limit(self):
@@ -134,6 +135,7 @@ class TestServiceDetector(unittest.TestCase):
             result = detector.observe("worker", {"memory_usage": 40 + i * 1.2,
                                                     "p95_latency_ms": 120 if i == 19 else 50},
                                       self.start + timedelta(seconds=i))
+        assert result is not None
         warning = result["memory_leak"]
         self.assertEqual(warning["status"], "warning")
         self.assertGreaterEqual(warning["increase"], 20)
@@ -148,11 +150,13 @@ class TestServiceDetector(unittest.TestCase):
         for i in range(20):
             gc = detector.observe("gc-worker", {"memory_usage": 50 + (i % 2) * 5, "p95_latency_ms": 50},
                                   self.start + timedelta(seconds=i))
+        assert gc is not None
         self.assertNotIn("memory_leak", gc)
         rise = None
         for i in range(20):
             rise = detector.observe("quiet-worker", {"memory_usage": 40 + i * 1.2, "p95_latency_ms": 50},
                                     self.start + timedelta(seconds=i))
+        assert rise is not None
         self.assertEqual(rise["memory_leak"]["status"], "info")
         self.assertEqual(rise["memory_leak"]["supporting_signals"], [])
 
@@ -167,6 +171,7 @@ class TestServiceDetector(unittest.TestCase):
                                       self.start + timedelta(seconds=2 * i))
             if result.get("memory_leak", {}).get("status") == "warning":
                 break
+        assert result is not None
         self.assertEqual(result["memory_leak"]["status"], "warning")
         self.assertLess(result["memory_leak"]["limit"], 90.1)
         self.assertLess(result["memory_leak"]["estimated_time_to_limit_seconds"], 1200)
@@ -178,6 +183,7 @@ class TestServiceDetector(unittest.TestCase):
         for i in range(20):
             warmup_result = warmup.observe("warmup-demo", {"memory_usage": 30 + 1.2 * i, "p95_latency_ms": 20},
                                            self.start + timedelta(seconds=i))
+        assert warmup_result is not None
         self.assertEqual(warmup_result["memory_leak"]["status"], "info")
 
     def test_memory_alias_from_gateway_enters_leak_trend(self):
@@ -187,6 +193,7 @@ class TestServiceDetector(unittest.TestCase):
         for i in range(20):
             result = detector.observe("gateway-shape", {"memory": 40 + 1.2 * i, "latency": 20 + 0.2 * i},
                                       self.start + timedelta(seconds=i))
+        assert result is not None
         self.assertEqual(result["memory_leak"]["status"], "warning")
 
     def test_evaluate_window_is_stateless_per_window_evidence_only(self):
@@ -199,6 +206,22 @@ class TestServiceDetector(unittest.TestCase):
         self.assertNotIn("breach_streaks", third)
         self.assertNotIn("anomaly_onset", third)
         self.assertEqual(third["status"], "scored")
+
+    def test_evaluate_window_builds_baseline_and_computes_rolling_mad(self):
+        detector = ServiceDetector(rules={"latency_ms": SignalRule(300)}, min_baseline_samples=8, robust_z_threshold=4.0)
+        for i in range(8):
+            res = detector.evaluate_window(
+                "svc-mad",
+                {"latency_ms": 20.0 + (i % 3)},
+                self.start + timedelta(seconds=i),
+            )
+            self.assertFalse(res["breached"])
+            self.assertEqual(res["status"], "scored")
+
+        spike = detector.evaluate_window("svc-mad", {"latency_ms": 120.0}, self.start + timedelta(seconds=8))
+        self.assertTrue(spike["breached"])
+        self.assertEqual(spike["evidence"][0]["method"], "threshold+rolling_mad")
+        self.assertGreaterEqual(spike["evidence"][0]["robust_z"], 4.0)
 
 
 if __name__ == "__main__":

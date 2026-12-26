@@ -350,7 +350,7 @@ class ServiceDetector:
             robust_z = None
             if len(baseline) >= self.min_baseline_samples:
                 center = statistics.median(v for _, v in baseline)
-                mad = statistics.median(abs(v - center) for v in baseline)
+                mad = statistics.median(abs(v - center) for _, v in baseline)
                 scale = max(1.4826 * mad, abs(center) * 0.01, 1e-9)
                 robust_z = ((value - center) if rule.direction == "high" else (center - value)) / scale
 
