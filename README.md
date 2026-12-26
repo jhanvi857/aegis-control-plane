@@ -1,6 +1,6 @@
 # Aegis
 
-[![CI](https://github.com/jhanvi857/Aegis/actions/workflows/ci.yml/badge.svg)](https://github.com/jhanvi857/Aegis/actions/workflows/ci.yml)
+[![CI](https://github.com/jhanvi857/aegis-control-plane/actions/workflows/ci.yml/badge.svg)](https://github.com/jhanvi857/aegis-control-plane/actions/workflows/ci.yml)
 
 Aegis is a self-hosted, application-agnostic resilience control plane. One central **Core** (`api-gateway` in Go + `python-ml` for detection/RCA + `frontend` UI + PostgreSQL) ingests OpenTelemetry and Prometheus signals, owns the incident lifecycle in Go, gates recovery behind policy and operator approval, and dispatches signed actions to a pull-based **`recovery-agent`** with runtime-specific executors (`docker`, `systemd`, `kubernetes`, `aws-ecs`, `aws-ec2`, `render`, `railway`).
 
@@ -71,7 +71,7 @@ flowchart TD
 ### 1. Environment & Core Stack (Docker Compose)
 ```bash
 cp .env.example .env
-# Edit .env with strong POSTGRES_PASSWORD, AEGIS_AUTH_SECRET, AEGIS_ACTION_SIGNING_SECRET, AEGIS_BOOTSTRAP_ADMIN_PASSWORD
+# Edit .env with strong POSTGRES_PASSWORD, AEGIS_AUTH_SECRET, AEGIS_ACTION_SIGNING_SECRET, AEGIS_ENCRYPTION_KEY, AEGIS_BOOTSTRAP_ADMIN_PASSWORD
 docker compose --profile core up --build -d
 ```
 
@@ -122,33 +122,34 @@ cd frontend && npm test && npm run build
 
 | Feature / Executor | Capabilities | Test Status |
 |---|---|---|
-| Go incident lifecycle (`HEALTHY`..`CLOSED`) + migrations `001..009` | Background-loop window advancement (read-only APIs), independent fault separation, stale-telemetry guard | **TESTED (in-memory / unit)** (`go test ./api-gateway/...`); live `PostgresStore` **NOT TESTED** in this environment |
-| Agent single-action claim, lease heartbeat, per-agent credentials & signing keys, `UNKNOWN` resolution | `LIMIT 1` claim, no re-run of started actions, conditional updates, fsync state, 409 preservation | **TESTED (in-memory / `httptest`)** (`go test ./api-gateway/... ./recovery-agent/...`); live Postgres **NOT TESTED** in this environment |
-| Per-action verification & restart resumption | Idle `SCALE_UP` without `RPS > 0`, `ResumePendingVerifications` on startup | **TESTED (in-memory / unit)** (`phase3_decisions_test.go`) |
-| `docker` executor (`executor_docker.go`) | `RESTART` (`docker restart`), `SCALE` (Compose) | **TESTED WITH MOCKS** (`fakeRunner`); live Docker daemon **NOT TESTED** in this environment |
-| `systemd` executor (`executor_systemd.go`) | `RESTART` (`systemctl restart <unit>`) | **TESTED WITH MOCKS** (`fakeRunner`); live `systemctl` **NOT TESTED** |
-| `kubernetes` executor (`executor_kubernetes.go`) + Helm chart | `RESTART` & `SCALE` (`Deployment`/`StatefulSet`) + strict rollout check (no old replicas), PVC state, port `8000`, TLS secrets | **TESTED WITH MOCKS** (`client-go/kubernetes/fake`); live cluster & Helm install **NOT TESTED** |
-| `aws-ecs` & `aws-ec2` executors (`executor_aws.go`) + IAM policies | ECS `UpdateService`, EC2 SSM `SendCommand` + polling, ASG `SetDesiredCapacity` | **TESTED WITH MOCKS** (fake ECS/SSM/ASG clients); live AWS **NOT TESTED** |
-| `render` & `railway` executors (`executor_render.go`, `executor_railway.go`) | Render REST restart/scale (`AUTOSCALE`/`cron_job` -> `unsupported`); Railway GraphQL v2 | **TESTED WITH MOCKS** (`httptest.Server`); live Render/Railway **NOT TESTED** |
-| Auth, RBAC, OTLP auth, restricted public signup, remote agent TLS | Argon2id, scoped API keys, HMAC replay protection, TLS enforcement | **TESTED (unit / `httptest`)** (`security_matrix_test.go`, `phase4_security_test.go`, `phase2_reliability_test.go`) |
-| Python ML detection, graph algorithms, RCA | Threshold + rolling baseline, Tarjan SCC, BFS/DFS, memory-leak rule | **TESTED** (`pytest tests/python-ml`: 101 passed, 2 skipped) |
-| Frontend build | TypeScript + Vite production bundle | **TESTED** (`npm run build`) |
+| Go incident lifecycle (`HEALTHY`..`CLOSED`) + migrations `001..009` | Background-loop window advancement (read-only APIs), independent fault separation, stale-telemetry guard | **TESTED in CI** (`go test ./...` unit/in-memory + live PostgreSQL 16 migration & gateway startup on empty/old schemas in `postgres-migrations-and-gateway`) |
+| Agent single-action claim, lease heartbeat, per-agent credentials & signing keys, `UNKNOWN` resolution | `LIMIT 1` claim, no re-run of started actions, conditional updates, fsync state, 409 preservation | **TESTED in CI** (`go test ./...` in-memory/`httptest` + live PostgreSQL 16 `ClaimQueuedActions` tests in `postgres-migrations-and-gateway`) |
+| Per-action verification & restart resumption | Idle `SCALE_UP` without `RPS > 0`, `ResumePendingVerifications` on startup, fresh-signal checks for `FLUSH_CACHE`/`INCREASE_POOL` | **TESTED in CI** (`go test ./...`, `phase3_decisions_test.go`) |
+| `docker` executor (`executor_docker.go`) | `RESTART` (`docker restart`), `SCALE` (Compose) | **LIVE TESTED in CI** (`TestLiveDockerContainerRestartEndToEnd` against a live Alpine container in `docker-e2e`) + mock-tested (`fakeRunner`) |
+| `systemd` executor (`executor_systemd.go`) — **Experimental** | `RESTART` (`systemctl restart <unit>`) | **Experimental (mock-tested only)** (`fakeRunner`); live `systemctl` **NOT TESTED** |
+| `kubernetes` executor (`executor_kubernetes.go`) + Helm chart — **Experimental** | `RESTART` & `SCALE` (`Deployment`/`StatefulSet`) + strict rollout check (no old replicas), PVC state, port `8000`, TLS secrets | **Experimental (mock-tested only)** (`client-go/kubernetes/fake`); live cluster & Helm install **NOT TESTED** |
+| `aws-ecs` & `aws-ec2` executors (`executor_aws.go`) + IAM policies — **Experimental** | ECS `UpdateService`, EC2 SSM `SendCommand` + polling, ASG `SetDesiredCapacity` | **Experimental (mock-tested only)** (fake ECS/SSM/ASG clients); live AWS **NOT TESTED** |
+| `render` & `railway` executors (`executor_render.go`, `executor_railway.go`) — **Experimental** | Render REST restart/scale (`AUTOSCALE`/`cron_job` -> `unsupported`); Railway GraphQL v2 | **Experimental (mock-tested only)** (`httptest.Server`); live Render/Railway **NOT TESTED** |
+| Auth, RBAC, OTLP auth, restricted public signup, remote agent TLS | Argon2id, scoped API keys, HMAC replay protection, TLS enforcement | **TESTED in CI** (`security_matrix_test.go`, `phase4_security_test.go`, `phase2_reliability_test.go`) |
+| Python deterministic detection, graph algorithms, RCA | Threshold + rolling baseline, saturation detector, Tarjan SCC, BFS/DFS, memory-leak rule | **TESTED in CI** (`pytest tests/python-ml` in `python-tests`) |
+| Frontend build | TypeScript + Vite production bundle | **TESTED in CI** (`npm ci && npm run build` in `frontend-build`; `npm test` locally) |
+| Security & conformance | `govulncheck`, `pip-audit`, `npm audit`, `gitleaks`, `make conformance` (`shopkart` + `mini-mesh`) | **TESTED in CI** (`security-and-dependency-scans`, `conformance`) |
 
 ---
 
 ## Repository Structure
 
 ```text
-Aegis/
+aegis-control-plane/
 ├── configs/                # Topology, metric mappings, and detection rule configs
 ├── deploy/                 # Kubernetes Helm chart (deploy/helm/aegis-agent) & AWS IAM policies (deploy/aws/iam)
 ├── examples/               # Optional example fixtures (mini-mesh, shopkart, phase0-chain, recovery-agent)
+├── experiments/            # Offline notebooks, model training, and RCAEval evaluation scripts
 ├── frontend/               # React/Vite operator dashboard
 ├── go-services/            # Go control plane (api-gateway, recovery-agent, recovery-engine, orchestrator-adapter, playground)
 ├── proto/                  # Protobuf contracts for telemetry, graphs, prediction, and recovery
-├── python-ml/              # Python detection, graph algorithms, RCA, and recovery planner
-├── schemas/                # JSON schemas
+├── python-ml/              # Python deterministic detection, graph algorithms, RCA, and recovery planner
 ├── scripts/                # demo.sh, reproduce_phase0.py, conformance.py, gen_proto.*
-├── tests/                  # Python ML, frontend, and Phase 0 fixture tests
+├── tests/                  # Python, frontend, and Phase 0 fixture tests
 └── docker-compose*.yml     # Compose definitions for Core and recovery-agent
 ```
