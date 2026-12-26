@@ -1,3 +1,9 @@
+# SECURITY WARNING:
+# If using the Docker executor on the recovery-agent, mounting /var/run/docker.sock
+# grants the agent container root-equivalent control over the host Docker daemon.
+# Prefer a scoped Docker socket proxy (or systemd/Kubernetes/AWS executors) in production.
+# Uncomment the docker.sock mount and group_add ONLY on dedicated hosts where Docker
+# container control is explicitly authorized.
 services:
   recovery-agent:
     build:
@@ -11,11 +17,16 @@ services:
       AEGIS_AGENT_API_KEY: ${AEGIS_AGENT_API_KEY:?create an app-scoped agent key first}
       AEGIS_AGENT_APP_ID: ${AEGIS_AGENT_APP_ID:?set the registered application ID}
       AEGIS_ACTION_SIGNING_SECRET: ${AEGIS_ACTION_SIGNING_SECRET:?set the gateway action signing secret}
+      AEGIS_AGENT_CA_FILE: ${AEGIS_AGENT_CA_FILE:-}
+      AEGIS_AGENT_CERT_FILE: ${AEGIS_AGENT_CERT_FILE:-}
+      AEGIS_AGENT_KEY_FILE: ${AEGIS_AGENT_KEY_FILE:-}
+    user: "10001:10001"
+    # group_add:
+    #   - "${DOCKER_GID:-999}"
     volumes:
-      - /var/run/docker.sock:/var/run/docker.sock
       - ./examples/recovery-agent/agent.json:/etc/aegis/agent.json:ro
       - recovery-agent-state:/var/lib/aegis-recovery-agent
-      - .:/workspace:ro
+      # - /var/run/docker.sock:/var/run/docker.sock
     command: ["-config", "/etc/aegis/agent.json"]
 
 volumes:

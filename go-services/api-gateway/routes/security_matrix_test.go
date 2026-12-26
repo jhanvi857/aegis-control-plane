@@ -159,6 +159,7 @@ func TestSecurity_UnauthenticatedCallsReturn401(t *testing.T) {
 }
 
 func TestSecurity_PublicEndpointsRemainOpen(t *testing.T) {
+	t.Setenv("AEGIS_ALLOW_PUBLIC_SIGNUP", "true")
 	router, _, _, _, _, _ := setupSecurityTestEnvironment(t)
 
 	publicRoutes := []struct {
@@ -169,7 +170,7 @@ func TestSecurity_PublicEndpointsRemainOpen(t *testing.T) {
 	}{
 		{"GET", "/health", "", http.StatusOK},
 		{"POST", "/api/auth/login", `{"email":"unknown@domain.com","password":"bad"}`, http.StatusUnauthorized}, // 401 is normal for bad creds, not blocked by middleware
-		{"POST", "/api/auth/signup", `{}`, http.StatusBadRequest},                                                // 400 validation error, not 401 auth rejection
+		{"POST", "/api/auth/signup", `{}`, http.StatusBadRequest},                                               // 400 validation error, not 401 auth rejection
 	}
 
 	for _, r := range publicRoutes {
@@ -262,6 +263,28 @@ func TestSecurity_OperatorCannotAccessAdminRoutes(t *testing.T) {
 	}
 }
 
+func TestSecurity_ViewersCannotReadSharedRuntimeData(t *testing.T) {
+	router, _, _, _, viewerToken, _ := setupSecurityTestEnvironment(t)
+	paths := []string{
+		"/metrics",
+		"/api/topology", "/api/telemetry/services", "/api/telemetry/alerts",
+		"/api/telemetry/logs", "/api/incidents", "/api/recovery/history",
+		"/api/registry/services", "/api/registry/edges", "/api/registry/export",
+		"/api/prediction/history", "/api/chaos/active",
+	}
+	for _, path := range paths {
+		t.Run(path, func(t *testing.T) {
+			req := httptest.NewRequest(http.MethodGet, path, nil)
+			req.Header.Set("Authorization", "Bearer "+viewerToken)
+			rr := httptest.NewRecorder()
+			router.ServeHTTP(rr, req)
+			if rr.Code != http.StatusForbidden {
+				t.Fatalf("viewer can read shared runtime route %s: status=%d body=%s", path, rr.Code, rr.Body.String())
+			}
+		})
+	}
+}
+
 func TestSecurity_AdminHasFullAccess(t *testing.T) {
 	router, _, adminToken, _, _, _ := setupSecurityTestEnvironment(t)
 
@@ -325,6 +348,7 @@ func TestSecurity_MachineAPIKeyAuthentication(t *testing.T) {
 }
 
 func TestSecurity_SignupIgnoresClientSuppliedRole(t *testing.T) {
+	t.Setenv("AEGIS_ALLOW_PUBLIC_SIGNUP", "true")
 	router, store, _, _, _, _ := setupSecurityTestEnvironment(t)
 
 	// Since 3 users already exist in setupSecurityTestEnvironment, any new signup must default to viewer,
@@ -419,15 +443,18 @@ func TestSecurity_SessionRevocationAndExpiry(t *testing.T) {
 	})
 	loginReq := httptest.NewRequest("POST", "/api/auth/login", bytes.NewBuffer(loginPayload))
 	loginReq.Header.Set("Content-Type", "application/json")
+	loginReq.RemoteAddr = "198.51.100.42:41000"
 	loginRr := httptest.NewRecorder()
 	router.ServeHTTP(loginRr, loginReq)
 
-	var authResp AuthResponse
-	_ = json.Unmarshal(loginRr.Body.Bytes(), &authResp)
+	loginCookies := loginRr.Result().Cookies()
+	if len(loginCookies) == 0 {
+		t.Fatal("login did not set the HttpOnly session cookie")
+	}
 
 	// Logout to revoke token
 	logoutReq := httptest.NewRequest("POST", "/api/auth/logout", nil)
-	logoutReq.Header.Set("Authorization", "Bearer "+authResp.Token)
+	logoutReq.Header.Set("Authorization", "Bearer "+loginCookies[0].Value)
 	logoutRr := httptest.NewRecorder()
 	router.ServeHTTP(logoutRr, logoutReq)
 	if logoutRr.Code != http.StatusOK {
@@ -436,7 +463,7 @@ func TestSecurity_SessionRevocationAndExpiry(t *testing.T) {
 
 	// Subsequent request with the revoked token must return 401
 	afterLogoutReq := httptest.NewRequest("GET", "/api/auth/me", nil)
-	afterLogoutReq.Header.Set("Authorization", "Bearer "+authResp.Token)
+	afterLogoutReq.Header.Set("Authorization", "Bearer "+loginCookies[0].Value)
 	afterLogoutRr := httptest.NewRecorder()
 	router.ServeHTTP(afterLogoutRr, afterLogoutReq)
 	if afterLogoutRr.Code != http.StatusUnauthorized {

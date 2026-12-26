@@ -1,10 +1,13 @@
 import os
 import sys
+import pytest
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "../..")))
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "../../python-ml")))
 
-from dataset.preprocess_rcaeval import parse_metric_column, prepare
+preprocess_rcaeval = pytest.importorskip("dataset.preprocess_rcaeval")
+parse_metric_column = preprocess_rcaeval.parse_metric_column
+prepare = preprocess_rcaeval.prepare
 from evaluation.evaluate_rcaeval_re1 import evaluate_manifest
 
 

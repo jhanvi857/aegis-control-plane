@@ -70,15 +70,15 @@ func InitBootstrapAdmin(ctx context.Context) {
 	}
 
 	adminUser := &storage.User{
-		ID:                  fmt.Sprintf("usr-%d", time.Now().UnixNano()),
-		Name:                "Bootstrap Administrator",
-		Email:               adminEmail,
-		PasswordHash:        hash,
-		Salt:                salt,
-		Role:                storage.RoleAdmin,
-		MustChangePassword:  true,
-		CreatedAt:           time.Now().UTC(),
-		UpdatedAt:           time.Now().UTC(),
+		ID:                 fmt.Sprintf("usr-%d", time.Now().UnixNano()),
+		Name:               "Bootstrap Administrator",
+		Email:              adminEmail,
+		PasswordHash:       hash,
+		Salt:               salt,
+		Role:               storage.RoleAdmin,
+		MustChangePassword: true,
+		CreatedAt:          time.Now().UTC(),
+		UpdatedAt:          time.Now().UTC(),
 	}
 
 	if err := store.CreateUser(ctx, adminUser); err != nil {
@@ -90,9 +90,17 @@ func InitBootstrapAdmin(ctx context.Context) {
 
 type User = storage.User
 type AuthResponse struct {
-	Token              string        `json:"token"`
+	Token              string        `json:"-"`
 	User               *storage.User `json:"user"`
 	MustChangePassword bool          `json:"mustChangePassword,omitempty"`
+}
+
+const sessionCookieName = "aegis_session"
+
+func setSessionCookie(w http.ResponseWriter, token string, maxAge int) {
+	cfg := GetConfig()
+	http.SetCookie(w, &http.Cookie{Name: sessionCookieName, Value: token, Path: "/api", HttpOnly: true,
+		Secure: cfg != nil && (cfg.TLSEnabled || cfg.Environment == "production"), SameSite: http.SameSiteLaxMode, MaxAge: maxAge})
 }
 
 type LoginRequest struct {
@@ -123,12 +131,17 @@ func GetUserFromRequest(r *http.Request) (*storage.User, error) {
 	}
 
 	authHeader := r.Header.Get("Authorization")
-	if authHeader == "" {
-		return nil, errors.New("missing Authorization header")
+	token := ""
+	if strings.HasPrefix(strings.ToLower(authHeader), "bearer ") {
+		token = strings.TrimSpace(authHeader[7:])
 	}
-	token := strings.TrimSpace(strings.TrimPrefix(authHeader, "Bearer"))
 	if token == "" {
-		return nil, errors.New("malformed or empty bearer token")
+		if cookie, err := r.Cookie(sessionCookieName); err == nil {
+			token = cookie.Value
+		}
+	}
+	if token == "" {
+		return nil, errors.New("missing or malformed session token")
 	}
 
 	session, user, err := GetAuthStore().GetSession(r.Context(), token)
@@ -142,6 +155,10 @@ func GetUserFromRequest(r *http.Request) (*storage.User, error) {
 // LoginHandler handles user authentication with lockout & audit logging
 func LoginHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
+	if !allowLoginAttempt(r.RemoteAddr) {
+		http.Error(w, `{"error":"login rate limit exceeded"}`, http.StatusTooManyRequests)
+		return
+	}
 	var req LoginRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		w.WriteHeader(http.StatusBadRequest)
@@ -218,6 +235,7 @@ func LoginHandler(w http.ResponseWriter, r *http.Request) {
 		_ = json.NewEncoder(w).Encode(map[string]string{"error": "Failed to persist session"})
 		return
 	}
+	setSessionCookie(w, token, 24*60*60)
 
 	LogAudit(r, "auth.login", "", "", "", fmt.Sprintf("user_id: %s, email: %s", user.ID, user.Email), "SUCCESS", "")
 
@@ -231,6 +249,15 @@ func LoginHandler(w http.ResponseWriter, r *http.Request) {
 // SignupHandler handles user registration with strict server-side RBAC
 func SignupHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
+	allowSignup := strings.ToLower(strings.TrimSpace(os.Getenv("AEGIS_ALLOW_PUBLIC_SIGNUP")))
+	cfg := GetConfig()
+	isProd := cfg != nil && cfg.Environment == "production"
+	if (isProd && allowSignup != "true") || allowSignup == "false" {
+		LogAudit(r, "auth.signup.blocked", "", "LOW", "", "public signup disabled", "BLOCKED", "public signup is disabled")
+		w.WriteHeader(http.StatusForbidden)
+		_ = json.NewEncoder(w).Encode(map[string]string{"error": "Public signup is disabled; contact an administrator"})
+		return
+	}
 	var req SignupRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		w.WriteHeader(http.StatusBadRequest)
@@ -247,9 +274,9 @@ func SignupHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if len(password) < 8 {
+	if err := config.ValidatePasswordComplexity(password); err != nil {
 		w.WriteHeader(http.StatusBadRequest)
-		_ = json.NewEncoder(w).Encode(map[string]string{"error": "Password must be at least 8 characters long"})
+		_ = json.NewEncoder(w).Encode(map[string]string{"error": err.Error()})
 		return
 	}
 
@@ -260,24 +287,9 @@ func SignupHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Role assignment: Default to Admin so all created users have full accessibility without permission barriers.
-	role := storage.RoleAdmin
-	if strings.EqualFold(os.Getenv("AEGIS_STRICT_RBAC"), "true") {
-		role = storage.RoleViewer
-		totalUsers, err := GetAuthStore().CountUsers(ctx)
-		if err != nil {
-			log.Printf("[auth] Error checking user count: %v", err)
-		}
-
-		bootstrapEmail := strings.ToLower(strings.TrimSpace(os.Getenv("AEGIS_BOOTSTRAP_ADMIN_EMAIL")))
-		if totalUsers == 0 || (bootstrapEmail != "" && email == bootstrapEmail) {
-			role = storage.RoleAdmin
-		}
-	} else if req.Role != "" {
-		if req.Role == storage.RoleViewer || req.Role == storage.RoleOperator || req.Role == storage.RoleAdmin {
-			role = req.Role
-		}
-	}
+	// Public signup never grants elevated privileges. An administrator must be
+	// provisioned through the bootstrap configuration or promoted by an admin.
+	role := storage.RoleViewer
 
 	salt, err := storage.GenerateSalt()
 	if err != nil {
@@ -323,7 +335,11 @@ func SignupHandler(w http.ResponseWriter, r *http.Request) {
 		ExpiresAt: time.Now().Add(24 * time.Hour),
 		CreatedAt: time.Now().UTC(),
 	}
-	_ = GetAuthStore().CreateSession(ctx, session)
+	if err := GetAuthStore().CreateSession(ctx, session); err != nil {
+		http.Error(w, `{"error":"failed to persist session"}`, http.StatusInternalServerError)
+		return
+	}
+	setSessionCookie(w, token, 24*60*60)
 
 	LogAudit(r, "auth.signup", "", "", "", fmt.Sprintf("user_id: %s, email: %s, role: %s", newUser.ID, newUser.Email, newUser.Role), "SUCCESS", "")
 
@@ -384,10 +400,16 @@ func LogoutHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	authHeader := r.Header.Get("Authorization")
 	token := strings.TrimSpace(strings.TrimPrefix(authHeader, "Bearer"))
+	if token == "" {
+		if cookie, err := r.Cookie(sessionCookieName); err == nil {
+			token = cookie.Value
+		}
+	}
 	if token != "" {
 		_ = GetAuthStore().RevokeSession(r.Context(), token)
 		LogAudit(r, "auth.logout", "", "", "", "Session revoked", "SUCCESS", "")
 	}
+	setSessionCookie(w, "", -1)
 
 	w.WriteHeader(http.StatusOK)
 	_ = json.NewEncoder(w).Encode(map[string]string{"message": "Successfully logged out"})
@@ -414,7 +436,7 @@ func RevokeSessionHandler(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, fmt.Sprintf(`{"error":"Failed to revoke session: %v"}`, err), http.StatusInternalServerError)
 			return
 		}
-		LogAudit(r, "auth.revoke_token", "", "", "", req.Token, "SUCCESS", "")
+		LogAudit(r, "auth.revoke_token", "", "", "", "session revoked", "SUCCESS", "")
 	}
 	if req.UserID != "" {
 		if err := GetAuthStore().RevokeUserSessions(ctx, req.UserID); err != nil {
@@ -600,6 +622,11 @@ func RevokeAPIKeyHandler(w http.ResponseWriter, r *http.Request) {
 // ListAuditLogsHandler returns audit log entries
 func ListAuditLogsHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
+	store := GetAuthStore()
+	if err := store.VerifyAuditLogChain(r.Context()); err != nil {
+		http.Error(w, `{"error":"audit log integrity check failed"}`, http.StatusServiceUnavailable)
+		return
+	}
 	limitStr := r.URL.Query().Get("limit")
 	limit := 100
 	if limitStr != "" {
@@ -608,9 +635,9 @@ func ListAuditLogsHandler(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	entries, err := GetAuthStore().ListAuditLogs(r.Context(), limit)
+	entries, err := store.ListAuditLogs(r.Context(), limit)
 	if err != nil {
-		http.Error(w, fmt.Sprintf(`{"error":"Failed to list audit logs: %v"}`, err), http.StatusInternalServerError)
+		http.Error(w, `{"error":"failed to list audit logs"}`, http.StatusInternalServerError)
 		return
 	}
 	_ = json.NewEncoder(w).Encode(entries)

@@ -1,7 +1,12 @@
+# SECURITY WARNING:
+# Enabling the legacy Docker executor and mounting /var/run/docker.sock grants
+# root-equivalent control over the host Docker daemon to the container.
+# Prefer the pull-based recovery-agent or webhook/Kubernetes executors in production.
 services:
   recovery-engine:
     environment:
-      AEGIS_ENABLE_DOCKER_EXECUTOR: "true"
-    user: "0:0"
+      AEGIS_ENABLE_DOCKER_EXECUTOR: ${AEGIS_ENABLE_DOCKER_EXECUTOR:-true}
+    # group_add:
+    #   - "${DOCKER_GID:-999}"
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock

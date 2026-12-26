@@ -1,0 +1,57 @@
+replicaCount: 1
+
+image:
+  repository: aegis/recovery-agent
+  tag: "latest"
+  pullPolicy: IfNotPresent
+
+serviceAccount:
+  create: true
+  name: ""
+
+rbac:
+  # Least-privilege namespaced Role by default; set clusterWide=true only if managing multiple namespaces.
+  create: true
+  clusterWide: false
+  # Optional explicit workload names to restrict resourceNames in the Role/ClusterRole.
+  deploymentNames: []
+  statefulSetNames: []
+
+agent:
+  gatewayUrl: "https://aegis-api-gateway:8000"
+  appId: ""
+  pollInterval: "3s"
+  actionTimeout: "60s"
+  stateFile: "/var/lib/aegis-agent/state.json"
+  allowInsecureHttp: false
+  # Targets allowlist JSON map; each target specifies k8s_namespace, k8s_kind, k8s_name, allowed_actions, min_replicas, max_replicas.
+  targets: {}
+
+tls:
+  # Optional existing Kubernetes Secret containing ca.crt (and optionally tls.crt / tls.key for mTLS).
+  existingSecret: ""
+  caCertKey: "ca.crt"
+  clientCertKey: ""
+  clientKeyKey: ""
+
+persistence:
+  enabled: true
+  existingClaim: ""
+  accessModes:
+    - ReadWriteOnce
+  size: 64Mi
+  storageClass: ""
+
+secrets:
+  # Secrets stay on the agent. Provide existingSecret or set values at install time.
+  existingSecret: ""
+  apiKey: ""
+  signingSecret: ""
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    cpu: 200m
+    memory: 128Mi

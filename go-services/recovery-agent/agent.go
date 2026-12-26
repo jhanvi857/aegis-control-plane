@@ -6,12 +6,16 @@ import (
 	"crypto/hmac"
 	"crypto/rand"
 	"crypto/sha256"
+	"crypto/tls"
+	"crypto/x509"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -72,6 +76,11 @@ type Config struct {
 	ActionTimeout     string            `json:"action_timeout,omitempty"`
 	HeartbeatInterval string            `json:"heartbeat_interval,omitempty"`
 	StateFile         string            `json:"state_file"`
+	TLSCAFile         string            `json:"tls_ca_file,omitempty"`
+	TLSCertFile       string            `json:"tls_cert_file,omitempty"`
+	TLSKeyFile        string            `json:"tls_key_file,omitempty"`
+	TLSServerName     string            `json:"tls_server_name,omitempty"`
+	AllowInsecureHTTP bool              `json:"allow_insecure_http,omitempty"`
 	Targets           map[string]Target `json:"targets"`
 }
 
@@ -135,8 +144,47 @@ func New(config Config, client *http.Client, runner CommandRunner) (*Agent, erro
 		}
 	}
 	config.GatewayURL = strings.TrimRight(config.GatewayURL, "/")
+	if parsedURL, err := url.Parse(config.GatewayURL); err != nil || parsedURL.Scheme == "" || parsedURL.Host == "" {
+		return nil, fmt.Errorf("invalid gateway_url %q", config.GatewayURL)
+	} else if strings.EqualFold(parsedURL.Scheme, "http") {
+		host := parsedURL.Hostname()
+		isLoopback := strings.EqualFold(host, "localhost")
+		if ip := net.ParseIP(host); ip != nil && ip.IsLoopback() {
+			isLoopback = true
+		}
+		if !isLoopback && !config.AllowInsecureHTTP && os.Getenv("AEGIS_ALLOW_INSECURE_AGENT_HTTP") != "true" {
+			return nil, errors.New("remote gateway_url must use https:// (TLS) unless allow_insecure_http is explicitly enabled")
+		}
+	}
 	if client == nil {
-		client = &http.Client{Timeout: 15 * time.Second}
+		tlsCfg := &tls.Config{MinVersion: tls.VersionTLS12}
+		if strings.TrimSpace(config.TLSServerName) != "" {
+			tlsCfg.ServerName = strings.TrimSpace(config.TLSServerName)
+		}
+		if caPath := strings.TrimSpace(config.TLSCAFile); caPath != "" {
+			caPEM, err := os.ReadFile(caPath)
+			if err != nil {
+				return nil, fmt.Errorf("read tls_ca_file: %w", err)
+			}
+			pool := x509.NewCertPool()
+			if !pool.AppendCertsFromPEM(caPEM) {
+				return nil, errors.New("tls_ca_file contains no valid PEM certificates")
+			}
+			tlsCfg.RootCAs = pool
+		}
+		if certPath, keyPath := strings.TrimSpace(config.TLSCertFile), strings.TrimSpace(config.TLSKeyFile); certPath != "" || keyPath != "" {
+			if certPath == "" || keyPath == "" {
+				return nil, errors.New("both tls_cert_file and tls_key_file are required for mTLS")
+			}
+			cert, err := tls.LoadX509KeyPair(certPath, keyPath)
+			if err != nil {
+				return nil, fmt.Errorf("load agent client certificate: %w", err)
+			}
+			tlsCfg.Certificates = []tls.Certificate{cert}
+		}
+		transport := http.DefaultTransport.(*http.Transport).Clone()
+		transport.TLSClientConfig = tlsCfg
+		client = &http.Client{Timeout: 15 * time.Second, Transport: transport}
 	}
 	if runner == nil {
 		runner = OSCommandRunner{}
@@ -181,6 +229,15 @@ func LoadConfig(path string) (Config, error) {
 	}
 	if config.SigningSecret == "" {
 		config.SigningSecret = os.Getenv("AEGIS_ACTION_SIGNING_SECRET")
+	}
+	if config.TLSCAFile == "" {
+		config.TLSCAFile = os.Getenv("AEGIS_AGENT_CA_FILE")
+	}
+	if config.TLSCertFile == "" {
+		config.TLSCertFile = os.Getenv("AEGIS_AGENT_CERT_FILE")
+	}
+	if config.TLSKeyFile == "" {
+		config.TLSKeyFile = os.Getenv("AEGIS_AGENT_KEY_FILE")
 	}
 	return config, nil
 }
